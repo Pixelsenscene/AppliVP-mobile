@@ -231,6 +231,10 @@ body.mob .affTab{flex:none;width:26px;height:40px;padding:0;display:grid;place-i
 body.mob .affTab svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s}
 body.mob .affBar.off .affTab svg{transform:rotate(180deg)}
 body.mob .affBtns{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;transition:transform .25s,opacity .25s,visibility .25s}
+/* rétractée : la ligne sort du flux et la languette flotte au-dessus du graphique (au-dessus de Face / Côté / Dessus en 2D) */
+body.mob .affBar.off{position:absolute;left:4px;bottom:8px;padding:0;gap:0;z-index:6}
+body.mob.is2d .affBar.off{bottom:auto;top:46%;transform:translateY(-50%)}      /* en 2D : à mi-hauteur du bord gauche, hors légende et boutons */
+body.mob .affBar.off .affTab{background:rgba(23,29,36,.82);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 body.mob .affBar.off .affBtns{transform:translateX(-110%);opacity:0;visibility:hidden;pointer-events:none}
 body.mob .affBtns .optBtn{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;height:40px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--mut);padding:0}
 body.mob .affBtns .optBtn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
