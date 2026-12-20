@@ -1016,7 +1016,7 @@
   const isThumb = svg => !isBig(svg) && $('viz').classList.contains('fs');
   const hudOf = svg => { const c = svg.closest('.card'), h = c && c.querySelector('.hud'); return h && (c.classList.contains('full') || h.classList.contains('on3')) ? h : null; };      // barre HUD affichée dans la carte de cette vue (plein écran 2D, grande fenêtre de la page 3D)
   /* Page 3D, Affichage : une seule vue reçoit les éléments (faisceau, position VP, orientation VP, lens shift, calcul config). dsp(vue) = ses éléments, ou null = affichage habituel de la vue */
-  const dsp = v => in3d() && window.View3D.showFor ? View3D.showFor(v) : null;
+  const dsp = v => window.View3D && View3D.showFor ? View3D.showFor(v) : null;      // version iPhone / iPad : les mêmes règles d'affichage en 3D et en 2D
   function cornerInfo(svg, F, d, v) {                  // orientation et lens shift demandés : en haut à droite, seules les valeurs pertinentes pour la vue
     const rot = S.rot || G.autoAim(S), L = [], deg1 = a => fm(a, 1) + '°', pc = a => fm((a || 0) * 100, 0) + ' %';
     if (v === 'face' && d.pos) L.push([`x ${fm(S.x)}   y ${fm(S.y)}   z ${fm(S.z)} m`, DIM]);
@@ -1251,6 +1251,7 @@
     drawHud(); PERF.m('drawHud'); drawFace(r); PERF.m('drawFace'); drawSide(r); PERF.m('drawSide'); drawTop(r); PERF.m('drawTop'); if (in3d()) View3D.draw(); simHlDraw(); drawKpis(r); PERF.m('drawKpis');
     if ($('details').classList.contains('open')) { renderDetails(r); PERF.m('renderDetails'); } else if (sim.checks.length) { simSchedule(r); PERF.m('valeurs vertes (planifiées / exécutées)'); }      // valeurs désactivées (bouton vert) et panneau fermé : aucun calcul de détail, l'application ne fait que le dessin
     PERF.m('fin'); PERF.end();
+    document.dispatchEvent(new CustomEvent('vp:render'));      // version iPhone / iPad : recopie des indicateurs et des réglages dans le bandeau
   }
 
   /* ---------- Auto : propositions ----------
@@ -1551,6 +1552,7 @@
     });
     document.querySelectorAll('.simFull').forEach(el => simFill(el, first));
     [['simVals', first], ['simVals2', all]].forEach(([id, html]) => { const el = $(id); if (!el) return; if (id === 'simVals') simFill(el, html); else el.innerHTML = html; el.hidden = !html; });      // bandeau : une ligne qui défile ; vue compacte : tous, 3 par ligne
+    document.dispatchEvent(new CustomEvent('vp:sim'));      // version iPhone / iPad : recopie des favoris dans le bandeau et le volet de gauche
   }
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.simTog')) {      // seul le bouton rond vert agit comme interrupteur
        simCfg.on = !simCfg.on; simChanged(); return; }
@@ -3041,10 +3043,9 @@
 
   /* ---------- Navigation ---------- */
   const titles = { calc: 'Calcul faisceau', vp: 'Vidéo-projecteurs', ecran: 'Écrans', set: 'Préférences' };
-  $('nav').onclick = e => {
-    const b = e.target.closest('button'); if (!b) return;
-    const key = b.dataset.p, page = key === '3d' ? 'calc' : key;      // « 2D » et « 3D » sont deux présentations de la même page Calcul (mêmes réglages, mêmes verrous)
-    document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  function navTo(key) {
+    const page = key === '3d' ? 'calc' : key;      // « 2D » et « 3D » sont deux présentations de la même page Calcul (mêmes réglages, mêmes verrous)
+    document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.p === key));
     for (const p in titles) $('p-' + p).classList.toggle('hidden', p !== page);
     $('title').textContent = titles[page];
     const calc = page === 'calc';
@@ -3056,7 +3057,9 @@
     if (window.WinZoom) WinZoom.close();
     if (key === '3d') View3D.enter(); else View3D.leave();
     if (calc) { refreshVps(); render(); }
-  };
+    document.dispatchEvent(new CustomEvent('vp:nav', { detail: { key, page } }));      // version iPhone / iPad : la coque (mobile.js) range les pages
+  }
+  $('nav').onclick = e => { const b = e.target.closest('button[data-p]'); if (b) navTo(b.dataset.p); };
 
   /* ---------- Vue 3D : actions des poignées (view3d.js) ----------
      Mêmes règles que les vues de côté / dessus et les curseurs : les verrous sont respectés, les valeurs bornées comme les curseurs, le VP garde sa visée
@@ -3113,6 +3116,16 @@
     },
   };
   View3D.init(api3d);
+
+  /* ---------- Version iPhone / iPad : interface de la coque mobile (mobile.js) ---------- */
+  window.VPApp = {
+    navTo, S, locks, PARAMS, fm, render: () => render(),
+    setParam: (k, v) => setParam(k, v), vpNames: () => Object.keys(VPS), setVP(n) { if (VPS[n]) { S.vp = n; render(); } },
+    openLockPanel: () => openLockPanel(),
+    lockedItems: () => LOCK_SECTIONS.flatMap(sec => sec.keys.filter(k => locks[k] && !(sec.opt && !(sec.opt === 'scr' ? !!S.scr : adv[sec.opt]))).map(k => ({ k, label: lkLabel(k), value: lkValue(k), group: sec.short }))),
+    simOn: () => simCfg.on, setSim(on) { if (simCfg.on !== !!on) { simCfg.on = !!on; simChanged(); } },
+    simHl: () => simHl, calcOn: api3d.calcOn, calcOff: api3d.calcOff, favCount: () => sim.checks.length,
+  };
 
   addEventListener('resize', render);
 

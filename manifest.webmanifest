@@ -3,7 +3,7 @@
   "short_name": "VP",
   "start_url": "./",
   "display": "standalone",
-  "orientation": "any",
+  "orientation": "portrait",
   "background_color": "#0f1216",
   "theme_color": "#0f1216",
   "icons": []

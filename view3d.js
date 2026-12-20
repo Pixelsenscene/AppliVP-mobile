@@ -41,8 +41,8 @@ const prefs = Object.assign({ show: { pos: false, ori: false, lens: false } }, (
 /* Éléments d'affichage de chaque vue, réglés séparément (fenêtre Affichage) : prefs.show = { sel : vue en cours de réglage, v : { 3d, face, side, top } }.
    Valeurs par défaut : la Vue 3D montre le faisceau, le calcul config et les boutons Réglages supplémentaires ; les vues de côté et de dessus gardent leurs cotes et leur faisceau habituels. */
 const VIEWS = ['3d', 'face', 'side', 'top'];
-const SHOW_DEF = { '3d': { beam: true, pos: false, ori: false, lens: false, calc: true, adv: true }, face: { pos: false, ori: false, lens: false, calc: false, adv: false },
-  side: { beam: true, pos: true, ori: false, lens: false, calc: false }, top: { beam: true, pos: true, ori: false, lens: false, calc: false } };
+const SHOW_DEF = { '3d': { beam: true, pos: false, ori: false, lens: false, calc: true, adv: false }, face: { pos: false, ori: false, lens: false, calc: true, adv: false },
+  side: { beam: true, pos: false, ori: false, lens: false, calc: true }, top: { beam: true, pos: false, ori: false, lens: false, calc: true } };      // version iPhone / iPad : tout est masqué au départ, l'œil (position) et les icônes d'optique avancée se choisissent dans la barre d'options
 function normShow(sh) {                                            // accepte aussi l'ancien format (un seul jeu d'éléments, pour la Vue 3D)
   sh = sh || {}; const old = !sh.v, v = sh.v || {}, out = { sel: VIEWS.includes(sh.sel || sh.where) ? (sh.sel || sh.where) : '3d', v: {} };
   for (const k of VIEWS) {
@@ -706,5 +706,5 @@ const help = {
   get: () => { const h = $('hint3d'); return !!h && h.classList.contains('open'); },
   set(v) { const h = $('hint3d'); if (h) h.classList.toggle('open', !!v); if (root.Display) root.Display.refresh(); },
 };
-root.View3D = { init, enter, leave, draw, scale, show, help, showFor: v => on ? prefs.show.v[v] : null, get active() { return on; } };
+root.View3D = { init, enter, leave, draw, scale, show, help, showFor: v => prefs.show.v[v] || null, get active() { return on; } };
 })(window);

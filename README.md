@@ -4,7 +4,30 @@ Application web (future PWA) pour placer et choisir des vidéoprojecteurs face �
 (avec déformation en trapèze), pixels utiles / perdus, propositions de placement automatiques.
 Pensée d'abord pour l'**iPad** (paysage et portrait), utilisable aussi sur Mac et iPhone.
 
-> Version de travail : `1.2.4` (source unique : `version.js`). Les modules Vidéo-projecteurs et Écrans (bibliothèques) sont en place ; le menu Projets a été retiré, ses fonctions (import / export de fichiers) sont dans Préférences.
+> Version de travail : `1.3.1` (source unique : `version.js`). Les modules Vidéo-projecteurs et Écrans (bibliothèques) sont en place ; le menu Projets a été retiré, ses fonctions (import / export de fichiers) sont dans Préférences.
+
+## Version iPhone / iPad (1.3) — branche `version-1.3-iphone-ipad`
+
+Version épurée, **en portrait**, bâtie sur la page VP de la version bureau 1.2.4 (mêmes calculs, mêmes réglages, mêmes vues). Les fenêtres ne se déplacent ni ne se redimensionnent plus : tout est donné tel quel (`mobile.js`, `mobile.css`). Le mode paysage viendra plus tard.
+
+```
+ ┌─ volet du haut (rétracté) : barre d'options ───────────┐
+ │ volet gauche : données & calculs   volet droit : réglages │
+ │        FENÊTRE PRINCIPALE (≈ 4/5) : 3D ou 2D            │
+ ├──────────────────────────────────────────────────────────┤
+ │ bandeau : [Données] [Calculs] [Réglages]  (défile à l'horizontale) │
+ ├──────────────────────────────────────────────────────────┤
+ │ menus : 3D · 2D · Menu · bandeau                          │
+ └──────────────────────────────────────────────────────────┘
+```
+
+- **Menus du bas** : **3D** (vue 3D seule) · **2D** (face, côté, dessus : boutons *Les 3* — face en haut, côté et dessus en bas — *Face*, *Côté*, *Dessus* ; un balayage horizontal sur les vues passe à la suivante) · **Menu** (Vidéo-projecteurs, Écrans, Préférences, Calculs) · **bandeau** (affiche / masque le bandeau secondaire).
+- **Bandeau secondaire** (trois pages, défilement latéral ou onglets) : *Données* (pixels utiles, pixels perdus, % écran couvert, ratio utilisé, éclairement, forme) · *Calculs* (les favoris de la configuration chargée ; un appui en surligne un dans le graphique) · *Réglages* (choix du VP, recul y, centrage x, hauteur z, cadenas de chaque curseur, bouton **Auto**).
+- **Volets rétractés** (un seul ouvert à la fois ; onglet au bord, ou glisser l'onglet vers l'intérieur ; appui en dehors ou onglet pour refermer) :
+  gauche = **Données & calculs** (boutons *Données* / *Calculs* / *Données et calculs*) · haut = **Barre d'options** · droite = **Réglages complets** (boutons *Tous* / *Projecteur* / *Écran* / *Position VP* / *Optique* / *Optique avancée*).
+- **Barre d'options** : **cadenas** (appui simple : les paramètres cadenassés s'affichent en puces violettes sur la vue et se colorent en violet ; appui long : fenêtre Verrous) · **optique avancée** (icônes Lens shift, Translation, Rotation, Zoom de la vue chargée : 3D ou face) · **œil** (coordonnées du VP sur les vues 3D et 2D) · **Ω** (le calcul sélectionné en surbrillance dans le graphique ; en toucher un autre dans la liste des calculs le change).
+- **Calculs** (menu) = les Calculs détaillés (cocher les lignes qui deviennent des favoris, configurations A, B, C…). Les calculs sont toujours actifs : plus d'interrupteur vert.
+- Retirés par rapport au bureau : vues principale / compacte / élargies, vues utilisateur, fenêtres Affichage, mosaïques, agrandissement des fenêtres (`layout3d.js`, `mosaic.js`, `winzoom.js`, `userviews.js`, `display.js`).
 
 ## Utilisation
 
@@ -170,12 +193,8 @@ En ligne (GitHub Pages, une fois activé) : <https://pixelsenscene.github.io/App
 |---|---|
 | `index.html`, `style.css` | Structure et styles |
 | `app.js` | Interface : réglages, verrous, vues, glisser, Auto, calculs détaillés |
-| `userviews.js` | Page VP : vues utilisateur (menu « Vue utilisateur », enregistrer / renommer / supprimer, mémorisation) |
-| `layout3d.js` | Page VP : trois présentations (normale, compacte, vues élargies), fenêtres Vues / Réglages, bandeau données repliable ; en compacte Données peut rejoindre la mosaïque |
+| `mobile.js`, `mobile.css` | Version iPhone / iPad : coque (bandeau, volets, menus, pager 2D), recopie des indicateurs et favoris, barre d'options ; fournit aussi à `view3d.js` / `app.js` la petite interface `Layout3D` |
 | `panels.js` | Fenêtres d'avant-plan empilables (fond assombri, menu de défilement rapide, contenu qui défile) |
-| `display.js` | Fenêtre Affichage (œil) : règles d'affichage de toutes les fenêtres, et œil d'une fenêtre agrandie |
-| `mosaic.js` | Gestionnaire de fenêtres en mosaïque : séparateurs, déplacement, échange, fermeture / rechargement |
-| `winzoom.js` | Agrandissement d'une fenêtre par double-clic sur sa barre du haut (80 % de l'application, au centre, fond assombri ; clic en dehors pour revenir) |
 | `view3d.js` | Page 3D : projection perspective sur canvas, caméra orbitale, poignées de translation / rotation du VP et de l'écran (les réglages passent par `app.js`, qui respecte les verrous) |
 | `geometry.js` | Moteur de calcul pur (sans DOM) : faisceau, trapèze, pixels, optimisation, valeurs standard (`STD`), seuils d'alerte (`REAL_MAX`), `checkSetup` |
 | `data.js` | Parc de projecteurs (repris de `vp_data.json`). Champs optionnels : `lensShift {v:[min,max], h:[min,max]}` et `throwOffset` |

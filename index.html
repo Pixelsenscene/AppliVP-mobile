@@ -5,14 +5,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#0f1216">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="mobile.css">
   <title>VP – Régie vidéo</title>
 </head>
 
-<body>
+<body class="mob">
   <div class="gate" id="gate">
     <form class="gateBox" id="gateForm" autocomplete="off">
       <h1>APPLI VP</h1>
@@ -29,136 +31,17 @@
       </div>
     </form>
   </div>
-  <div class="app">
-    <nav id="nav">
-      <button data-p="calc" class="on" aria-label="2D"
-        title="VP : modélisation 2D (vues de face, de côté et de dessus)"><svg class="vpIcon" viewBox="0 0 44 40">
-          <path d="M3 4 22 33 41 4" />
-          <path class="vpTop" d="M3 4H41" stroke="#54667a" stroke-width=".9" stroke-linecap="butt" />
-          <rect class="vpBase" x="16" y="29.5" width="12" height="9" rx="1.6" fill="#4da3ff" stroke="#4da3ff" />
-          <text x="22" y="19" text-anchor="middle" fill="currentColor" stroke="none" font-size="11.5" font-weight="800"
-            font-family="inherit">2D</text>
-        </svg></button>
-      <button data-p="3d" aria-label="VP" title="VP : modélisation (vue 3D, déplacer et orienter le VP et l'écran)"><svg
-          class="vpIcon" viewBox="0 0 44 40">
-          <path d="M3 4 22 33 41 4" />
-          <path class="vpTop" d="M3 4H41" stroke="#54667a" stroke-width=".9" stroke-linecap="butt" />
-          <rect class="vpBase" x="16" y="29.5" width="12" height="9" rx="1.6" fill="#4da3ff" stroke="#4da3ff" />
-          <text x="22" y="19" text-anchor="middle" fill="currentColor" stroke="none" font-size="11.5" font-weight="800"
-            font-family="inherit">VP</text>
-        </svg></button>
-      <button data-p="vp"><svg viewBox="0 0 24 24">
-          <rect x="3" y="8" width="18" height="9" rx="2" />
-          <circle cx="15" cy="12.5" r="2.5" />
-          <path d="M6 17v2M18 17v2" />
-        </svg><span>Vidéo<br>projecteurs</span></button>
-      <button data-p="ecran"><svg viewBox="0 0 24 24">
-          <rect x="4.5" y="7" width="15" height="10" />
-          <circle cx="4.5" cy="7" r="1.7" fill="currentColor" stroke="none" />
-          <circle cx="19.5" cy="7" r="1.7" fill="currentColor" stroke="none" />
-          <circle cx="4.5" cy="17" r="1.7" fill="currentColor" stroke="none" />
-          <circle cx="19.5" cy="17" r="1.7" fill="currentColor" stroke="none" />
-        </svg><span>Écrans</span></button>
-      <div class="sp"><span class="navVer" id="navVer"></span></div>
-      <button data-p="set"><svg viewBox="0 0 24 24">
-          <circle cx="12" cy="12" r="3" />
-          <path
-            d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" />
-        </svg><span>Préférences</span></button>
-    </nav>
-
-    <main>
-      <header>
-        <h1 id="title">Calcul faisceau</h1>
-        <div class="locks" id="locks"></div>
-        <span class="vsep"></span>
-        <div class="autoDock" id="autoDock">
-          <div class="autoWrap">
-            <button class="autoBtn" id="auto"
-              title="Auto : place le VP pour couvrir l'écran avec le moins de pixels perdus. Appui maintenu 1 s : nombre de propositions"
-              aria-label="Auto">
-              <svg viewBox="-50 -50 100 100">
-                <g id="autoRot">
-                  <polygon points="-17.6,-46 17.6,-46 46,-17.6 46,17.6 17.6,46 -17.6,46 -46,17.6 -46,-17.6" />
-                  <circle cx="0" cy="-34" r="5" />
-                </g>
-                <rect class="barTrk" x="-19" y="-13" width="38" height="4" rx="2" />
-                <rect class="barFil" id="autoFill" x="-19" y="-13" width="0" height="4" rx="2" />
-                <text x="0" y="8" text-anchor="middle">AUTO</text>
-              </svg>
-            </button>
-            <div class="autoCount" id="autoCount" hidden>
-              <span>mini</span>
-              <div class="acTrack"><i class="acDef"></i><input type="range" id="autoN" min="1" max="5" step="1"
-                  value="2" aria-label="Nombre de propositions"></div>
-              <span>max</span>
-            </div>
-            <div class="autoMsg" id="autoMsg" hidden></div>
-          </div>
-          <div class="toast" id="toast"></div>
-        </div>
-        <!-- page VP : présentations (vue principale / compacte / vues élargies) et vues enregistrées par l'utilisateur, entre Auto et Calculs -->
-        <div class="m3modes" id="m3modes">
-          <button type="button" class="m3btn" data-m="normal"
-            title="Vue principale : la scène 3D et les fenêtres à droite">Vue principale</button>
-          <button type="button" class="m3btn" data-m="compact"
-            title="Vue compacte : les 4 fenêtres graphiques sur une ligne, réglages dessous">Vue compacte</button>
-          <button type="button" class="m3btn" data-m="full"
-            title="Vues élargies : une grande fenêtre et les autres en colonne">Vues élargies</button>
-          <div class="uvWrap" id="uvWrap">
-            <button type="button" class="m3btn" id="uvBtn" aria-haspopup="true" aria-expanded="false"
-              title="Vues enregistrées">Vue utilisateur ▾</button>
-            <div class="uvMenu" id="uvMenu" role="menu" hidden></div>
-          </div>
-        </div>
-        <div class="hsp"></div>
-        <button class="txtlink" id="cfgBtn" title="Vue compacte : vues en petit au-dessus, réglages sur 2 colonnes">vue
-          compacte</button>
-        <!-- œil : fenêtre Affichage (règles d'affichage de toutes les fenêtres, page VP) · cadenas : fenêtre Verrous (tous les paramètres verrouillables) · étoile : favoris de la config chargée ; à gauche du switch vert -->
-        <button type="button" class="hIco" id="eyeBtn" aria-label="Affichage"
-          title="Affichage : les règles d'affichage de toutes les fenêtres"><svg viewBox="0 0 24 24">
-            <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" />
-            <circle cx="12" cy="12" r="3.2" />
-          </svg></button>
-        <button type="button" class="hIco" id="lockBtn" aria-label="Verrous"
-          title="Verrous : tous les paramètres verrouillables, en un coup d'œil"><svg viewBox="0 0 24 24">
-            <rect x="5" y="11" width="14" height="9" rx="2" />
-            <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-          </svg></button>
-        <button type="button" class="hIco" id="starBtn" aria-label="Favoris"
-          title="Favoris : tous les favoris de la configuration chargée"><svg viewBox="0 0 24 24">
-            <path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 17l-5.2 2.7 1-5.9-4.3-4.1 5.9-.8z" />
-          </svg></button>
-        <div class="calcWrap" id="calcWrap">
-          <!-- le switch vert enveloppe le bouton Calculs (déborde de 1,5 rangée en haut / en bas, 4 colonnes de chaque côté) -->
-          <button type="button" class="simTog simWrap" id="simTopTog" aria-label="Valeurs dans les simulations"
-            aria-pressed="false" hidden></button>
-          <button class="hbtn" id="detBtn">∑ Calculs</button>
-        </div>
-      </header>
-
+  <!-- VERSION iPHONE / iPAD (portrait) : tout est donné tel quel, rien ne se redimensionne.
+       Haut : fenêtre principale (vue 3D ou vues 2D) · dessous : bandeau (données · calculs · réglages VP) · bas : menus.
+       Volets rétractés, un seul à la fois : gauche = données et calculs · haut = barre d'options · droite = réglages complets. -->
+  <div class="app" id="mApp">
+    <main id="mMain">
       <section class="calc" id="p-calc">
         <div class="stage3d" id="stage3d"></div>
-        <aside class="side3d" id="side3d">
-          <section class="win3d" id="win3dViews">
-            <div class="wh"><b>Vues</b>
-              <button type="button" class="wx" id="closeViews" aria-label="Replier la fenêtre des vues"
-                title="Replier">✕</button>
-            </div>
-            <div class="wb scroll" id="viewsBody">
-            </div>
-          </section>
-          <section class="win3d" id="win3dParams">
-            <div class="wh"><b>Réglages</b><button type="button" class="wx" id="closeParams"
-                aria-label="Replier la fenêtre des réglages" title="Replier">✕</button></div>
-            <div class="wb scroll" id="paramsBody"></div>
-          </section>
-        </aside>
-        <div class="col params scroll" id="params"></div>
         <div class="col out">
           <div class="status" id="status"></div>
           <div class="warnBox hidden" id="warnBox"></div>
-          <!-- page VP : barre HUD de la Vue 3D quand elle est la grande fenêtre (chips x, y, z et zoom verrouillables) ; celles des autres vues sont dans leur carte -->
+          <div class="lkList" id="lkList" hidden></div>
           <div class="hud" id="hud3d"></div>
           <div class="viz" id="viz">
             <div class="card face"><span class="tag" id="faceTag">Vue de face<span class="faceRef" id="faceRef"
@@ -236,16 +119,14 @@
           <div class="msg3d" id="msg3d"></div>
           <div class="hint3d" id="hint3d"></div>
           <div class="dragSel" id="dragSel3d"></div>
-          <!-- boutons « Réglages supplémentaires » de la Vue 3D (ceux de la vue de face sont dans sa carte : #dragSel) -->
-          <div class="dataBand" id="dataBand">
-            <div class="dbIn" id="dbIn"></div>
-            <button type="button" class="dbTab" id="dbTab" aria-expanded="true" aria-label="Replier le bandeau données"
-              title="Replier le bandeau données">‹</button>
-          </div>
+          <div class="dataBand" id="dataBand"></div>
           <div class="results" id="kpis"></div>
         </div>
+        <div class="v2bar" id="v2bar" hidden>
+          <button type="button" data-v="all">Les 3</button><button type="button" data-v="face">Face</button><button
+            type="button" data-v="side">Côté</button><button type="button" data-v="top">Dessus</button>
+        </div>
       </section>
-
       <section class="page hidden" id="p-vp"></section>
       <section class="page hidden" id="p-ecran">
         <h2>Écrans</h2>
@@ -258,15 +139,176 @@
         <div class="simCfgBox" id="accessBox"></div>
       </section>
 
-      <aside id="details">
-        <div class="dhead">
-          <h3>Calculs détaillés</h3><span class="simHead" id="simHead"></span><span class="dsp"></span><button
-            class="hbtn" id="detBack" hidden>Retour</button><button class="hbtn" id="detClose">Fermer</button>
-        </div>
-        <div class="tabs" id="dtabs"></div>
-        <div class="dbody" id="dbody"></div>
-      </aside>
     </main>
+
+    <!-- bandeau secondaire : trois pages qui défilent latéralement -->
+    <section id="mBand" aria-label="Bandeau secondaire">
+      <div class="bandTrack" id="bandTrack">
+        <div class="bandPg" id="bpData">
+          <div class="mKpis"></div>
+        </div>
+        <div class="bandPg" id="bpCalc">
+          <div class="mSim"></div>
+        </div>
+        <div class="bandPg" id="bpSet">
+          <div class="mSet">
+            <div class="mvp"><button type="button" class="sq" data-vp="-1"
+                aria-label="Projecteur précédent">◀</button><select id="mVpSel" aria-label="Projecteur"></select><button
+                type="button" class="sq" data-vp="1" aria-label="Projecteur suivant">▶</button>
+              <button type="button" class="mvLk" data-lk="vp" aria-label="Verrouiller le projecteur"></button>
+            </div>
+            <div class="mPos" id="mPos"></div>
+            <div class="autoDock" id="autoDock">
+              <div class="autoWrap">
+                <button class="autoBtn" id="auto"
+                  title="Auto : place le VP pour couvrir l'écran avec le moins de pixels perdus. Appui maintenu 1 s : nombre de propositions"
+                  aria-label="Auto">
+                  <svg viewBox="-50 -50 100 100">
+                    <g id="autoRot">
+                      <polygon points="-17.6,-46 17.6,-46 46,-17.6 46,17.6 17.6,46 -17.6,46 -46,17.6 -46,-17.6" />
+                      <circle cx="0" cy="-34" r="5" />
+                    </g>
+                    <rect class="barTrk" x="-19" y="-13" width="38" height="4" rx="2" />
+                    <rect class="barFil" id="autoFill" x="-19" y="-13" width="0" height="4" rx="2" />
+                    <text x="0" y="8" text-anchor="middle">AUTO</text>
+                  </svg>
+                </button>
+                <div class="autoCount" id="autoCount" hidden>
+                  <span>mini</span>
+                  <div class="acTrack"><i class="acDef"></i><input type="range" id="autoN" min="1" max="5" step="1"
+                      value="2" aria-label="Nombre de propositions"></div>
+                  <span>max</span>
+                </div>
+                <div class="autoMsg" id="autoMsg" hidden></div>
+              </div>
+              <div class="toast" id="toast"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="bandDots" id="bandDots"><i class="on"></i><i></i><i></i></div>
+    </section>
+
+    <!-- barre de menus du bas -->
+    <nav id="nav">
+      <button type="button" data-p="3d" class="on" aria-label="3D"><svg class="vpIcon" viewBox="0 0 44 40">
+          <path d="M3 4 22 33 41 4" />
+          <path class="vpTop" d="M3 4H41" stroke="#54667a" stroke-width=".9" stroke-linecap="butt" />
+          <rect class="vpBase" x="16" y="29.5" width="12" height="9" rx="1.6" fill="#4da3ff" stroke="#4da3ff" /><text
+            x="22" y="19" text-anchor="middle" fill="currentColor" stroke="none" font-size="11.5" font-weight="800"
+            font-family="inherit">3D</text>
+        </svg></button>
+      <button type="button" data-p="calc" aria-label="2D"><svg class="vpIcon" viewBox="0 0 44 40">
+          <path d="M3 4 22 33 41 4" />
+          <path class="vpTop" d="M3 4H41" stroke="#54667a" stroke-width=".9" stroke-linecap="butt" />
+          <rect class="vpBase" x="16" y="29.5" width="12" height="9" rx="1.6" fill="#4da3ff" stroke="#4da3ff" /><text
+            x="22" y="19" text-anchor="middle" fill="currentColor" stroke="none" font-size="11.5" font-weight="800"
+            font-family="inherit">2D</text>
+        </svg></button>
+      <button type="button" id="mMenuBtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><svg
+          viewBox="0 0 24 24">
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg><span>Menu</span></button>
+      <button type="button" id="mBandBtn" class="on" aria-label="Bandeau secondaire" aria-pressed="true"><svg
+          viewBox="0 0 24 24">
+          <path d="M4 6h16M4 12h16M4 18h16" />
+          <circle cx="8" cy="6" r="2" fill="var(--panel)" />
+          <circle cx="16" cy="12" r="2" fill="var(--panel)" />
+          <circle cx="10" cy="18" r="2" fill="var(--panel)" />
+        </svg></button>
+    </nav>
+    <div class="menuSheet" id="menuSheet" hidden>
+      <button type="button" data-go="vp"><svg viewBox="0 0 24 24">
+          <rect x="3" y="8" width="18" height="9" rx="2" />
+          <circle cx="15" cy="12.5" r="2.5" />
+          <path d="M6 17v2M18 17v2" />
+        </svg><span>Vidéo-<br>projecteurs</span></button>
+      <button type="button" data-go="ecran"><svg viewBox="0 0 24 24">
+          <rect x="4.5" y="7" width="15" height="10" />
+          <circle cx="4.5" cy="7" r="1.7" fill="currentColor" stroke="none" />
+          <circle cx="19.5" cy="7" r="1.7" fill="currentColor" stroke="none" />
+          <circle cx="4.5" cy="17" r="1.7" fill="currentColor" stroke="none" />
+          <circle cx="19.5" cy="17" r="1.7" fill="currentColor" stroke="none" />
+        </svg><span>Écrans</span></button>
+      <button type="button" data-go="set"><svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="3" />
+          <path
+            d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" />
+        </svg><span>Préférences</span></button>
+      <button type="button" data-go="calculs"><svg viewBox="0 0 24 24">
+          <path d="M18 5H6l6 7-6 7h12" />
+        </svg><span>Calculs</span></button>
+      <span class="navVer" id="navVer"></span>
+    </div>
+
+    <!-- volets rétractés : un seul ouvert à la fois -->
+    <div class="dScrim" id="dScrim" hidden></div>
+    <aside class="drawer" id="dTop" data-d="top" aria-label="Barre d'options">
+      <div class="optBar" id="optBar">
+        <button type="button" id="oLock" aria-label="Cadenas"
+          title="Appui : montre les valeurs cadenassées · appui long : fenêtre des verrous"><svg viewBox="0 0 24 24">
+            <rect x="5" y="11" width="14" height="9" rx="2" />
+            <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+          </svg><span>Verrous</span></button>
+        <button type="button" id="oAdv" aria-label="Optique avancée" aria-pressed="false"
+          title="Icônes d'optique avancée dans la vue"><svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="3.2" />
+            <circle cx="12" cy="12" r="8.5" />
+            <path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" />
+          </svg><span>Optique<br>avancée</span></button>
+        <button type="button" id="oEye" aria-label="Coordonnées du VP" aria-pressed="false"
+          title="Coordonnées du VP sur les vues"><svg viewBox="0 0 24 24">
+            <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" />
+            <circle cx="12" cy="12" r="3.2" />
+          </svg><span>Coordonnées</span></button>
+        <button type="button" id="oOmega" aria-label="Calculs dans le graphique" aria-pressed="false"
+          title="Calculs sélectionnés en surbrillance dans le graphique"><b>Ω</b><span>Calculs</span></button>
+      </div>
+      <button type="button" class="dTab" data-open="top" aria-label="Barre d'options">▾</button>
+    </aside>
+    <aside class="drawer" id="dLeft" data-d="left" aria-label="Données et calculs">
+      <div class="dSeg" id="dlSeg"><button type="button" data-s="data">Données</button><button type="button"
+          data-s="calc">Calculs</button><button type="button" data-s="both" class="on">Données et calculs</button></div>
+      <div class="dBody" id="dlBody">
+        <section class="dlData">
+          <h3>Données</h3>
+          <div class="mKpis"></div>
+        </section>
+        <section class="dlCalc">
+          <h3>Calculs</h3>
+          <div class="mSim"></div>
+        </section>
+      </div>
+      <button type="button" class="dTab" data-open="left" aria-label="Données et calculs">›</button>
+    </aside>
+    <aside class="drawer" id="dRight" data-d="right" aria-label="Réglages">
+      <div class="dSeg dSegS" id="drSeg"><button type="button" data-s="all" class="on">Tous</button><button
+          type="button" data-s="vp">Projecteur</button><button type="button" data-s="ecran">Écran</button><button
+          type="button" data-s="pos">Position VP</button><button type="button" data-s="zoom">Optique</button><button
+          type="button" data-s="adv">Optique avancée</button></div>
+      <div class="dBody" id="drBody">
+        <div class="col params scroll" data-sel="all" id="params"></div>
+      </div>
+      <button type="button" class="dTab" data-open="right" aria-label="Réglages">‹</button>
+    </aside>
+    <aside id="details">
+      <div class="dhead">
+        <h3>Calculs détaillés</h3><span class="simHead" id="simHead"></span><span class="dsp"></span><button
+          class="hbtn" id="detBack" hidden>Retour</button><button class="hbtn" id="detClose">Fermer</button>
+      </div>
+      <div class="tabs" id="dtabs"></div>
+      <div class="dbody" id="dbody"></div>
+    </aside>
+  </div>
+
+  <!-- éléments que le code d'origine attend encore (jamais affichés ici) -->
+  <div id="legacy" hidden>
+    <h1 id="title"></h1>
+    <div id="locks"></div>
+    <button id="cfgBtn" type="button"></button><button id="lockBtn" type="button"></button><button id="starBtn"
+      type="button"></button>
+    <div id="calcWrap"><button type="button" id="simTopTog" hidden></button><button id="detBtn" type="button">∑
+        Calculs</button></div>
   </div>
   <script src="version.js"></script>
   <script src="access.js"></script>
@@ -276,13 +318,9 @@
   <script src="io.js"></script>
   <script src="parc.js"></script>
   <script src="screens.js"></script>
-  <script src="mosaic.js"></script>
-  <script src="winzoom.js"></script>
   <script src="panels.js"></script>
-  <script src="layout3d.js"></script>
-  <script src="userviews.js"></script>
+  <script src="mobile.js"></script>
   <script src="view3d.js"></script>
-  <script src="display.js"></script>
   <script src="app.js"></script>
 </body>
 
