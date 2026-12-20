@@ -47,7 +47,6 @@
             <div class="card face"><span class="tag" id="faceTag">Vue de face<span class="faceRef" id="faceRef"
                   hidden><button type="button" data-v="room">Vue salle</button><button type="button" data-v="screen">Vue
                     écran</button></span></span>
-              <div class="dragSel" id="dragSel"></div>
               <div class="refSel" id="refSel"></div>
               <div class="hud"></div><svg id="svgFace"></svg>
               <div class="dispSel" id="dispSel"><span class="lab">affichage</span>
@@ -118,7 +117,6 @@
           <div class="simVals" id="simVals" hidden></div>
           <div class="msg3d" id="msg3d"></div>
           <div class="hint3d" id="hint3d"></div>
-          <div class="dragSel" id="dragSel3d"></div>
           <div class="dataBand" id="dataBand"></div>
           <div class="results" id="kpis"></div>
         </div>
@@ -183,42 +181,16 @@
                 <rect x="5" y="11" width="14" height="9" rx="2" />
                 <path d="M8 11V8a4 4 0 0 1 8 0v3" />
               </svg><span>Verrous</span></button>
-            <button type="button" class="optBtn" id="oAdv" aria-label="Optique avancée" aria-pressed="false"
-              title="Icônes d'optique avancée dans la vue"><svg viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="3.2" />
-                <circle cx="12" cy="12" r="8.5" />
-                <path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" />
-              </svg><span>Optique<br>avancée</span></button>
+            <button type="button" class="optBtn" id="oBeam" aria-label="Faisceau" aria-pressed="false"
+              title="Affiche ou masque le faisceau dans les vues"><svg viewBox="0 0 24 24">
+                <circle cx="4" cy="12" r="1.8" />
+                <path d="M5.8 11 21 4.5v15L5.8 13z" />
+              </svg><span>Faisceau</span></button>
             <button type="button" class="optBtn" id="oEye" aria-label="Coordonnées du VP" aria-pressed="false"
               title="Coordonnées du VP sur les vues"><svg viewBox="0 0 24 24">
                 <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" />
                 <circle cx="12" cy="12" r="3.2" />
               </svg><span>Coordonnées</span></button>
-            <div class="autoDock" id="autoDock">
-              <div class="autoWrap">
-                <button class="autoBtn" id="auto"
-                  title="Auto : place le VP pour couvrir l'écran avec le moins de pixels perdus. Appui maintenu 1 s : nombre de propositions"
-                  aria-label="Auto">
-                  <svg viewBox="-50 -50 100 100">
-                    <g id="autoRot">
-                      <polygon points="-17.6,-46 17.6,-46 46,-17.6 46,17.6 17.6,46 -17.6,46 -46,17.6 -46,-17.6" />
-                      <circle cx="0" cy="-34" r="5" />
-                    </g>
-                    <rect class="barTrk" x="-19" y="-13" width="38" height="4" rx="2" />
-                    <rect class="barFil" id="autoFill" x="-19" y="-13" width="0" height="4" rx="2" />
-                    <text x="0" y="8" text-anchor="middle">AUTO</text>
-                  </svg>
-                </button>
-                <div class="autoCount" id="autoCount" hidden>
-                  <span>mini</span>
-                  <div class="acTrack"><i class="acDef"></i><input type="range" id="autoN" min="1" max="5" step="1"
-                      value="2" aria-label="Nombre de propositions"></div>
-                  <span>max</span>
-                </div>
-                <div class="autoMsg" id="autoMsg" hidden></div>
-              </div>
-              <div class="toast" id="toast"></div>
-            </div>
           </div>
         </div>
         <div class="bandPg" id="bpSet">
@@ -226,14 +198,49 @@
             <div class="mPos" id="mPos"></div>
           </div>
         </div>
+        <div class="bandPg" id="bpAdv">
+          <div class="mAdv">
+            <div class="dragSel" id="dragSel"></div>
+            <div class="dragSel" id="dragSel3d"></div>
+          </div>
+        </div>
         <div class="bandPg" id="bpVp">
           <div class="mVpBox">
+            <div class="mVpRow">
+            <div class="mVpCol">
             <div class="mvp"><button type="button" class="sq" data-vp="-1"
                 aria-label="Projecteur précédent">◀</button><select id="mVpSel" aria-label="Projecteur"></select><button
                 type="button" class="sq" data-vp="1" aria-label="Projecteur suivant">▶</button>
               <button type="button" class="mvLk" data-lk="vp" aria-label="Verrouiller le projecteur"></button>
             </div>
             <p class="mInfo" id="mInfo"></p>
+            </div>
+                <div class="autoDock" id="autoDock">
+                  <div class="autoWrap">
+                    <button class="autoBtn" id="auto"
+                      title="Auto : place le VP pour couvrir l'écran avec le moins de pixels perdus. Appui maintenu 1 s : nombre de propositions"
+                      aria-label="Auto">
+                      <svg viewBox="-50 -50 100 100">
+                        <g id="autoRot">
+                          <polygon points="-17.6,-46 17.6,-46 46,-17.6 46,17.6 17.6,46 -17.6,46 -46,17.6 -46,-17.6" />
+                          <circle cx="0" cy="-34" r="5" />
+                        </g>
+                        <rect class="barTrk" x="-19" y="-13" width="38" height="4" rx="2" />
+                        <rect class="barFil" id="autoFill" x="-19" y="-13" width="0" height="4" rx="2" />
+                        <text x="0" y="8" text-anchor="middle">AUTO</text>
+                      </svg>
+                    </button>
+                    <div class="autoCount" id="autoCount" hidden>
+                      <span>mini</span>
+                      <div class="acTrack"><i class="acDef"></i><input type="range" id="autoN" min="1" max="5" step="1"
+                          value="2" aria-label="Nombre de propositions"></div>
+                      <span>max</span>
+                    </div>
+                    <div class="autoMsg" id="autoMsg" hidden></div>
+                  </div>
+                  <div class="toast" id="toast"></div>
+                </div>
+            </div>
           </div>
         </div>
       </div>

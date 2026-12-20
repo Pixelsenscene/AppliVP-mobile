@@ -3,7 +3,7 @@
      ┌───────────────────────────────────────────────────────────────────────┐
      │            FENÊTRE PRINCIPALE (≈ 4/5) : vue 3D, ou vue 2D              │
      ├───────────────────────────────────────────────────────────────────────┤
-     │ fenêtre inférieure : Données · Calculs · Affichage · Réglages · Choix VP │
+     │ fenêtre inférieure : Données · Calculs · Affichage · Réglages · Optique avancée · Choix VP │
      ├───────────────────────────────────────────────────────────────────────┤
      │ barre du bas (fixe) : Menu · 3D · 2D · Réglages · Données et calculs · V │
      └───────────────────────────────────────────────────────────────────────┘
@@ -92,12 +92,12 @@ function buildShell() {
   $('mBandBtn').onclick = () => { store.band = store.band === false ? true : false; save(); applyBand(); };
   applyBand();
 
-  /* fenêtre inférieure : onglets des cinq pages (le défilement latéral les suit) */
-  const tr = $('bandTrack'), dots = $('bandDots'), NAMES = ['Données', 'Calculs', 'Affichage', 'Réglages', 'Choix VP'];
+  /* fenêtre inférieure : onglets des six pages (le défilement latéral les suit) */
+  const tr = $('bandTrack'), dots = $('bandDots'), NAMES = ['Données', 'Calculs', 'Affichage', 'Réglages', 'Optique avancée', 'Choix VP'];
   dots.innerHTML = NAMES.map((n, i) => `<button type="button" data-i="${i}"${i === 0 ? ' class="on"' : ''}>${n}</button>`).join('');
   dots.onclick = e => { const b = e.target.closest('[data-i]'); if (b) tr.scrollTo({ left: tr.clientWidth * +b.dataset.i, behavior: 'smooth' }); };
   let rafB = 0;
-  tr.addEventListener('scroll', () => { cancelAnimationFrame(rafB); rafB = requestAnimationFrame(() => { const i = Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)); qa('button', dots).forEach((b, k) => b.classList.toggle('on', k === i)); store.bp = i; }); }, { passive: true });
+  tr.addEventListener('scroll', () => { cancelAnimationFrame(rafB); rafB = requestAnimationFrame(() => { const i = Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)); qa('button', dots).forEach((b, k) => b.classList.toggle('on', k === i)); store.bp = i; const ob = dots.children[i]; if (ob) dots.scrollTo({ left: ob.offsetLeft - (dots.clientWidth - ob.offsetWidth) / 2, behavior: 'smooth' }); }); }, { passive: true });
   if (store.bp) requestAnimationFrame(() => { tr.scrollLeft = tr.clientWidth * store.bp; });
 
   /* fenêtre Données et calculs : données / calculs / les deux */
@@ -178,12 +178,11 @@ function setV2(v, dir = 0, init) {      // seuls les trois boutons Face / Côté
 }
 
 /* ======================================================================
-   Affichage (page de la fenêtre inférieure) : verrous · optique avancée · coordonnées du VP
+   Affichage (page de la fenêtre inférieure) : verrous · faisceau · coordonnées du VP
    ====================================================================== */
 const VIEWS = ['3d', 'face', 'side', 'top'];
 const showV = () => root.View3D && root.View3D.show;
 function setAll(k, on) { const sh = showV(); if (!sh) return; for (const w of VIEWS) if (k in (sh.defs()[w] || {})) sh.set(w, k, on); }
-const advView = () => on3d ? '3d' : 'face';
 function buildOptions() {
   const lk = $('oLock'); let t = 0;
   lk.addEventListener('pointerdown', e => {
@@ -197,13 +196,14 @@ function buildOptions() {
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => lk.addEventListener(n, () => clearTimeout(t)));
   lk.addEventListener('contextmenu', e => e.preventDefault());
   lk.onclick = () => { if (held) { held = false; return; } store.lk = !store.lk; save(); syncOptions(); };
-  $('oAdv').onclick = () => { const sh = showV(), w = advView(); sh.set(w, 'adv', !sh.get(w, 'adv')); syncOptions(); };
+  $('oBeam').onclick = () => { const sh = showV(); setAll('beam', !sh.get('3d', 'beam')); syncOptions(); };      // faisceau : vue 3D, vue de côté et vue de dessus (la vue de face montre toujours pixels utiles / perdus)
+  { const sh = showV(); if (sh) for (const w of ['3d', 'face']) if (!sh.get(w, 'adv')) sh.set(w, 'adv', true); }      // les boutons d'optique avancée vivent désormais dans leur page : la poignée du faisceau reste disponible dans la vue
   $('oEye').onclick = () => { const sh = showV(); setAll('pos', !sh.get('face', 'pos')); syncOptions(); };
 }
 function syncOptions() {
   const a = app(), sh = showV(); if (!a || !sh) return;
   const set = (id, on) => { const b = $(id); if (!b) return; b.classList.toggle('act', !!on); b.setAttribute('aria-pressed', String(!!on)); };
-  set('oAdv', sh.get(advView(), 'adv')); set('oEye', sh.get('face', 'pos')); set('oLock', store.lk);
+  set('oBeam', sh.get('3d', 'beam')); set('oEye', sh.get('face', 'pos')); set('oLock', store.lk);
   document.body.classList.toggle('lkShow', !!store.lk);
   const n = a.lockedItems().length; $('oLock').classList.toggle('has', n > 0);
   paintLockList();
