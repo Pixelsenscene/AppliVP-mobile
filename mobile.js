@@ -93,7 +93,7 @@ function buildShell() {
   applyBand();
 
   /* fenêtre inférieure : onglets des cinq pages (le défilement latéral les suit) */
-  const tr = $('bandTrack'), dots = $('bandDots'), NAMES = ['Données', 'Calculs', 'Réglages', 'Optique avancée', 'Choix VP'];
+  const tr = $('bandTrack'), dots = $('bandDots'), NAMES = ['Données', 'Calculs', 'Réglages', 'Optique', 'Choix VP'];
   dots.innerHTML = NAMES.map((n, i) => `<button type="button" data-i="${i}"${i === 0 ? ' class="on"' : ''}>${n}</button>`).join('');
   dots.onclick = e => { const b = e.target.closest('[data-i]'); if (b) tr.scrollTo({ left: tr.clientWidth * +b.dataset.i, behavior: 'smooth' }); };
   let rafB = 0;
