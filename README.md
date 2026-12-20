@@ -13,19 +13,16 @@ Version épurée, **en portrait**, avec sa **propre mémoire** (clés du navigat
 ```
  ┌──────────────────────────────────────────────────────────┐
  │        FENÊTRE PRINCIPALE (≈ 4/5) : 3D ou 2D              │
- │  (volets gauche « données et calculs » et droit « réglages » │
- │   rétractés, ouverts depuis la barre du bas)             │
  ├──────────────────────────────────────────────────────────┤
- │ fenêtre inférieure : [Données] [Calculs] [Réglages]  (défile à l'horizontale) │
+ │ fenêtre inférieure : Données · Calculs · Affichage · Réglages · Choix VP │
  ├──────────────────────────────────────────────────────────┤
- │ barre du bas (défile) : Menu · 3D · 2D · Réglages · Verrous · Optique · Coord. · Ω · Données et calculs · ↑↓ │
+ │ barre du bas (fixe) : Menu · 3D · 2D · Réglages · Données et calculs · V │
  └──────────────────────────────────────────────────────────┘
 ```
 
-- **Barre du bas** (un toucher-glisser la fait défiler), de gauche à droite : **Menu** (Vidéo-projecteurs, Écrans, Préférences, Calculs) · **3D** (vue 3D seule) · **2D** (une seule vue à la fois : boutons *Face*, *Côté*, *Dessus*, sur toute la largeur ; pas de balayage entre les vues, pour ne pas déplacer le VP par mégarde) · **Réglages** (ouvre le volet de droite) · **options** (Verrous, Optique, Coord., Ω) · **Données et calculs** (« ! » ; ouvre le volet de gauche) · **flèche** (déploie la fenêtre inférieure ↑ ou la replie ↓).
-- **Fenêtre inférieure** (trois pages, défilement latéral ou onglets) : *Données* (pixels utiles, pixels perdus, % écran couvert, ratio utilisé, éclairement, forme) · *Calculs* (les favoris de la configuration chargée ; un appui en surligne un dans le graphique) · *Réglages* (choix du VP, recul y, centrage x, hauteur z, cadenas de chaque curseur, bouton **Auto**).
-- **Volets rétractés**, un seul ouvert à la fois, ouverts et refermés par leur bouton de la barre du bas (ou appui en dehors) : gauche = **Données & calculs** (boutons *Données* / *Calculs* / *Données et calculs*) · droite = **Réglages complets** (boutons *Tous* / *Projecteur* / *Écran* / *Position VP* / *Optique* / *Optique avancée*).
-- **Options** (boutons de la barre du bas) : **Verrous** (appui simple : les paramètres cadenassés s'affichent en puces violettes sur la vue et se colorent en violet ; appui long : fenêtre Verrous) · **Optique** (icônes Lens shift, Translation, Rotation, Zoom de la vue chargée : 3D ou face) · **Coord.** (coordonnées du VP sur les vues 3D et 2D) · **Ω** (le calcul sélectionné en surbrillance dans le graphique ; en toucher un autre dans la liste des calculs le change).
+- **Barre du bas** (fixe ; **glisser le doigt d'un bouton à un autre les active**) : **Menu** (Vidéo-projecteurs, Écrans, Préférences, Calculs) · **3D** (vue 3D seule) · **2D** (une seule vue à la fois : boutons *Face*, *Côté*, *Dessus* sur toute la largeur ; pas de balayage entre les vues, pour ne pas déplacer le VP par mégarde) · **Réglages** (fenêtre des réglages complets) · **Données et calculs** (icône : rond de pixels ; fenêtre à part entière) · **V** (déploie la fenêtre inférieure ; le V se retourne quand elle est repliée). Réglages et Données et calculs sont des fenêtres chargées depuis la barre (plus aucun volet ne se déploie) ; leur croix, un second appui sur leur bouton ou 3D / 2D reviennent au graphique.
+- **Fenêtre inférieure** (cinq pages, défilement latéral ou onglets) : *Données* (pixels utiles, pixels perdus, écran couvert, **écran non couvert**, ratio utilisé, éclairement, forme) · *Calculs* (les favoris de la configuration chargée ; un appui en surligne un dans le graphique) · *Affichage* (**Verrous** : appui simple = les paramètres cadenassés s'affichent en puces violettes sur la vue et se colorent en violet, appui long = fenêtre Verrous · **Optique avancée** : icônes Lens shift, Translation, Rotation, Zoom de la vue chargée, 3D ou face · **Coordonnées** du VP sur les vues 3D et 2D · bouton **Auto**) · *Réglages* (recul y, centrage x, hauteur z, avec un cadenas par curseur) · *Choix VP* (liste déroulante, ◀ ▶, cadenas, caractéristiques du VP).
+- **Fenêtre Réglages** : les réglages d'origine, boutons *Tous* / *Projecteur* / *Écran* / *Position VP* / *Optique* / *Optique avancée*. **Fenêtre Données et calculs** : boutons *Données* / *Calculs* / *Données et calculs*.
 - **Calculs** (menu) = les Calculs détaillés (cocher les lignes qui deviennent des favoris, configurations A, B, C…). Les calculs sont toujours actifs : plus d'interrupteur vert.
 - Retirés par rapport au bureau : vues principale / compacte / élargies, vues utilisateur, fenêtres Affichage, mosaïques, agrandissement des fenêtres (`layout3d.js`, `mosaic.js`, `winzoom.js`, `userviews.js`, `display.js`).
 

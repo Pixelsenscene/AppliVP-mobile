@@ -1194,11 +1194,12 @@
       ['Pixels utiles', fm(r.px.usefulPct, 1), '%', 'ok', `${fi(r.px.useful)} px`],
       ['Pixels perdus', fm(r.px.lostPct, 1), '%', '', `${fi(r.px.lost)} px`, lostCol],
       ['Écran couvert', fcPct(r), '%', r.covered ? 'ok' : 'bad', ''],
+      ['Écran non couvert', r.covered ? '0,0' : fuPct(r.uncoveredPct), '%', r.covered ? 'ok' : 'bad', ''],
       ['Ratio utilisé', fm(r.ratio), ':1', '', ''],
       ['Éclairement', fi(r.lux), 'lx', '', ''],
       ['Forme', r.q.shape.split(' (')[0].replace('Quadrilatère quelconque', 'Quelconque'), '', 'shape', ''],
     ];
-    $('kpis').innerHTML = items.map((i, n) => `<div class="kpi ${i[3]}" data-kpi="${['util', 'perdus', 'couvert', 'ratio', 'lux', 'forme'][n]}"><small>${i[0]}</small><div class="kv"><div class="main"><b${i[5] ? ` style="color:${i[5]}"` : ''}>${i[1]}</b><span>${i[2]}</span></div>${i[3] === 'shape' ? '' : `<em>${i[4]}</em>`}</div></div>`).join('');      // titre en haut, contenu centré dans la case
+    $('kpis').innerHTML = items.map((i, n) => `<div class="kpi ${i[3]}" data-kpi="${['util', 'perdus', 'couvert', 'noncouvert', 'ratio', 'lux', 'forme'][n]}"><small>${i[0]}</small><div class="kv"><div class="main"><b${i[5] ? ` style="color:${i[5]}"` : ''}>${i[1]}</b><span>${i[2]}</span></div>${i[3] === 'shape' ? '' : `<em>${i[4]}</em>`}</div></div>`).join('');      // titre en haut, contenu centré dans la case
   }
 
   /* ---------- Rendu principal ---------- */
@@ -3042,7 +3043,7 @@
   }
 
   /* ---------- Navigation ---------- */
-  const titles = { calc: 'Calcul faisceau', vp: 'Vidéo-projecteurs', ecran: 'Écrans', set: 'Préférences' };
+  const titles = { calc: 'Calcul faisceau', vp: 'Vidéo-projecteurs', ecran: 'Écrans', set: 'Préférences', reg: 'Réglages', data: 'Données et calculs' };      // reg, data : fenêtres de la version iPhone / iPad (mobile.js)
   function navTo(key) {
     const page = key === '3d' ? 'calc' : key;      // « 2D » et « 3D » sont deux présentations de la même page Calcul (mêmes réglages, mêmes verrous)
     document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.p === key));

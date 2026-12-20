@@ -1,18 +1,18 @@
 /* VP – coque iPhone / iPad (portrait). Remplace la mise en page « bureau » (fenêtres libres, mosaïques, vues enregistrées) par une disposition fixe :
 
      ┌───────────────────────────────────────────────────────────────────────┐
-     │ volet gauche : données et calculs      volet droit : réglages complets │
-     │ (ils s'ouvrent depuis la barre du bas)                                  │
-     │            FENÊTRE PRINCIPALE (≈ 4/5) : vue 3D, ou vues 2D             │
+     │            FENÊTRE PRINCIPALE (≈ 4/5) : vue 3D, ou vue 2D              │
      ├───────────────────────────────────────────────────────────────────────┤
-     │ bandeau secondaire : 3 pages qui défilent  (données · calculs · réglages VP) │
+     │ fenêtre inférieure : Données · Calculs · Affichage · Réglages · Choix VP │
      ├───────────────────────────────────────────────────────────────────────┤
-     │ barre du bas (défile) : Menu · 3D · 2D · Réglages · options · Données et calculs · bandeau │
+     │ barre du bas (fixe) : Menu · 3D · 2D · Réglages · Données et calculs · V │
      └───────────────────────────────────────────────────────────────────────┘
 
-   Un seul volet est ouvert à la fois. Rien ne se redimensionne ni ne se déplace : tout est donné tel quel.
-   Le module ne calcule rien : il range les éléments d'index.html (déplacés dans le DOM, jamais recréés), recopie les indicateurs, les favoris et les réglages de position dans le
-   bandeau et le volet de gauche (événements vp:render et vp:sim d'app.js), et pilote les règles d'affichage de view3d.js (View3D.show).
+   « Réglages » et « Données et calculs » sont des fenêtres à part entière, chargées depuis la barre du bas (rien ne se déploie sur les côtés) ; la croix de leur
+   barre de titre, ou le bouton 3D / 2D, revient au graphique. Glisser le doigt d'un bouton de la barre à l'autre les active.
+   Rien ne se redimensionne ni ne se déplace : tout est donné tel quel.
+   Le module ne calcule rien : il range les éléments d'index.html (déplacés dans le DOM, jamais recréés), recopie les indicateurs, les favoris et les réglages de position dans la
+   fenêtre inférieure et la fenêtre Données et calculs (événements vp:render et vp:sim d'app.js), et pilote les règles d'affichage de view3d.js (View3D.show).
    Il expose aussi, sous le nom Layout3D, la petite interface que view3d.js et app.js attendent de l'ancienne mise en page. */
 (function (root) {
 'use strict';
@@ -44,37 +44,40 @@ const Layout3D = {
 root.Layout3D = Layout3D;
 
 /* ======================================================================
-   Coque : volets, bandeau, menus
+   Coque : fenêtres, fenêtre inférieure, menus
    ====================================================================== */
-let page = 'calc', lastGfx = '3d', openD = null, v2 = store.v2 || 'face', held = false;
+let page = 'calc', lastGfx = '3d', v2 = store.v2 || 'face', held = false;
 const app = () => root.VPApp;
 
-/* ---------- volets rétractés (un seul ouvert à la fois) ---------- */
-function setDrawer(name) {
-  if (name === openD) name = null;
-  openD = name;
-  qa('.drawer').forEach(d => d.classList.toggle('open', d.dataset.d === name));
-  $('dScrim').hidden = !name; document.body.dataset.drawer = name || '';
-  $('bSet').classList.toggle('act', name === 'right'); $('bData').classList.toggle('act', name === 'left');
-  if (name) closeMenu();
-  if (name === 'right') revealRight();
-}
-function closeDrawer() { if (openD) setDrawer(openD); }
-function openMenuState() { return !$('menuSheet').hidden; }
+/* ---------- menu (feuille de 4 boutons) ---------- */
 function closeMenu() { $('menuSheet').hidden = true; $('mMenuBtn').classList.remove('act'); $('mMenuBtn').setAttribute('aria-expanded', 'false'); }
 function toggleMenu() {
   const show = $('menuSheet').hidden;
-  closeDrawer();
   $('menuSheet').hidden = !show; $('mMenuBtn').classList.toggle('act', show); $('mMenuBtn').setAttribute('aria-expanded', String(show));
+}
+
+/* barre du bas : un appui active le bouton ; glisser le doigt sur un autre bouton l'active à son tour (le clic qui suit un geste est avalé) */
+function buildNav() {
+  const nav = $('nav'); let down = false, cur = null, lastPtr = 0;
+  const btnAt = (x, y) => { const e = document.elementFromPoint(x, y), b = e && e.closest('#nav button'); return b || null; };
+  const fire = b => {
+    const k = b.dataset.p;
+    if (k && k !== '3d' && k !== 'calc' && page === k) { app().navTo(lastGfx); return; }      // Réglages / Données et calculs déjà chargés : un nouvel appui ramène au graphique
+    b.click();
+  };
+  nav.addEventListener('pointerdown', e => { if (!e.isPrimary) return; const b = btnAt(e.clientX, e.clientY); if (!b) return; down = true; lastPtr = Date.now(); cur = b; fire(b); });
+  nav.addEventListener('pointermove', e => { if (!down) return; lastPtr = Date.now(); const b = btnAt(e.clientX, e.clientY); if (b && b !== cur) { cur = b; fire(b); } });
+  ['pointerup', 'pointercancel'].forEach(t => nav.addEventListener(t, () => { down = false; cur = null; lastPtr = Date.now(); }));
+  nav.addEventListener('click', e => { if (e.isTrusted && Date.now() - lastPtr < 800) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);      // le clic « réel » est déjà pris en compte à l'appui
+  nav.addEventListener('contextmenu', e => e.preventDefault());
 }
 
 function buildShell() {
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-open]'); if (t) { setDrawer(t.dataset.open); return; }      // Réglages (volet de droite) et Données et calculs (volet de gauche) : boutons de la barre du bas
-    if (e.target.closest('#dScrim')) { closeDrawer(); return; }
     if (!e.target.closest('#menuSheet, #mMenuBtn')) closeMenu();
   });
-  addEventListener('keydown', e => { if (e.key === 'Escape') { closeDrawer(); closeMenu(); } });
+  addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+  buildNav();
 
   /* menu du bas */
   $('mMenuBtn').onclick = toggleMenu;
@@ -89,18 +92,18 @@ function buildShell() {
   $('mBandBtn').onclick = () => { store.band = store.band === false ? true : false; save(); applyBand(); };
   applyBand();
 
-  /* bandeau : onglets des trois pages (le défilement latéral les suit) */
-  const tr = $('bandTrack'), dots = $('bandDots'), NAMES = ['Données', 'Calculs', 'Réglages'];
+  /* fenêtre inférieure : onglets des cinq pages (le défilement latéral les suit) */
+  const tr = $('bandTrack'), dots = $('bandDots'), NAMES = ['Données', 'Calculs', 'Affichage', 'Réglages', 'Choix VP'];
   dots.innerHTML = NAMES.map((n, i) => `<button type="button" data-i="${i}"${i === 0 ? ' class="on"' : ''}>${n}</button>`).join('');
   dots.onclick = e => { const b = e.target.closest('[data-i]'); if (b) tr.scrollTo({ left: tr.clientWidth * +b.dataset.i, behavior: 'smooth' }); };
   let rafB = 0;
   tr.addEventListener('scroll', () => { cancelAnimationFrame(rafB); rafB = requestAnimationFrame(() => { const i = Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)); qa('button', dots).forEach((b, k) => b.classList.toggle('on', k === i)); store.bp = i; }); }, { passive: true });
   if (store.bp) requestAnimationFrame(() => { tr.scrollLeft = tr.clientWidth * store.bp; });
 
-  /* volet gauche : données / calculs / les deux */
+  /* fenêtre Données et calculs : données / calculs / les deux */
   $('dlSeg').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; setLeft(b.dataset.s); };
   setLeft(store.dl || 'both');
-  /* volet droit : tous les réglages ou un seul bloc */
+  /* fenêtre Réglages : tous les réglages ou un seul bloc */
   $('drSeg').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; setRight(b.dataset.s); };
   setRight(store.dr || 'all');
 
@@ -119,12 +122,11 @@ function applyBand() {
   b.setAttribute('aria-label', on ? 'Replier la fenêtre inférieure' : 'Déployer la fenêtre inférieure');
   relayout();
 }
-function setLeft(s) { store.dl = s; save(); $('dLeft').dataset.show = s; qa('#dlSeg button').forEach(b => b.classList.toggle('on', b.dataset.s === s)); }
+function setLeft(s) { store.dl = s; save(); $('p-data').dataset.show = s; qa('#dlSeg button').forEach(b => b.classList.toggle('on', b.dataset.s === s)); }
 function setRight(s) {
   store.dr = s; save(); $('params').dataset.sel = s; qa('#drSeg button').forEach(b => b.classList.toggle('on', b.dataset.s === s));
   $('drBody').scrollTop = 0;
 }
-function revealRight() { const on = $('drSeg').querySelector('.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' }); }
 
 /* ---------- navigation (événement vp:nav d'app.js) ---------- */
 document.addEventListener('vp:nav', e => {
@@ -133,9 +135,9 @@ document.addEventListener('vp:nav', e => {
   page = gfx ? 'calc' : key; if (gfx) lastGfx = key;
   document.body.dataset.page = page;
   document.body.classList.toggle('pgOther', !gfx);
-  { const t = $('pgTitle'); if (t) t.textContent = { vp: 'Vidéo-projecteurs', ecran: 'Écrans', set: 'Préférences' }[key] || ''; }
-  qa('#nav [data-p]').forEach(b => b.classList.toggle('on', gfx && b.dataset.p === key));
-  closeDrawer(); closeMenu();
+  { const t = $('pgTitle'); if (t) t.textContent = { vp: 'Vidéo-projecteurs', ecran: 'Écrans', set: 'Préférences', reg: 'Réglages', data: 'Données et calculs' }[key] || ''; }
+  qa('#nav [data-p]').forEach(b => b.classList.toggle('on', b.dataset.p === key));
+  closeMenu(); $('mMenuBtn').classList.toggle('act', ['vp', 'ecran', 'set'].includes(key));      // Menu allumé tant qu'une de ses pages est chargée
   syncMode();
 });
 function syncMode() {
@@ -164,7 +166,7 @@ function setV2(v, dir = 0, init) {      // seuls les trois boutons Face / Côté
 }
 
 /* ======================================================================
-   Options (dans la barre du bas) : cadenas · optique avancée · œil · Ω
+   Affichage (page de la fenêtre inférieure) : verrous · optique avancée · coordonnées du VP
    ====================================================================== */
 const VIEWS = ['3d', 'face', 'side', 'top'];
 const showV = () => root.View3D && root.View3D.show;
@@ -172,28 +174,24 @@ function setAll(k, on) { const sh = showV(); if (!sh) return; for (const w of VI
 const advView = () => on3d ? '3d' : 'face';
 function buildOptions() {
   const lk = $('oLock'); let t = 0;
-  lk.addEventListener('pointerdown', e => { held = false; clearTimeout(t); t = setTimeout(() => {
-    held = true; app().openLockPanel();
-    const eat = ev => { ev.stopPropagation(); ev.preventDefault(); };      // le relâchement qui suit l'appui long ne doit pas fermer aussitôt la fenêtre (clic sur son fond)
-    document.addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => document.removeEventListener('click', eat, true), 1500);
-  }, 600); });
+  lk.addEventListener('pointerdown', e => {
+    held = false; clearTimeout(t);
+    t = setTimeout(() => {
+      held = true; app().openLockPanel();
+      const eat = ev => { ev.stopPropagation(); ev.preventDefault(); };      // le relâchement qui suit l'appui long ne doit pas fermer aussitôt la fenêtre (clic sur son fond)
+      document.addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => document.removeEventListener('click', eat, true), 1500);
+    }, 600);
+  });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => lk.addEventListener(n, () => clearTimeout(t)));
   lk.addEventListener('contextmenu', e => e.preventDefault());
-  lk.onclick = () => { closeDrawer(); if (held) { held = false; return; } store.lk = !store.lk; save(); syncOptions(); };
-  $('oAdv').onclick = () => { closeDrawer(); const sh = showV(), w = advView(); sh.set(w, 'adv', !sh.get(w, 'adv')); syncOptions(); };
-  $('oEye').onclick = () => { closeDrawer(); const sh = showV(); setAll('pos', !sh.get('face', 'pos')); syncOptions(); };
-  $('oOmega').onclick = () => {
-    closeDrawer(); const a = app();
-    if (a.simHl() != null) a.calcOff();
-    else if (!a.favCount()) { toast('Aucun calcul sélectionné : Menu › Calculs'); return; }
-    else a.calcOn();
-    syncOptions();
-  };
+  lk.onclick = () => { if (held) { held = false; return; } store.lk = !store.lk; save(); syncOptions(); };
+  $('oAdv').onclick = () => { const sh = showV(), w = advView(); sh.set(w, 'adv', !sh.get(w, 'adv')); syncOptions(); };
+  $('oEye').onclick = () => { const sh = showV(); setAll('pos', !sh.get('face', 'pos')); syncOptions(); };
 }
 function syncOptions() {
   const a = app(), sh = showV(); if (!a || !sh) return;
   const set = (id, on) => { const b = $(id); if (!b) return; b.classList.toggle('act', !!on); b.setAttribute('aria-pressed', String(!!on)); };
-  set('oAdv', sh.get(advView(), 'adv')); set('oEye', sh.get('face', 'pos')); set('oOmega', a.simHl() != null); set('oLock', store.lk);
+  set('oAdv', sh.get(advView(), 'adv')); set('oEye', sh.get('face', 'pos')); set('oLock', store.lk);
   document.body.classList.toggle('lkShow', !!store.lk);
   const n = a.lockedItems().length; $('oLock').classList.toggle('has', n > 0);
   paintLockList();
@@ -239,7 +237,7 @@ function buildSet() {
   $('mPos').innerHTML = POS.map(([k, lab, sym]) => `<div class="mrow" data-mk="${k}"><button type="button" class="mlk" data-lk="${k}" aria-label="Verrouiller ${lab}"></button><label>${lab} <i>${sym}</i></label>`
     + `<button type="button" class="msq" data-s="${k}" data-d="-1" aria-label="Moins">−</button><input type="range" min="${P[k].min}" max="${P[k].max}" step="${P[k].step}" data-k="${k}"><button type="button" class="msq" data-s="${k}" data-d="1" aria-label="Plus">+</button>`
     + `<input class="mval" type="text" data-k="${k}" inputmode="${k === 'x' ? 'text' : 'decimal'}" autocomplete="off" autocapitalize="off" spellcheck="false"></div>`).join('');
-  const box = $('bpSet');
+  const box = $('mBand');      // curseurs de position (page Réglages) et choix du VP (page Choix VP)
   box.addEventListener('input', e => { const i = e.target.closest('input[type=range][data-k]'); if (i) a.setParam(i.dataset.k, magnet(i.dataset.k, +i.value)); });
   box.addEventListener('click', e => {
     const s = e.target.closest('[data-s]'), l = e.target.closest('[data-lk]'), v = e.target.closest('[data-vp]');
@@ -265,8 +263,9 @@ function syncSet() {
   if (sel._n !== names.join('|')) { sel._n = names.join('|'); sel.innerHTML = names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join(''); }
   if (sel.value !== S.vp) sel.value = S.vp;
   sel.disabled = !!L.vp;
-  qa('#bpSet .mvp').forEach(e => e.classList.toggle('locked', !!L.vp));
-  const vl = $('bpSet').querySelector('.mvLk'); vl.innerHTML = L.vp ? ICON_L : ICON_U; vl.classList.toggle('on', !!L.vp);
+  { const i = $('mInfo'), t = $('vpinfo') ? $('vpinfo').textContent : ''; if (i && i.textContent !== t) i.textContent = t; }      // ratio, format, résolution, luminosité du VP choisi
+  qa('#bpVp .mvp').forEach(e => e.classList.toggle('locked', !!L.vp));
+  const vl = $('bpVp').querySelector('.mvLk'); vl.innerHTML = L.vp ? ICON_L : ICON_U; vl.classList.toggle('on', !!L.vp);
   for (const [k] of POS) {
     const row = $('bpSet').querySelector(`.mrow[data-mk="${k}"]`); if (!row) continue;
     const r = row.querySelector('input[type=range]'); if (+r.value !== S[k] && !row.classList.contains('drag')) r.value = S[k];

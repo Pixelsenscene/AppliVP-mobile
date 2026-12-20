@@ -50,6 +50,7 @@ body.mob .calc.m3d .col.out .status{align-self:flex-start}
 body.mob .calc.m3d .col.out .dragSel{margin:6px 0 4px 0;align-self:center}
 body.mob .tb3d{top:44px;right:10px}
 body.mob .status{gap:6px}
+body.mob .status .stat[data-kpi]{display:none}      /* « écran non couvert » et « pixels perdus » ne sont plus au-dessus des vues : ils sont dans la fenêtre Données (seule la pastille d'alertes reste) */
 body.mob .stat{padding:4px 11px;font-size:12.5px;gap:7px}
 body.mob .stat i{width:10px;height:10px}
 body.mob .warnBox{font-size:12px;padding:6px 10px}
@@ -96,8 +97,8 @@ body.mob.pgOther .drawer,body.mob.pgOther .dScrim{display:none}
 
 /* ---------- Bandeau secondaire ---------- */
 body.mob #mBand{order:2;display:flex;flex-direction:column;background:var(--panel);border-top:1px solid var(--line);position:relative;z-index:5;min-width:0}
-body.mob .bandDots{order:-1;flex:none;display:flex;gap:6px;justify-content:center;padding:6px 8px 2px}
-body.mob .bandDots button{height:24px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--mut);font-size:11.5px;font-weight:600}
+body.mob .bandDots{order:-1;flex:none;display:flex;gap:4px;justify-content:center;padding:6px 6px 2px}
+body.mob .bandDots button{height:24px;padding:0 9px;white-space:nowrap;border-radius:999px;border:1px solid var(--line);background:none;color:var(--mut);font-size:11.5px;font-weight:600}
 body.mob .bandDots button.on{background:var(--panel2);color:var(--acc);border-color:var(--acc)}
 body.mob .bandTrack{flex:1 1 auto;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none}
 body.mob .bandTrack::-webkit-scrollbar{display:none}
@@ -105,7 +106,7 @@ body.mob .bandPg{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;m
 body.mob .mEmpty{margin:10px 6px;color:var(--mut);font-size:12.5px;text-align:center;line-height:1.4}
 
 /* données (bandeau et volet) */
-body.mob .mKpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+body.mob .mKpis{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 body.mob .mKpis .kpi{min-height:0;padding:4px 4px 5px;border-radius:12px;justify-content:center;text-align:center}
 body.mob .mKpis .kpi small{font-size:10.5px}
 body.mob .mKpis .kpi .kv{flex:none}
@@ -126,7 +127,7 @@ body.mob .mSim .simItem.simSel{border-color:#ffe433;background:rgba(255,224,51,.
 
 /* réglages du VP (bandeau) */
 body.mob .mSet{position:relative;display:flex;flex-direction:column;gap:2px;padding-top:2px}
-body.mob .mvp{display:flex;align-items:center;gap:5px;margin-right:62px}
+body.mob .mvp{display:flex;align-items:center;gap:5px}
 body.mob .mvp select{flex:1 1 auto;min-width:0;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);padding:0 8px;font-size:14px}
 body.mob .mvp .sq{flex:none;width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-size:11px;color:var(--mut);padding:0}
 body.mob .mvp.locked select,body.mob .mvp.locked .sq{opacity:.45}
@@ -144,19 +145,9 @@ body.mob .mrow.locked label,body.mob .mrow.locked .mval{color:var(--lock)}
 body.mob .mrow.locked .msq{opacity:.4}
 body.mob.lkShow .mrow.locked,body.mob.lkShow .mvp.locked{background:rgba(181,140,255,.14);border-radius:10px}
 body.mob.lkShow .mrow.locked .mval{border-color:var(--lock);background:rgba(181,140,255,.18);color:#fff}
-body.mob .mSet .autoDock{position:absolute;right:-4px;top:-4px}
-body.mob .mSet .autoBtn{width:52px;height:52px;margin:0}
-body.mob .mSet .autoCount,body.mob .mSet .autoMsg{left:auto;right:calc(100% + 6px);max-width:78vw}
 body.mob .toast{position:fixed;left:50%;top:calc(var(--sat) + 12px);z-index:90}
 
-/* ---------- Volets rétractés ---------- */
-body.mob .dScrim{position:absolute;z-index:38;left:0;right:0;top:0;bottom:calc(var(--navH) + var(--sab));background:rgba(5,8,11,.42);-webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px)}
-body.mob .dScrim[hidden]{display:none}
-body.mob .drawer{position:absolute;z-index:40;background:var(--panel);display:flex;flex-direction:column;transition:transform .27s cubic-bezier(.3,.8,.3,1),box-shadow .27s;box-shadow:none}
-body.mob .drawer.open{transform:none!important;box-shadow:0 0 40px rgba(0,0,0,.6)}
-body.mob #dLeft,body.mob #dRight{top:var(--sat);bottom:calc(var(--navH) + var(--sab));width:min(90vw,420px)}
-body.mob #dLeft{left:0;transform:translateX(-100%);border-right:1px solid var(--line);border-radius:0 18px 18px 0}
-body.mob #dRight{right:0;transform:translateX(100%);border-left:1px solid var(--line);border-radius:18px 0 0 18px}
+/* ---------- Fenêtres Données et calculs / Réglages (chargées depuis la barre du bas) ---------- */
 
 body.mob .dSeg{flex:none;display:flex;gap:6px;padding:10px 12px 8px;border-bottom:1px solid var(--line)}
 body.mob .dSeg button{flex:1 1 auto;height:36px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--mut);font-size:12.5px;font-weight:600;white-space:nowrap}
@@ -165,20 +156,20 @@ body.mob .dSeg.dSegS::-webkit-scrollbar{display:none}
 body.mob .dSeg.dSegS button{flex:none}
 body.mob .dSeg button.on{background:var(--acc);border-color:var(--acc);color:#04111f}
 body.mob .dBody{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px 18px}
-body.mob #dLeft h3{margin:4px 2px 8px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);font-weight:600}
-body.mob #dLeft[data-show=data] .dlCalc,body.mob #dLeft[data-show=calc] .dlData{display:none}
-body.mob #dLeft[data-show=calc] h3,body.mob #dLeft[data-show=data] h3{display:none}
-body.mob #dLeft .dlCalc{margin-top:16px}
-body.mob #dLeft[data-show=data] .dlData,body.mob #dLeft[data-show=calc] .dlCalc{margin-top:0}
-body.mob #dLeft .mKpis{grid-template-columns:1fr 1fr;gap:8px}
-body.mob #dLeft .mKpis .kpi{padding:9px 6px}
-body.mob #dLeft .mKpis .kpi b{font-size:21px}
-body.mob #dLeft .mKpis .kpi small{font-size:12px}
-body.mob #dLeft .mSim .simItem{padding:10px 12px}
-body.mob #dLeft .mSim .simItem em,body.mob #dLeft .mSim .simItem b{font-size:15px}
+body.mob #p-data h3{margin:4px 2px 8px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);font-weight:600}
+body.mob #p-data[data-show=data] .dlCalc,body.mob #p-data[data-show=calc] .dlData{display:none}
+body.mob #p-data[data-show=calc] h3,body.mob #p-data[data-show=data] h3{display:none}
+body.mob #p-data .dlCalc{margin-top:16px}
+body.mob #p-data[data-show=data] .dlData,body.mob #p-data[data-show=calc] .dlCalc{margin-top:0}
+body.mob #p-data .mKpis{grid-template-columns:1fr 1fr;gap:8px}
+body.mob #p-data .mKpis .kpi{padding:9px 6px}
+body.mob #p-data .mKpis .kpi b{font-size:21px}
+body.mob #p-data .mKpis .kpi small{font-size:12px}
+body.mob #p-data .mSim .simItem{padding:10px 12px}
+body.mob #p-data .mSim .simItem em,body.mob #p-data .mSim .simItem b{font-size:15px}
 
 
-/* volet de droite : les réglages d'origine (curseurs, verrous, optique avancée) */
+/* fenêtre Réglages : les réglages d'origine (curseurs, verrous, optique avancée) */
 body.mob #drBody{padding:8px 10px 24px}
 body.mob #params{display:flex;flex-direction:column;gap:10px;overflow:visible;padding:0;min-height:0;grid-template-columns:none;height:auto}
 body.mob #params .pcol{display:contents}
@@ -198,15 +189,13 @@ body.mob .figs svg:not(.ic){height:190px}
 @media (min-width:700px){
   body.mob{--navH:64px}
   body.mob #mBand{max-height:300px}
-  body.mob .mKpis{grid-template-columns:repeat(6,1fr)}
+  body.mob #mBand .mKpis{grid-template-columns:repeat(7,1fr)}
   body.mob .mKpis .kpi b{font-size:19px}
   body.mob .mrow{height:42px}
   body.mob .mrow label{width:96px;font-size:14px}
   body.mob .mrow .mval{font-size:15px;width:80px}
   body.mob .mrow .msq{width:34px;height:34px}
-  body.mob .mSet .autoBtn{width:62px;height:62px}
-  body.mob .mvp{margin-right:76px}
-  body.mob #dLeft,body.mob #dRight{width:min(62vw,520px)}
+  body.mob #p-data,body.mob #dRight{width:min(62vw,520px)}
   body.mob .menuSheet{left:auto;right:auto;width:560px;left:50%;transform:translateX(-50%)}
   body.mob .stat{font-size:14px}
 }
@@ -220,3 +209,34 @@ body.mob #details .simTog,body.mob #details .simHead .simTogHtml{display:none!im
 
 body.mob .menuSheet .navVer{grid-column:1/-1;text-align:center;font-size:11px;color:var(--mut);padding-top:2px}
 body.mob .menuSheet .navVer .navName{color:var(--txt)}
+
+body.mob #mMain>.page.win{display:flex;flex-direction:column;padding:0;overflow:hidden}
+body.mob #mMain>.page.win.hidden{display:none!important}
+body.mob.pgOther #mMain>.page.win{top:46px}
+
+/* ---------- Barre du bas : fixe ---------- */
+body.mob nav#nav{overflow:visible;touch-action:none;justify-content:space-between}
+body.mob nav#nav button{flex:1 1 0;min-width:0}
+body.mob nav#nav button svg.px{fill:currentColor;stroke:none;width:28px;height:28px}
+body.mob nav#nav button svg.px rect{fill:currentColor;stroke:none}
+body.mob nav#nav button#mBandBtn svg{transform:none}
+body.mob nav#nav button#mBandBtn.up svg{transform:rotate(180deg)}
+body.mob nav#nav button#mBandBtn svg{stroke-width:2.6}
+
+/* ---------- Fenêtre inférieure : page Affichage, Réglages, Choix VP ---------- */
+body.mob .mAff{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;height:100%;padding:2px 2px}
+body.mob .mAff .optBtn{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:84px;border-radius:16px;border:1px solid var(--line);background:var(--panel2);color:var(--mut);font-size:11px;line-height:1.1;text-align:center;padding:4px 2px}
+body.mob .mAff .optBtn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+body.mob .mAff .optBtn.act{background:rgba(77,163,255,.16);border-color:var(--acc);color:var(--acc)}
+body.mob .mAff #oLock.act{background:rgba(181,140,255,.2);border-color:var(--lock);color:var(--lock)}
+body.mob .mAff #oLock.has:not(.act){color:var(--lock)}
+body.mob .mAff .autoDock{flex:0 0 auto;position:static;margin:0 2px}
+body.mob .mAff .autoBtn{width:70px;height:70px;margin:0}
+body.mob .mAff .autoCount,body.mob .mAff .autoMsg{left:auto;right:calc(100% + 6px);max-width:78vw}
+body.mob .mSet{display:block}
+body.mob .mSet .mrow{height:42px}
+body.mob .mVpBox{display:flex;flex-direction:column;gap:10px;padding:8px 2px}
+body.mob .mVpBox .mvp{margin-right:0}
+body.mob .mVpBox .mvp select{height:44px;font-size:16px}
+body.mob .mVpBox .mvp .sq,body.mob .mVpBox .mvp .mvLk{width:44px;height:44px;border-radius:12px}
+body.mob .mInfo{margin:0 4px;font-size:12.5px;color:var(--mut);line-height:1.35}
