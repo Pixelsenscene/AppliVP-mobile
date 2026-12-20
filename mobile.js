@@ -104,8 +104,13 @@ function buildShell() {
   $('dlSeg').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; setLeft(b.dataset.s); };
   setLeft(store.dl || 'both');
   /* fenêtre Réglages : tous les réglages ou un seul bloc */
-  $('drSeg').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; setRight(b.dataset.s); };
-  setRight(store.dr || 'all');
+  $('drSeg').onclick = e => {      // sélection multiple : chaque bloc se coche / décoche ; « Tous » les sélectionne tous
+    const b = e.target.closest('[data-s]'); if (!b) return;
+    const k = b.dataset.s, cur = new Set(selRight());
+    if (k === 'all') RBLOCKS.forEach(x => cur.add(x)); else if (cur.has(k)) cur.delete(k); else cur.add(k);
+    setRight([...cur]);
+  };
+  setRight(selRight());
 
   /* pages hors graphique (Vidéo-projecteurs, Écrans, Préférences) : une barre de titre avec la croix de retour */
   const bar = mk('pgBar'); bar.id = 'pgBar'; bar.innerHTML = '<b id="pgTitle"></b><button type="button" id="pgBack" aria-label="Retour au graphique"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
@@ -123,8 +128,15 @@ function applyBand() {
   relayout();
 }
 function setLeft(s) { store.dl = s; save(); $('p-data').dataset.show = s; qa('#dlSeg button').forEach(b => b.classList.toggle('on', b.dataset.s === s)); }
-function setRight(s) {
-  store.dr = s; save(); $('params').dataset.sel = s; qa('#drSeg button').forEach(b => b.classList.toggle('on', b.dataset.s === s));
+const RBLOCKS = ['vp', 'ecran', 'pos', 'zoom', 'adv'];      // Projecteur, Écran, Position VP, Optique, Optique avancée
+function selRight() {      // blocs affichés dans la fenêtre Réglages (mémorisés) ; ancien format : un seul nom, ou « all »
+  const d = store.dr; if (Array.isArray(d)) return d.filter(x => RBLOCKS.includes(x));
+  return RBLOCKS.includes(d) ? [d] : RBLOCKS.slice();
+}
+function setRight(list) {
+  const sel = RBLOCKS.filter(k => list.includes(k)); store.dr = sel; save();
+  $('params').dataset.sel = sel.join(' ');
+  qa('#drSeg button').forEach(b => { const on = b.dataset.s === 'all' ? sel.length === RBLOCKS.length : sel.includes(b.dataset.s); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
   $('drBody').scrollTop = 0;
 }
 

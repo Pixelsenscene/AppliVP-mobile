@@ -176,8 +176,9 @@ body.mob #params .pcol{display:contents}
 body.mob #params .card.collapsed>:not(h2){display:revert}
 body.mob #params .card>h2{cursor:default}
 body.mob #params .card>h2 .chev{display:none}
-body.mob #params:not([data-sel=all]) .card{display:none}
-body.mob #params[data-sel=vp] .card[data-g=vp],body.mob #params[data-sel=ecran] .card[data-g=ecran],body.mob #params[data-sel=pos] .card[data-g=pos],body.mob #params[data-sel=zoom] .card[data-g=zoom],body.mob #params[data-sel=adv] #advCard{display:block}
+body.mob #params .card{display:none}      /* seuls les blocs cochés dans la barre du haut de la fenêtre s'affichent (sélection multiple) */
+body.mob #params[data-sel~=vp] .card[data-g=vp],body.mob #params[data-sel~=ecran] .card[data-g=ecran],body.mob #params[data-sel~=pos] .card[data-g=pos],body.mob #params[data-sel~=zoom] .card[data-g=zoom],body.mob #params[data-sel~=adv] #advCard{display:block}
+body.mob #params[data-sel=""]::before{content:"Aucun bloc sélectionné : cochez-en un ou touchez « Tous ».";display:block;margin:24px 8px;color:var(--mut);text-align:center;font-size:13px}
 body.mob #params .row{margin-top:6px}
 
 /* ---------- Calculs détaillés : plein écran ---------- */
