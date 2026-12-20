@@ -60,14 +60,7 @@ body.mob .calc:not(.m3d) .col.out>*:not(.viz):not(.status):not(.warnBox):not(.lk
 body.mob .viz{display:block;position:relative;flex:1 1 auto;min-height:0;gap:0}
 body.mob .viz .card{position:absolute;inset:0;display:none;border-radius:14px}
 body.mob .viz[data-v=face] .card.face,body.mob .viz[data-v=side] .card.side,body.mob .viz[data-v=top] .card.top{display:block}
-body.mob .viz[data-v=all]{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1.25fr) minmax(0,1fr);gap:6px}
-body.mob .viz[data-v=all] .card{position:relative;inset:auto;display:block}
-body.mob .viz[data-v=all] .card.face{grid-column:1/3;grid-row:1}
-body.mob .viz[data-v=all] .card.side{grid-column:1;grid-row:2}
-body.mob .viz[data-v=all] .card.top{grid-column:2;grid-row:2}
-body.mob .viz[data-v=all] .dispSel,body.mob .viz[data-v=all] .legend,body.mob .viz[data-v=all] .refSel,body.mob .viz[data-v=all] .dragSel,body.mob .viz[data-v=all] .faceRef{display:none!important}
 body.mob .viz .card .tag{font-size:10.5px}
-body.mob .viz[data-v=all] .card .tag{font-size:9.5px;left:8px;top:6px}
 body.mob .viz.slide .card{animation:vSlideL .26s ease both}
 body.mob .viz.slide[data-dir=r] .card{animation-name:vSlideR}
 @keyframes vSlideL{from{transform:translateX(34%);opacity:.0}to{transform:none;opacity:1}}

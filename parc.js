@@ -3,7 +3,7 @@
    données « nécessaires aux calculs » déclenchent une alerte et une proposition de valeur standard. */
 (() => {
 'use strict';
-const KEY = 'vp.parc.v1', UIKEY = 'vp.parc.ui';
+const KEY = 'm.vp.parc.v1', UIKEY = 'm.vp.parc.ui';      // version iPhone / iPad : mémoire séparée de la version bureau (préfixe « m. »)
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const empty = v => v === null || v === undefined || v === '' || (typeof v === 'number' && !isFinite(v));

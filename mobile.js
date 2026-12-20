@@ -20,8 +20,8 @@ const $ = id => document.getElementById(id);
 const qa = (s, r = document) => [...r.querySelectorAll(s)];
 const mk = (cls, tag = 'div') => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-const store = (() => { try { return JSON.parse(localStorage.getItem('vpm') || '{}'); } catch (_) { return {}; } })();
-const save = () => { try { localStorage.setItem('vpm', JSON.stringify(store)); } catch (_) { /* stockage indisponible */ } };
+const store = (() => { try { return JSON.parse(localStorage.getItem('m.vpm') || '{}'); } catch (_) { return {}; } })();
+const save = () => { try { localStorage.setItem('m.vpm', JSON.stringify(store)); } catch (_) { /* stockage indisponible */ } };
 const relayout = () => requestAnimationFrame(() => requestAnimationFrame(() => dispatchEvent(new Event('resize'))));
 
 let calc, main, stage, colOut, vizEl, on3d = false, cb = null;
@@ -45,7 +45,7 @@ root.Layout3D = Layout3D;
 /* ======================================================================
    Coque : volets, bandeau, menus
    ====================================================================== */
-let page = 'calc', lastGfx = '3d', openD = null, v2 = store.v2 || 'all', held = false;
+let page = 'calc', lastGfx = '3d', openD = null, v2 = store.v2 || 'face', held = false;
 const app = () => root.VPApp;
 
 /* ---------- volets rétractés (un seul ouvert à la fois) ---------- */
@@ -168,9 +168,9 @@ function syncMode() {
 }
 
 /* ======================================================================
-   2D : les trois vues (face, côté, dessus) — ensemble ou une à une ; balayer pour passer à la suivante
+   2D : les trois vues (face, côté, dessus), une seule à la fois ; balayer pour passer à la suivante
    ====================================================================== */
-const V2 = ['all', 'face', 'side', 'top'];
+const V2 = ['face', 'side', 'top'];
 function buildPager() {
   $('v2bar').onclick = e => { const b = e.target.closest('[data-v]'); if (b) setV2(b.dataset.v); };
   /* balayage horizontal sur les vues (un glisser sur une poignée, une icône ou un bouton n'en est pas un) */
@@ -185,7 +185,7 @@ function buildPager() {
   setV2(v2, 0, true);
 }
 function setV2(v, dir = 0, init) {
-  if (!V2.includes(v)) v = 'all';
+  if (!V2.includes(v)) v = 'face';      // une seule vue à la fois (face, côté ou dessus)
   v2 = v; store.v2 = v; save();
   vizEl.dataset.v = v; vizEl.dataset.dir = dir > 0 ? 'l' : dir < 0 ? 'r' : '';
   qa('#v2bar button').forEach(b => b.classList.toggle('on', b.dataset.v === v));

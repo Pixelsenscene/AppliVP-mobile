@@ -8,7 +8,7 @@ Pensée d'abord pour l'**iPad** (paysage et portrait), utilisable aussi sur Mac 
 
 ## Version iPhone / iPad (1.3) — branche `version-1.3-iphone-ipad`
 
-Version épurée, **en portrait**, bâtie sur la page VP de la version bureau 1.2.4 (mêmes calculs, mêmes réglages, mêmes vues). Les fenêtres ne se déplacent ni ne se redimensionnent plus : tout est donné tel quel (`mobile.js`, `mobile.css`). Le mode paysage viendra plus tard.
+Version épurée, **en portrait**, avec sa **propre mémoire** (clés du navigateur préfixées `m.` : parc, écrans, configurations et préférences ne se mélangent pas avec la version bureau ; l'export / import `.json` de Préférences sert à transférer un parc d'une version à l'autre),, bâtie sur la page VP de la version bureau 1.2.4 (mêmes calculs, mêmes réglages, mêmes vues). Les fenêtres ne se déplacent ni ne se redimensionnent plus : tout est donné tel quel (`mobile.js`, `mobile.css`). Le mode paysage viendra plus tard.
 
 ```
  ┌─ volet du haut (rétracté) : barre d'options ───────────┐
@@ -21,7 +21,7 @@ Version épurée, **en portrait**, bâtie sur la page VP de la version bureau 1.
  └──────────────────────────────────────────────────────────┘
 ```
 
-- **Menus du bas** : **3D** (vue 3D seule) · **2D** (face, côté, dessus : boutons *Les 3* — face en haut, côté et dessus en bas — *Face*, *Côté*, *Dessus* ; un balayage horizontal sur les vues passe à la suivante) · **Menu** (Vidéo-projecteurs, Écrans, Préférences, Calculs) · **bandeau** (affiche / masque le bandeau secondaire).
+- **Menus du bas** : **3D** (vue 3D seule) · **2D** (une seule vue à la fois : boutons *Face*, *Côté*, *Dessus* ; un balayage horizontal sur la vue passe à la suivante) · **Menu** (Vidéo-projecteurs, Écrans, Préférences, Calculs) · **bandeau** (affiche / masque le bandeau secondaire).
 - **Bandeau secondaire** (trois pages, défilement latéral ou onglets) : *Données* (pixels utiles, pixels perdus, % écran couvert, ratio utilisé, éclairement, forme) · *Calculs* (les favoris de la configuration chargée ; un appui en surligne un dans le graphique) · *Réglages* (choix du VP, recul y, centrage x, hauteur z, cadenas de chaque curseur, bouton **Auto**).
 - **Volets rétractés** (un seul ouvert à la fois ; onglet au bord, ou glisser l'onglet vers l'intérieur ; appui en dehors ou onglet pour refermer) :
   gauche = **Données & calculs** (boutons *Données* / *Calculs* / *Données et calculs*) · haut = **Barre d'options** · droite = **Réglages complets** (boutons *Tous* / *Projecteur* / *Écran* / *Position VP* / *Optique* / *Optique avancée*).

@@ -1358,7 +1358,7 @@
   const cfgOf0 = id => simCfg.cfgs.find(c => c.id === id) || { items: [] };      // (avant la définition de cfgOf)
   const simCfg = { on: false, current: '', cfgs: [{ id: 'A', name: 'Config A', items: [] }, { id: 'B', name: 'Config B', items: [] }, { id: 'C', name: 'Config C', items: [] }] };
   const simColor = ['#07a61c', '#ebce15'];      // couleurs des favoris dans Calculs détaillés (mode édition) : 3 premiers / suivants ; dans les simulations, tous en vert
-  const SIM_KEY = 'vp.sim.v1';
+  const SIM_KEY = 'm.vp.sim.v1';      // version iPhone / iPad : mémoire séparée de la version bureau (préfixe « m. »)
   /* RÉGLAGE PAR DÉFAUT de la Config A : celle de tout nouvel utilisateur (premier lancement, rien en mémoire) ; Réglages > « Rétablir la Config A par défaut » y revient.
      Pour changer ce défaut : régler la Config A voulue, puis copier ses lignes (clé, nom, copie) ici. */
   const DEFAULT_CFG_A = [

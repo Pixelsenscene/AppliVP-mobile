@@ -37,7 +37,7 @@ let E, Rr, Uu, Ff, FPX = 600;                    // œil, repère de la caméra 
 let handles = [], pickVP = null, pickScr = null, lastG = null, dragLabel = null;
 const ptrs = new Map();
 let drag = null, moved = false, down0 = null, pend = null, raf = 0, tol = 10, mvTol = 4;
-const prefs = Object.assign({ show: { pos: false, ori: false, lens: false } }, (() => { try { return JSON.parse(localStorage.getItem('vp3d') || '{}'); } catch (_) { return {}; } })());
+const prefs = Object.assign({ show: { pos: false, ori: false, lens: false } }, (() => { try { return JSON.parse(localStorage.getItem('m.vp3d') || '{}'); } catch (_) { return {}; } })());
 /* Éléments d'affichage de chaque vue, réglés séparément (fenêtre Affichage) : prefs.show = { sel : vue en cours de réglage, v : { 3d, face, side, top } }.
    Valeurs par défaut : la Vue 3D montre le faisceau, le calcul config et les boutons Réglages supplémentaires ; les vues de côté et de dessus gardent leurs cotes et leur faisceau habituels. */
 const VIEWS = ['3d', 'face', 'side', 'top'];
@@ -53,7 +53,7 @@ function normShow(sh) {                                            // accepte au
 }
 prefs.show = normShow(prefs.show);
 const shw = () => prefs.show.v['3d'];                              // éléments affichés dans la Vue 3D
-const savePrefs = () => { try { localStorage.setItem('vp3d', JSON.stringify(prefs)); } catch (_) { /* stockage indisponible */ } };
+const savePrefs = () => { try { localStorage.setItem('m.vp3d', JSON.stringify(prefs)); } catch (_) { /* stockage indisponible */ } };
 
 /* ---------- Caméra ---------- */
 function setupCam() {

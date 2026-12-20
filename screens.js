@@ -3,7 +3,7 @@
    Base volontairement simple : l'inclinaison de l'écran, les formes spéciales, etc. viendront plus tard. */
 (() => {
 'use strict';
-const KEY = 'vp.screens.v1', UIKEY = 'vp.screens.ui';
+const KEY = 'm.vp.screens.v1', UIKEY = 'm.vp.screens.ui';      // version iPhone / iPad : mémoire séparée de la version bureau (préfixe « m. »)
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const empty = v => v === null || v === undefined || v === '' || (typeof v === 'number' && !isFinite(v));
