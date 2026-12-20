@@ -303,13 +303,48 @@ function syncSet() {
 document.addEventListener('vp:render', () => { if (!root.VPApp) return; mirrorKpis(); syncSet(); syncOptions(); });
 
 /* ======================================================================
+   Préférences › Mise à jour : forcer le rechargement de l'application
+   Le navigateur (Safari surtout) garde les fichiers en cache : on les redemande un à un en ignorant le cache, on vide les caches d'application éventuels, puis on recharge.
+   Les données (parc, écrans, configurations, préférences) ne sont pas touchées.
+   ====================================================================== */
+const verOf = t => { const m = /VP_APP_VERSION\s*=\s*'([^']*)'/.exec(t || ''); return m ? m[1] : null; };
+async function latestVersion() {
+  try { const r = await fetch('version.js?_=' + Date.now(), { cache: 'no-store' }); return r.ok ? verOf(await r.text()) : null; } catch (_) { return null; }
+}
+function buildUpdate() {
+  const box = $('updateBox'); if (!box) return;
+  box.innerHTML = '<h3>Mise à jour</h3><p class="sub subS" id="updNote"></p><button type="button" class="hbtn" id="updBtn">Forcer la mise à jour</button>'
+    + '<p class="sub subS">Recharge l\u2019application avec les derniers fichiers publiés. Vos projecteurs, écrans et configurations sont conservés.</p>';
+  const note = $('updNote'), btn = $('updBtn'), cur = root.VP_APP_VERSION || '?';
+  const check = async () => {
+    note.textContent = 'Version installée : ' + cur + ' — recherche d\u2019une mise à jour…';
+    const v = await latestVersion();
+    note.textContent = v == null ? 'Version installée : ' + cur + ' (impossible de joindre le serveur : hors connexion ?)'
+      : v === cur ? 'Version installée : ' + cur + ' — vous avez la dernière version.' : 'Version installée : ' + cur + ' — la version ' + v + ' est disponible.';
+  };
+  btn.onclick = async () => {
+    btn.disabled = true; note.textContent = 'Mise à jour en cours…';
+    try {
+      const urls = new Set([location.pathname, 'version.js', 'manifest.webmanifest']);
+      qa('script[src], link[rel=stylesheet][href], link[rel=manifest][href]').forEach(e => urls.add(e.getAttribute('src') || e.getAttribute('href')));
+      await Promise.all([...urls].map(u => fetch(u, { cache: 'reload' }).catch(() => null)));      // remplace les copies gardées par le navigateur
+      if (root.caches && caches.keys) await Promise.all((await caches.keys()).map(k => caches.delete(k)));
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) await Promise.all((await navigator.serviceWorker.getRegistrations()).map(r => r.unregister()));
+    } catch (_) { /* on recharge quand même */ }
+    note.textContent = 'Rechargement…';
+    location.replace(location.pathname + '?maj=' + Date.now());
+  };
+  document.addEventListener('vp:nav', e => { if (e.detail.key === 'set') check(); });
+}
+
+/* ======================================================================
    Démarrage (après app.js)
    ====================================================================== */
 function start() {
   dom();
   const a = app(); if (!a) return;
   document.body.classList.add('is2d');
-  buildShell(); buildOptions(); buildSet();
+  buildShell(); buildOptions(); buildSet(); buildUpdate();
   /* Réglages : les blocs restent toujours déployés (plus de repli par appui sur le titre) */
   const par = $('params');
   par.addEventListener('click', e => { if (e.target.closest('.card > h2') && !e.target.closest('button')) { e.stopPropagation(); } }, true);
@@ -321,6 +356,7 @@ function start() {
   a.navTo('3d');
   mirrorKpis(); mirrorSim(); syncSet(); syncOptions();
   addEventListener('orientationchange', relayout);
+  if (/[?&]maj=/.test(location.search)) history.replaceState(null, '', location.pathname);      // retour d'une mise à jour forcée : on retire le paramètre de l'adresse
 }
 document.addEventListener('DOMContentLoaded', start);
 })(window);
