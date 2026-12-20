@@ -124,6 +124,25 @@
           <button type="button" data-v="face" class="on">Face</button><button type="button"
             data-v="side">Côté</button><button type="button" data-v="top">Dessus</button>
         </div>
+        <!-- icônes d'affichage (ex-page Affichage de la fenêtre inférieure) : verrous · faisceau · coordonnées du VP -->
+        <div class="affBar" id="affBar">
+          <button type="button" class="optBtn" id="oLock" aria-label="Verrous"
+            title="Appui : montre les valeurs cadenassées · appui long : fenêtre des verrous"><svg
+              viewBox="0 0 24 24">
+              <rect x="5" y="11" width="14" height="9" rx="2" />
+              <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+            </svg><span>Verrous</span></button>
+          <button type="button" class="optBtn" id="oBeam" aria-label="Faisceau" aria-pressed="false"
+            title="Affiche ou masque le faisceau dans les vues"><svg viewBox="0 0 24 24">
+              <circle cx="4" cy="12" r="1.8" />
+              <path d="M5.8 11 21 4.5v15L5.8 13z" />
+            </svg><span>Faisceau</span></button>
+          <button type="button" class="optBtn" id="oEye" aria-label="Coordonnées du VP" aria-pressed="false"
+            title="Coordonnées du VP sur les vues"><svg viewBox="0 0 24 24">
+              <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" />
+              <circle cx="12" cy="12" r="3.2" />
+            </svg><span>Coordonnées</span></button>
+        </div>
       </section>
       <section class="page hidden" id="p-vp"></section>
       <section class="page hidden" id="p-ecran">
@@ -164,7 +183,7 @@
       </section>
     </main>
 
-    <!-- bandeau secondaire : trois pages qui défilent latéralement -->
+    <!-- bandeau secondaire : pages qui défilent latéralement -->
     <section id="mBand" aria-label="Fenêtre inférieure">
       <div class="bandTrack" id="bandTrack">
         <div class="bandPg" id="bpData">
@@ -172,26 +191,6 @@
         </div>
         <div class="bandPg" id="bpCalc">
           <div class="mSim"></div>
-        </div>
-        <div class="bandPg" id="bpAff">
-          <div class="mAff">
-            <button type="button" class="optBtn" id="oLock" aria-label="Verrous"
-              title="Appui : montre les valeurs cadenassées · appui long : fenêtre des verrous"><svg
-                viewBox="0 0 24 24">
-                <rect x="5" y="11" width="14" height="9" rx="2" />
-                <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-              </svg><span>Verrous</span></button>
-            <button type="button" class="optBtn" id="oBeam" aria-label="Faisceau" aria-pressed="false"
-              title="Affiche ou masque le faisceau dans les vues"><svg viewBox="0 0 24 24">
-                <circle cx="4" cy="12" r="1.8" />
-                <path d="M5.8 11 21 4.5v15L5.8 13z" />
-              </svg><span>Faisceau</span></button>
-            <button type="button" class="optBtn" id="oEye" aria-label="Coordonnées du VP" aria-pressed="false"
-              title="Coordonnées du VP sur les vues"><svg viewBox="0 0 24 24">
-                <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" />
-                <circle cx="12" cy="12" r="3.2" />
-              </svg><span>Coordonnées</span></button>
-          </div>
         </div>
         <div class="bandPg" id="bpSet">
           <div class="mSet">

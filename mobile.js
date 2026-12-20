@@ -3,7 +3,7 @@
      ┌───────────────────────────────────────────────────────────────────────┐
      │            FENÊTRE PRINCIPALE (≈ 4/5) : vue 3D, ou vue 2D              │
      ├───────────────────────────────────────────────────────────────────────┤
-     │ fenêtre inférieure : Données · Calculs · Affichage · Réglages · Optique avancée · Choix VP │
+     │ fenêtre inférieure : Données · Calculs · Réglages · Optique avancée · Choix VP │
      ├───────────────────────────────────────────────────────────────────────┤
      │ barre du bas (fixe) : Menu · 3D · 2D · Réglages · Données et calculs · V │
      └───────────────────────────────────────────────────────────────────────┘
@@ -92,8 +92,8 @@ function buildShell() {
   $('mBandBtn').onclick = () => { store.band = store.band === false ? true : false; save(); applyBand(); };
   applyBand();
 
-  /* fenêtre inférieure : onglets des six pages (le défilement latéral les suit) */
-  const tr = $('bandTrack'), dots = $('bandDots'), NAMES = ['Données', 'Calculs', 'Affichage', 'Réglages', 'Optique avancée', 'Choix VP'];
+  /* fenêtre inférieure : onglets des cinq pages (le défilement latéral les suit) */
+  const tr = $('bandTrack'), dots = $('bandDots'), NAMES = ['Données', 'Calculs', 'Réglages', 'Optique avancée', 'Choix VP'];
   dots.innerHTML = NAMES.map((n, i) => `<button type="button" data-i="${i}"${i === 0 ? ' class="on"' : ''}>${n}</button>`).join('');
   dots.onclick = e => { const b = e.target.closest('[data-i]'); if (b) tr.scrollTo({ left: tr.clientWidth * +b.dataset.i, behavior: 'smooth' }); };
   let rafB = 0;
@@ -178,7 +178,7 @@ function setV2(v, dir = 0, init) {      // seuls les trois boutons Face / Côté
 }
 
 /* ======================================================================
-   Affichage (page de la fenêtre inférieure) : verrous · faisceau · coordonnées du VP
+   Affichage (barre d'icônes en bas de la fenêtre principale) : verrous · faisceau · coordonnées du VP
    ====================================================================== */
 const VIEWS = ['3d', 'face', 'side', 'top'];
 const showV = () => root.View3D && root.View3D.show;

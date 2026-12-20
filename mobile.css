@@ -225,17 +225,13 @@ body.mob nav#nav button#mBandBtn svg{transform:none}
 body.mob nav#nav button#mBandBtn.up svg{transform:rotate(180deg)}
 body.mob nav#nav button#mBandBtn svg{stroke-width:2.6}
 
-/* ---------- Fenêtre inférieure : page Affichage, Réglages, Choix VP ---------- */
-body.mob .mAff{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;height:100%;padding:2px 2px}
-body.mob .mAff .optBtn{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:84px;border-radius:16px;border:1px solid var(--line);background:var(--panel2);color:var(--mut);font-size:11px;line-height:1.1;text-align:center;padding:4px 2px}
-body.mob .mAff .optBtn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-body.mob .mAff .optBtn.act{background:rgba(77,163,255,.16);border-color:var(--acc);color:var(--acc)}
-body.mob .mAff #oLock.act{background:rgba(181,140,255,.2);border-color:var(--lock);color:var(--lock)}
-body.mob .mAff #oLock.has:not(.act){color:var(--lock)}
-body.mob .mAff #oBeam.act{background:rgba(77,163,255,.16);border-color:var(--acc);color:var(--acc)}
-body.mob .mVpBox .autoDock{flex:0 0 auto;position:static;margin:0 2px}
-body.mob .mVpBox .autoBtn{width:70px;height:70px;margin:0}
-body.mob .mVpBox .autoCount,body.mob .mVpBox .autoMsg{left:auto;right:calc(100% + 6px);max-width:78vw}
+/* ---------- Fenêtre inférieure : pages Réglages, Optique avancée, Choix VP ---------- */
+body.mob .affBar{flex:none;display:flex;gap:8px;padding:0 8px 8px}
+body.mob .affBar .optBtn{flex:1 1 0;min-width:0;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:7px;height:40px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--mut);font-size:12.5px;font-weight:600;line-height:1;padding:0 6px}
+body.mob .affBar .optBtn svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+body.mob .affBar .optBtn.act{background:rgba(77,163,255,.16);border-color:var(--acc);color:var(--acc)}
+body.mob .affBar #oLock.act{background:rgba(181,140,255,.2);border-color:var(--lock);color:var(--lock)}
+body.mob .affBar #oLock.has:not(.act){color:var(--lock)}
 body.mob .mSet{display:block}
 body.mob .mSet .mrow{height:42px}
 body.mob .mVpBox{padding:8px 2px}
