@@ -199,11 +199,22 @@ function buildOptions() {
   $('oBeam').onclick = () => { const sh = showV(); setAll('beam', !sh.get('3d', 'beam')); syncOptions(); };      // faisceau : vue 3D, vue de côté et vue de dessus (la vue de face montre toujours pixels utiles / perdus)
   { const sh = showV(); if (sh) for (const w of ['3d', 'face']) if (!sh.get(w, 'adv')) sh.set(w, 'adv', true); }      // les boutons d'optique avancée vivent désormais dans leur page : la poignée du faisceau reste disponible dans la vue
   $('oEye').onclick = () => { const sh = showV(); setAll('pos', !sh.get('face', 'pos')); syncOptions(); };
+  /* π : calculs en surbrillance. Activé = « Calcul config » coché sur toutes les vues (la valeur choisie s'écrit dans le graphique) ; on déploie la fenêtre inférieure sur la page Calculs. Réappui : désactivé. */
+  $('oPi').onclick = () => {
+    const sh = showV(), a = app(), on = sh.get('3d', 'calc') && a.simHl() != null;
+    setAll('calc', !on);
+    if (!on) { store.band = true; save(); applyBand(); const tr = $('bandTrack'); tr.scrollTo({ left: tr.clientWidth * 1, behavior: 'smooth' }); }
+    syncOptions();
+  };
+  /* languette de gauche : rétracte (ou déploie) la ligne des cinq boutons d'affichage */
+  const applyAff = () => { const off = !!store.aff; $('affBar').classList.toggle('off', off); const t = $('affTab'); t.setAttribute('aria-expanded', String(!off)); t.setAttribute('aria-label', off ? 'Déployer les boutons d\u2019affichage' : 'Rétracter les boutons d\u2019affichage'); };
+  $('affTab').onclick = () => { store.aff = !store.aff; save(); applyAff(); };
+  applyAff();
 }
 function syncOptions() {
   const a = app(), sh = showV(); if (!a || !sh) return;
   const set = (id, on) => { const b = $(id); if (!b) return; b.classList.toggle('act', !!on); b.setAttribute('aria-pressed', String(!!on)); };
-  set('oBeam', sh.get('3d', 'beam')); set('oEye', sh.get('face', 'pos')); set('oLock', store.lk);
+  set('oBeam', sh.get('3d', 'beam')); set('oPi', sh.get('3d', 'calc') && a.simHl() != null); set('oEye', sh.get('face', 'pos')); set('oLock', store.lk);
   document.body.classList.toggle('lkShow', !!store.lk);
   const n = a.lockedItems().length; $('oLock').classList.toggle('has', n > 0);
   paintLockList();

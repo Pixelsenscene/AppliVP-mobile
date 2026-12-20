@@ -124,24 +124,54 @@
           <button type="button" data-v="face" class="on">Face</button><button type="button"
             data-v="side">Côté</button><button type="button" data-v="top">Dessus</button>
         </div>
-        <!-- icônes d'affichage (ex-page Affichage de la fenêtre inférieure) : verrous · faisceau · coordonnées du VP -->
+        <!-- boutons d'affichage (ex-page Affichage de la fenêtre inférieure) : verrous · faisceau · coordonnées du VP · Auto · π (calculs en surbrillance). La languette de gauche les rétracte -->
         <div class="affBar" id="affBar">
-          <button type="button" class="optBtn" id="oLock" aria-label="Verrous"
-            title="Appui : montre les valeurs cadenassées · appui long : fenêtre des verrous"><svg
-              viewBox="0 0 24 24">
-              <rect x="5" y="11" width="14" height="9" rx="2" />
-              <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-            </svg><span>Verrous</span></button>
-          <button type="button" class="optBtn" id="oBeam" aria-label="Faisceau" aria-pressed="false"
-            title="Affiche ou masque le faisceau dans les vues"><svg viewBox="0 0 24 24">
-              <circle cx="4" cy="12" r="1.8" />
-              <path d="M5.8 11 21 4.5v15L5.8 13z" />
-            </svg><span>Faisceau</span></button>
-          <button type="button" class="optBtn" id="oEye" aria-label="Coordonnées du VP" aria-pressed="false"
-            title="Coordonnées du VP sur les vues"><svg viewBox="0 0 24 24">
-              <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" />
-              <circle cx="12" cy="12" r="3.2" />
-            </svg><span>Coordonnées</span></button>
+          <button type="button" class="affTab" id="affTab" aria-label="Rétracter les boutons d'affichage" aria-expanded="true"
+            title="Rétracter / déployer les boutons d'affichage"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg></button>
+          <div class="affBtns" id="affBtns">
+            <button type="button" class="optBtn" id="oLock" aria-label="Verrous"
+              title="Appui : montre les valeurs cadenassées · appui long : fenêtre des verrous"><svg viewBox="0 0 24 24">
+                <rect x="5" y="11" width="14" height="9" rx="2" />
+                <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+              </svg></button>
+            <button type="button" class="optBtn" id="oBeam" aria-label="Faisceau" aria-pressed="false"
+              title="Affiche ou masque le faisceau dans les vues"><svg viewBox="0 0 24 24">
+                <circle cx="4" cy="12" r="1.8" />
+                <path d="M5.8 11 21 4.5v15L5.8 13z" />
+              </svg></button>
+            <button type="button" class="optBtn" id="oEye" aria-label="Coordonnées du VP" aria-pressed="false"
+              title="Coordonnées du VP sur les vues"><svg viewBox="0 0 24 24">
+                <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" />
+                <circle cx="12" cy="12" r="3.2" />
+              </svg></button>
+            <div class="autoDock" id="autoDock">
+              <div class="autoWrap">
+                <button class="autoBtn" id="auto"
+                  title="Auto : place le VP pour couvrir l'écran avec le moins de pixels perdus. Appui maintenu 1 s : nombre de propositions"
+                  aria-label="Auto">
+                  <svg viewBox="-50 -50 100 100">
+                    <g id="autoRot">
+                      <polygon points="-17.6,-46 17.6,-46 46,-17.6 46,17.6 17.6,46 -17.6,46 -46,17.6 -46,-17.6" />
+                      <circle cx="0" cy="-34" r="5" />
+                    </g>
+                    <rect class="barTrk" x="-19" y="-13" width="38" height="4" rx="2" />
+                    <rect class="barFil" id="autoFill" x="-19" y="-13" width="0" height="4" rx="2" />
+                    <text x="0" y="8" text-anchor="middle">AUTO</text>
+                  </svg>
+                </button>
+                <div class="autoCount" id="autoCount" hidden>
+                  <span>mini</span>
+                  <div class="acTrack"><i class="acDef"></i><input type="range" id="autoN" min="1" max="5" step="1"
+                      value="2" aria-label="Nombre de propositions"></div>
+                  <span>max</span>
+                </div>
+                <div class="autoMsg" id="autoMsg" hidden></div>
+              </div>
+              <div class="toast" id="toast"></div>
+            </div>
+            <button type="button" class="optBtn" id="oPi" aria-label="Calculs en surbrillance" aria-pressed="false"
+              title="Affiche les calculs en surbrillance dans les vues et ouvre la fenêtre Calculs"><b>π</b></button>
+          </div>
         </div>
       </section>
       <section class="page hidden" id="p-vp"></section>
@@ -205,41 +235,12 @@
         </div>
         <div class="bandPg" id="bpVp">
           <div class="mVpBox">
-            <div class="mVpRow">
-            <div class="mVpCol">
             <div class="mvp"><button type="button" class="sq" data-vp="-1"
                 aria-label="Projecteur précédent">◀</button><select id="mVpSel" aria-label="Projecteur"></select><button
                 type="button" class="sq" data-vp="1" aria-label="Projecteur suivant">▶</button>
               <button type="button" class="mvLk" data-lk="vp" aria-label="Verrouiller le projecteur"></button>
             </div>
             <p class="mInfo" id="mInfo"></p>
-            </div>
-                <div class="autoDock" id="autoDock">
-                  <div class="autoWrap">
-                    <button class="autoBtn" id="auto"
-                      title="Auto : place le VP pour couvrir l'écran avec le moins de pixels perdus. Appui maintenu 1 s : nombre de propositions"
-                      aria-label="Auto">
-                      <svg viewBox="-50 -50 100 100">
-                        <g id="autoRot">
-                          <polygon points="-17.6,-46 17.6,-46 46,-17.6 46,17.6 17.6,46 -17.6,46 -46,17.6 -46,-17.6" />
-                          <circle cx="0" cy="-34" r="5" />
-                        </g>
-                        <rect class="barTrk" x="-19" y="-13" width="38" height="4" rx="2" />
-                        <rect class="barFil" id="autoFill" x="-19" y="-13" width="0" height="4" rx="2" />
-                        <text x="0" y="8" text-anchor="middle">AUTO</text>
-                      </svg>
-                    </button>
-                    <div class="autoCount" id="autoCount" hidden>
-                      <span>mini</span>
-                      <div class="acTrack"><i class="acDef"></i><input type="range" id="autoN" min="1" max="5" step="1"
-                          value="2" aria-label="Nombre de propositions"></div>
-                      <span>max</span>
-                    </div>
-                    <div class="autoMsg" id="autoMsg" hidden></div>
-                  </div>
-                  <div class="toast" id="toast"></div>
-                </div>
-            </div>
           </div>
         </div>
       </div>
