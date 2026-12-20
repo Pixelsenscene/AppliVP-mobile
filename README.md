@@ -11,22 +11,21 @@ Pensée d'abord pour l'**iPad** (paysage et portrait), utilisable aussi sur Mac 
 Version épurée, **en portrait**, avec sa **propre mémoire** (clés du navigateur préfixées `m.` : parc, écrans, configurations et préférences ne se mélangent pas avec la version bureau ; l'export / import `.json` de Préférences sert à transférer un parc d'une version à l'autre),, bâtie sur la page VP de la version bureau 1.2.4 (mêmes calculs, mêmes réglages, mêmes vues). Les fenêtres ne se déplacent ni ne se redimensionnent plus : tout est donné tel quel (`mobile.js`, `mobile.css`). Le mode paysage viendra plus tard.
 
 ```
- ┌─ volet du haut (rétracté) : barre d'options ───────────┐
- │ volet gauche : données & calculs   volet droit : réglages │
- │        FENÊTRE PRINCIPALE (≈ 4/5) : 3D ou 2D            │
+ ┌──────────────────────────────────────────────────────────┐
+ │        FENÊTRE PRINCIPALE (≈ 4/5) : 3D ou 2D              │
+ │  (volets gauche « données et calculs » et droit « réglages » │
+ │   rétractés, ouverts depuis la barre du bas)             │
  ├──────────────────────────────────────────────────────────┤
- │ bandeau : [Données] [Calculs] [Réglages]  (défile à l'horizontale) │
+ │ fenêtre inférieure : [Données] [Calculs] [Réglages]  (défile à l'horizontale) │
  ├──────────────────────────────────────────────────────────┤
- │ menus : 3D · 2D · Menu · bandeau                          │
+ │ barre du bas (défile) : Menu · 3D · 2D · Réglages · Verrous · Optique · Coord. · Ω · Données et calculs · ↑↓ │
  └──────────────────────────────────────────────────────────┘
 ```
 
-- **Menus du bas** : **3D** (vue 3D seule) · **2D** (une seule vue à la fois : boutons *Face*, *Côté*, *Dessus* ; un balayage horizontal sur la vue passe à la suivante) · **Menu** (Vidéo-projecteurs, Écrans, Préférences, Calculs) · **bandeau** (affiche / masque le bandeau secondaire).
-- **Bandeau secondaire** (trois pages, défilement latéral ou onglets) : *Données* (pixels utiles, pixels perdus, % écran couvert, ratio utilisé, éclairement, forme) · *Calculs* (les favoris de la configuration chargée ; un appui en surligne un dans le graphique) · *Réglages* (choix du VP, recul y, centrage x, hauteur z, cadenas de chaque curseur, bouton **Auto**).
-- **Volets rétractés** (un seul ouvert à la fois ; onglet au bord, ou glisser l'onglet vers l'intérieur ; appui en dehors ou onglet pour refermer) :
-  gauche = **Données & calculs** (boutons *Données* / *Calculs* / *Données et calculs*) · haut = **Barre d'options** · droite = **Réglages complets** (boutons *Tous* / *Projecteur* / *Écran* / *Position VP* / *Optique* / *Optique avancée*).
-- **Barre d'options** : **cadenas** (appui simple : les paramètres cadenassés s'affichent en puces violettes sur la vue et se colorent en violet ; appui long : fenêtre Verrous) · **optique avancée** (icônes Lens shift, Translation, Rotation, Zoom de la vue chargée : 3D ou face) · **œil** (coordonnées du VP sur les vues 3D et 2D) · **Ω** (le calcul sélectionné en surbrillance dans le graphique ; en toucher un autre dans la liste des calculs le change).
-- **Préférences › Mise à jour** : indique la version installée et si une plus récente est publiée ; **Forcer la mise à jour** redemande tous les fichiers en ignorant le cache du navigateur, puis recharge (parc, écrans et configurations sont conservés).
+- **Barre du bas** (un toucher-glisser la fait défiler), de gauche à droite : **Menu** (Vidéo-projecteurs, Écrans, Préférences, Calculs) · **3D** (vue 3D seule) · **2D** (une seule vue à la fois : boutons *Face*, *Côté*, *Dessus*, sur toute la largeur ; pas de balayage entre les vues, pour ne pas déplacer le VP par mégarde) · **Réglages** (ouvre le volet de droite) · **options** (Verrous, Optique, Coord., Ω) · **Données et calculs** (« ! » ; ouvre le volet de gauche) · **flèche** (déploie la fenêtre inférieure ↑ ou la replie ↓).
+- **Fenêtre inférieure** (trois pages, défilement latéral ou onglets) : *Données* (pixels utiles, pixels perdus, % écran couvert, ratio utilisé, éclairement, forme) · *Calculs* (les favoris de la configuration chargée ; un appui en surligne un dans le graphique) · *Réglages* (choix du VP, recul y, centrage x, hauteur z, cadenas de chaque curseur, bouton **Auto**).
+- **Volets rétractés**, un seul ouvert à la fois, ouverts et refermés par leur bouton de la barre du bas (ou appui en dehors) : gauche = **Données & calculs** (boutons *Données* / *Calculs* / *Données et calculs*) · droite = **Réglages complets** (boutons *Tous* / *Projecteur* / *Écran* / *Position VP* / *Optique* / *Optique avancée*).
+- **Options** (boutons de la barre du bas) : **Verrous** (appui simple : les paramètres cadenassés s'affichent en puces violettes sur la vue et se colorent en violet ; appui long : fenêtre Verrous) · **Optique** (icônes Lens shift, Translation, Rotation, Zoom de la vue chargée : 3D ou face) · **Coord.** (coordonnées du VP sur les vues 3D et 2D) · **Ω** (le calcul sélectionné en surbrillance dans le graphique ; en toucher un autre dans la liste des calculs le change).
 - **Calculs** (menu) = les Calculs détaillés (cocher les lignes qui deviennent des favoris, configurations A, B, C…). Les calculs sont toujours actifs : plus d'interrupteur vert.
 - Retirés par rapport au bureau : vues principale / compacte / élargies, vues utilisateur, fenêtres Affichage, mosaïques, agrandissement des fenêtres (`layout3d.js`, `mosaic.js`, `winzoom.js`, `userviews.js`, `display.js`).
 

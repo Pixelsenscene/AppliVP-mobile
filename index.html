@@ -123,7 +123,7 @@
           <div class="results" id="kpis"></div>
         </div>
         <div class="v2bar" id="v2bar" hidden>
-          <button type="button" data-v="face">Face</button><button
+          <button type="button" data-v="face" class="on">Face</button><button
             type="button" data-v="side">Côté</button><button type="button" data-v="top">Dessus</button>
         </div>
       </section>
@@ -190,33 +190,20 @@
       <div class="bandDots" id="bandDots"><i class="on"></i><i></i><i></i></div>
     </section>
 
-    <!-- barre de menus du bas -->
-    <nav id="nav">
-      <button type="button" data-p="3d" class="on" aria-label="3D"><svg class="vpIcon" viewBox="0 0 44 40">
-          <path d="M3 4 22 33 41 4" />
-          <path class="vpTop" d="M3 4H41" stroke="#54667a" stroke-width=".9" stroke-linecap="butt" />
-          <rect class="vpBase" x="16" y="29.5" width="12" height="9" rx="1.6" fill="#4da3ff" stroke="#4da3ff" /><text
-            x="22" y="19" text-anchor="middle" fill="currentColor" stroke="none" font-size="11.5" font-weight="800"
-            font-family="inherit">3D</text>
-        </svg></button>
-      <button type="button" data-p="calc" aria-label="2D"><svg class="vpIcon" viewBox="0 0 44 40">
-          <path d="M3 4 22 33 41 4" />
-          <path class="vpTop" d="M3 4H41" stroke="#54667a" stroke-width=".9" stroke-linecap="butt" />
-          <rect class="vpBase" x="16" y="29.5" width="12" height="9" rx="1.6" fill="#4da3ff" stroke="#4da3ff" /><text
-            x="22" y="19" text-anchor="middle" fill="currentColor" stroke="none" font-size="11.5" font-weight="800"
-            font-family="inherit">2D</text>
-        </svg></button>
-      <button type="button" id="mMenuBtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><svg
-          viewBox="0 0 24 24">
-          <path d="M4 7h16M4 12h16M4 17h16" />
-        </svg><span>Menu</span></button>
-      <button type="button" id="mBandBtn" class="on" aria-label="Bandeau secondaire" aria-pressed="true"><svg
-          viewBox="0 0 24 24">
-          <path d="M4 6h16M4 12h16M4 18h16" />
-          <circle cx="8" cy="6" r="2" fill="var(--panel)" />
-          <circle cx="16" cy="12" r="2" fill="var(--panel)" />
-          <circle cx="10" cy="18" r="2" fill="var(--panel)" />
-        </svg></button>
+    <!-- barre du bas : défile à l'horizontale (toucher-glisser). Menu · 3D · 2D · Réglages · options · Données et calculs · fenêtre inférieure -->
+    <nav id="nav" aria-label="Menus">
+      <button type="button" id="mMenuBtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></svg><span>Menu</span></button>
+      <button type="button" data-p="3d" class="on" aria-label="3D"><b>3D</b></button>
+      <button type="button" data-p="calc" aria-label="2D"><b>2D</b></button>
+      <button type="button" id="bSet" data-open="right" aria-label="Réglages" title="Réglages complets"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" /><circle cx="8" cy="6" r="2" fill="var(--panel)" /><circle cx="16" cy="12" r="2" fill="var(--panel)" /><circle cx="10" cy="18" r="2" fill="var(--panel)" /></svg></button>
+      <span class="navSep" aria-hidden="true"></span>
+      <button type="button" id="oLock" aria-label="Cadenas" title="Appui : montre les valeurs cadenassées · appui long : fenêtre des verrous"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg><span>Verrous</span></button>
+      <button type="button" id="oAdv" aria-label="Optique avancée" aria-pressed="false" title="Icônes d'optique avancée dans la vue"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" /><circle cx="12" cy="12" r="8.5" /><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" /></svg><span>Optique</span></button>
+      <button type="button" id="oEye" aria-label="Coordonnées du VP" aria-pressed="false" title="Coordonnées du VP sur les vues"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" /><circle cx="12" cy="12" r="3.2" /></svg><span>Coord.</span></button>
+      <button type="button" id="oOmega" aria-label="Calculs dans le graphique" aria-pressed="false" title="Calculs sélectionnés en surbrillance dans le graphique"><b>Ω</b></button>
+      <span class="navSep" aria-hidden="true"></span>
+      <button type="button" id="bData" data-open="left" aria-label="Données et calculs" title="Données et calculs"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" /><path d="M12 7v6.2" /><circle cx="12" cy="16.9" r=".9" fill="currentColor" /></svg></button>
+      <button type="button" id="mBandBtn" class="act" aria-label="Replier la fenêtre inférieure" aria-pressed="true"><svg viewBox="0 0 24 24" class="arw"><path d="M12 19V5M6 11l6-6 6 6" /></svg></button>
     </nav>
     <div class="menuSheet" id="menuSheet" hidden>
       <button type="button" data-go="vp"><svg viewBox="0 0 24 24">
@@ -244,29 +231,6 @@
 
     <!-- volets rétractés : un seul ouvert à la fois -->
     <div class="dScrim" id="dScrim" hidden></div>
-    <aside class="drawer" id="dTop" data-d="top" aria-label="Barre d'options">
-      <div class="optBar" id="optBar">
-        <button type="button" id="oLock" aria-label="Cadenas"
-          title="Appui : montre les valeurs cadenassées · appui long : fenêtre des verrous"><svg viewBox="0 0 24 24">
-            <rect x="5" y="11" width="14" height="9" rx="2" />
-            <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-          </svg><span>Verrous</span></button>
-        <button type="button" id="oAdv" aria-label="Optique avancée" aria-pressed="false"
-          title="Icônes d'optique avancée dans la vue"><svg viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="3.2" />
-            <circle cx="12" cy="12" r="8.5" />
-            <path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" />
-          </svg><span>Optique<br>avancée</span></button>
-        <button type="button" id="oEye" aria-label="Coordonnées du VP" aria-pressed="false"
-          title="Coordonnées du VP sur les vues"><svg viewBox="0 0 24 24">
-            <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" />
-            <circle cx="12" cy="12" r="3.2" />
-          </svg><span>Coordonnées</span></button>
-        <button type="button" id="oOmega" aria-label="Calculs dans le graphique" aria-pressed="false"
-          title="Calculs sélectionnés en surbrillance dans le graphique"><b>Ω</b><span>Calculs</span></button>
-      </div>
-      <button type="button" class="dTab" data-open="top" aria-label="Barre d'options">▾</button>
-    </aside>
     <aside class="drawer" id="dLeft" data-d="left" aria-label="Données et calculs">
       <div class="dSeg" id="dlSeg"><button type="button" data-s="data">Données</button><button type="button"
           data-s="calc">Calculs</button><button type="button" data-s="both" class="on">Données et calculs</button></div>
@@ -280,7 +244,6 @@
           <div class="mSim"></div>
         </section>
       </div>
-      <button type="button" class="dTab" data-open="left" aria-label="Données et calculs">›</button>
     </aside>
     <aside class="drawer" id="dRight" data-d="right" aria-label="Réglages">
       <div class="dSeg dSegS" id="drSeg"><button type="button" data-s="all" class="on">Tous</button><button
@@ -290,7 +253,6 @@
       <div class="dBody" id="drBody">
         <div class="col params scroll" data-sel="all" id="params"></div>
       </div>
-      <button type="button" class="dTab" data-open="right" aria-label="Réglages">‹</button>
     </aside>
     <aside id="details">
       <div class="dhead">

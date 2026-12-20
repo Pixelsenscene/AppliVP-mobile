@@ -16,15 +16,22 @@ body.mob .calc{position:absolute;inset:0;display:flex;flex-direction:column;grid
 body.mob .calc.hidden{display:none!important}
 body.mob .side3d,body.mob .win3d{display:none!important}
 
-/* ---------- Barre de menus du bas ---------- */
-body.mob nav#nav{flex:none;order:3;flex-direction:row;align-items:stretch;gap:6px;height:calc(var(--navH) + var(--sab));padding:5px 10px calc(5px + var(--sab));border-right:0;border-top:1px solid var(--line);background:var(--panel);position:relative;z-index:46}
-body.mob nav#nav button{flex:1;min-height:0;padding:0;border-radius:14px;gap:1px;font-size:10.5px;justify-content:center;background:none;color:var(--mut)}
-body.mob nav#nav button svg{width:26px;height:26px}
-body.mob nav#nav button svg.vpIcon{width:44px;height:34px}
+/* ---------- Barre du bas : défile à l'horizontale (toucher-glisser) ---------- */
+body.mob nav#nav{flex:none;order:3;flex-direction:row;align-items:stretch;justify-content:flex-start;gap:4px;height:calc(var(--navH) + var(--sab));padding:5px 8px calc(5px + var(--sab));border-right:0;border-top:1px solid var(--line);background:var(--panel);position:relative;z-index:46;
+  overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x}
+body.mob nav#nav::-webkit-scrollbar{display:none}
+body.mob nav#nav button{flex:1 0 62px;min-height:0;padding:0;border-radius:14px;gap:2px;font-size:10px;line-height:1;justify-content:center;background:none;color:var(--mut);border:0}
+body.mob nav#nav button svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 body.mob nav#nav button span{display:block}
-body.mob nav#nav button.on{background:var(--panel2);color:var(--acc);box-shadow:inset 0 0 0 1.5px var(--acc)}
-body.mob nav#nav button#mMenuBtn svg,body.mob nav#nav button#mBandBtn svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-body.mob nav#nav button.on .vpBase{fill:var(--acc)}
+body.mob nav#nav button b{font-size:20px;font-weight:800;line-height:1;letter-spacing:.01em}
+body.mob nav#nav button#oOmega b{font-size:27px;font-weight:600;font-family:Georgia,"Times New Roman",serif}
+body.mob nav#nav button.on,body.mob nav#nav button.act{background:var(--panel2);color:var(--acc);box-shadow:inset 0 0 0 1.5px var(--acc)}
+body.mob nav#nav button#oLock.act{color:var(--lock);box-shadow:inset 0 0 0 1.5px var(--lock);background:rgba(181,140,255,.16)}
+body.mob nav#nav button#oLock.has:not(.act){color:var(--lock)}
+body.mob nav#nav button#mBandBtn.act{background:none;box-shadow:none;color:var(--txt)}      /* ouverte : simple flèche vers le bas */
+body.mob nav#nav button#mBandBtn svg{transition:transform .2s;transform:rotate(180deg)}
+body.mob nav#nav button#mBandBtn.up svg{transform:none}
+body.mob nav#nav .navSep{flex:0 0 1px;margin:8px 3px;background:var(--line)}
 
 /* menu : 4 boutons */
 body.mob .menuSheet{position:absolute;z-index:47;left:10px;right:10px;bottom:calc(var(--navH) + var(--sab) + 8px);display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px;background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 34px rgba(0,0,0,.55)}
@@ -68,9 +75,9 @@ body.mob .viz.slide[data-dir=r] .card{animation-name:vSlideR}
 body.mob .calc.noAdvF:not(.m3d) .card.face .dragSel{display:none}
 body.mob .calc:not(.m3d) .card.face .dragSel{left:50%;top:10px;transform:translateX(-50%) scale(.82);transform-origin:top center;gap:12px}
 body.mob .calc:not(.m3d) .card.face .dragSel .dmsg{transform:scale(1.2)}
-body.mob .v2bar{flex:none;display:flex;justify-content:center;gap:6px;padding:7px 8px 8px}
+body.mob .v2bar{flex:none;display:flex;gap:6px;padding:7px 8px 8px}
 body.mob .v2bar[hidden]{display:none}
-body.mob .v2bar button{height:32px;padding:0 15px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--mut);font-size:13px;font-weight:600}
+body.mob .v2bar button{flex:1 1 0;min-width:0;height:36px;padding:0 6px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--mut);font-size:13px;font-weight:600}
 body.mob .v2bar button.on{background:var(--acc);border-color:var(--acc);color:#04111f}
 body.mob .viz .dispSel{bottom:34px}
 
@@ -86,7 +93,6 @@ body.mob #pgBack{width:36px;height:36px;border-radius:50%;border:1px solid var(-
 body.mob #pgBack svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 body.mob.pgOther #mMain>.page{top:46px}
 body.mob.pgOther .drawer,body.mob.pgOther .dScrim{display:none}
-body.mob.detOpen .drawer .dTab{display:none}
 
 /* ---------- Bandeau secondaire ---------- */
 body.mob #mBand{order:2;display:flex;flex-direction:column;background:var(--panel);border-top:1px solid var(--line);position:relative;z-index:5;min-width:0}
@@ -148,16 +154,9 @@ body.mob .dScrim{position:absolute;z-index:38;left:0;right:0;top:0;bottom:calc(v
 body.mob .dScrim[hidden]{display:none}
 body.mob .drawer{position:absolute;z-index:40;background:var(--panel);display:flex;flex-direction:column;transition:transform .27s cubic-bezier(.3,.8,.3,1),box-shadow .27s;box-shadow:none}
 body.mob .drawer.open{transform:none!important;box-shadow:0 0 40px rgba(0,0,0,.6)}
-body.mob .dTab{position:absolute;z-index:2;touch-action:none;padding:0;border:1px solid var(--line);background:var(--panel);color:var(--acc);font-size:16px;line-height:1;font-weight:700;display:grid;place-items:center}
 body.mob #dLeft,body.mob #dRight{top:var(--sat);bottom:calc(var(--navH) + var(--sab));width:min(90vw,420px)}
 body.mob #dLeft{left:0;transform:translateX(-100%);border-right:1px solid var(--line);border-radius:0 18px 18px 0}
 body.mob #dRight{right:0;transform:translateX(100%);border-left:1px solid var(--line);border-radius:18px 0 0 18px}
-body.mob #dLeft .dTab{right:-27px;top:38%;width:27px;height:70px;border-left:0;border-radius:0 12px 12px 0}
-body.mob #dRight .dTab{left:-27px;top:38%;width:27px;height:70px;border-right:0;border-radius:12px 0 0 12px}
-body.mob #dLeft.open .dTab,body.mob #dRight.open .dTab,body.mob #dTop.open .dTab{transform:scaleX(-1)}
-body.mob #dTop.open .dTab{transform:scaleY(-1)}
-body.mob #dTop{left:0;right:0;top:var(--sat);transform:translateY(-100%);border-bottom:1px solid var(--line);border-radius:0 0 18px 18px}
-body.mob #dTop .dTab{right:16px;bottom:-23px;width:74px;height:23px;border-top:0;border-radius:0 0 12px 12px}
 
 body.mob .dSeg{flex:none;display:flex;gap:6px;padding:10px 12px 8px;border-bottom:1px solid var(--line)}
 body.mob .dSeg button{flex:1 1 auto;height:36px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--mut);font-size:12.5px;font-weight:600;white-space:nowrap}
@@ -178,13 +177,6 @@ body.mob #dLeft .mKpis .kpi small{font-size:12px}
 body.mob #dLeft .mSim .simItem{padding:10px 12px}
 body.mob #dLeft .mSim .simItem em,body.mob #dLeft .mSim .simItem b{font-size:15px}
 
-body.mob .optBar{display:flex;justify-content:space-around;gap:8px;padding:12px 12px 14px}
-body.mob .optBar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:70px;border-radius:16px;border:1px solid var(--line);background:var(--panel2);color:var(--mut);font-size:11px;line-height:1.1;text-align:center;padding:6px 2px}
-body.mob .optBar button svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-body.mob .optBar button b{font-size:27px;line-height:26px;font-weight:600;font-family:Georgia,"Times New Roman",serif}
-body.mob .optBar button.on{background:rgba(77,163,255,.16);border-color:var(--acc);color:var(--acc)}
-body.mob .optBar #oLock.on{background:rgba(181,140,255,.2);border-color:var(--lock);color:var(--lock)}
-body.mob .optBar #oLock.has:not(.on){color:var(--lock)}
 
 /* volet de droite : les réglages d'origine (curseurs, verrous, optique avancée) */
 body.mob #drBody{padding:8px 10px 24px}
@@ -217,8 +209,6 @@ body.mob .figs svg:not(.ic){height:190px}
   body.mob #dLeft,body.mob #dRight{width:min(62vw,520px)}
   body.mob .menuSheet{left:auto;right:auto;width:560px;left:50%;transform:translateX(-50%)}
   body.mob .stat{font-size:14px}
-  body.mob .optBar{justify-content:center}
-  body.mob .optBar button{max-width:150px}
 }
 
 /* Calculs détaillés : l'en-tête passe à la ligne */

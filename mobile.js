@@ -1,12 +1,13 @@
 /* VP – coque iPhone / iPad (portrait). Remplace la mise en page « bureau » (fenêtres libres, mosaïques, vues enregistrées) par une disposition fixe :
 
-     ┌────────────── barre d'options (volet du haut, rétracté) ──────────────┐
+     ┌───────────────────────────────────────────────────────────────────────┐
      │ volet gauche : données et calculs      volet droit : réglages complets │
+     │ (ils s'ouvrent depuis la barre du bas)                                  │
      │            FENÊTRE PRINCIPALE (≈ 4/5) : vue 3D, ou vues 2D             │
      ├───────────────────────────────────────────────────────────────────────┤
      │ bandeau secondaire : 3 pages qui défilent  (données · calculs · réglages VP) │
      ├───────────────────────────────────────────────────────────────────────┤
-     │ menus : 3D · 2D · Menu · bandeau                                       │
+     │ barre du bas (défile) : Menu · 3D · 2D · Réglages · options · Données et calculs · bandeau │
      └───────────────────────────────────────────────────────────────────────┘
 
    Un seul volet est ouvert à la fois. Rien ne se redimensionne ni ne se déplace : tout est donné tel quel.
@@ -54,46 +55,25 @@ function setDrawer(name) {
   openD = name;
   qa('.drawer').forEach(d => d.classList.toggle('open', d.dataset.d === name));
   $('dScrim').hidden = !name; document.body.dataset.drawer = name || '';
+  $('bSet').classList.toggle('act', name === 'right'); $('bData').classList.toggle('act', name === 'left');
   if (name) closeMenu();
   if (name === 'right') revealRight();
 }
 function closeDrawer() { if (openD) setDrawer(openD); }
 function openMenuState() { return !$('menuSheet').hidden; }
-function closeMenu() { $('menuSheet').hidden = true; $('mMenuBtn').classList.remove('on'); $('mMenuBtn').setAttribute('aria-expanded', 'false'); }
+function closeMenu() { $('menuSheet').hidden = true; $('mMenuBtn').classList.remove('act'); $('mMenuBtn').setAttribute('aria-expanded', 'false'); }
 function toggleMenu() {
   const show = $('menuSheet').hidden;
   closeDrawer();
-  $('menuSheet').hidden = !show; $('mMenuBtn').classList.toggle('on', show); $('mMenuBtn').setAttribute('aria-expanded', String(show));
-}
-
-/* glisser vers le bord = refermer ; glisser depuis un bord de la fenêtre principale = ouvrir le volet (le bord gauche peut aussi servir au retour de Safari : les onglets restent le geste sûr) */
-function swipe(el, accept, onSwipe) {
-  let p0 = null;      // écoute en phase de capture : la scène 3D garde le pointeur pour elle (caméra, VP), le balayage depuis le bord doit tout de même être vu
-  el.addEventListener('pointerdown', e => { if (e.isPrimary && accept(e)) p0 = { x: e.clientX, y: e.clientY, id: e.pointerId }; }, true);
-  el.addEventListener('pointermove', e => {
-    if (!p0 || e.pointerId !== p0.id) return;
-    const dx = e.clientX - p0.x, dy = e.clientY - p0.y;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < 44) return;
-    const horiz = Math.abs(dx) > Math.abs(dy) * 1.4, vert = Math.abs(dy) > Math.abs(dx) * 1.4;
-    if (!horiz && !vert) return;
-    const d = horiz ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); p0 = null; onSwipe(d);
-  }, true);
-  ['pointerup', 'pointercancel'].forEach(t => el.addEventListener(t, () => { p0 = null; }, true));
+  $('menuSheet').hidden = !show; $('mMenuBtn').classList.toggle('act', show); $('mMenuBtn').setAttribute('aria-expanded', String(show));
 }
 
 function buildShell() {
   document.addEventListener('click', e => {
-    const t = e.target.closest('.dTab'); if (t) { setDrawer(t.dataset.open); return; }
+    const t = e.target.closest('[data-open]'); if (t) { setDrawer(t.dataset.open); return; }      // Réglages (volet de droite) et Données et calculs (volet de gauche) : boutons de la barre du bas
     if (e.target.closest('#dScrim')) { closeDrawer(); return; }
     if (!e.target.closest('#menuSheet, #mMenuBtn')) closeMenu();
   });
-  swipe($('mMain'), e => { if (openD || page !== 'calc') return false; const r = $('mMain').getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; return x < 16 || x > r.width - 16 || y < 16; },
-    d => { const e = lastEdge; if (d === 'right' && e === 'l') setDrawer('left'); else if (d === 'left' && e === 'r') setDrawer('right'); else if (d === 'down' && e === 't') setDrawer('top'); });
-  let lastEdge = null;
-  $('mMain').addEventListener('pointerdown', e => { const r = $('mMain').getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; lastEdge = x < 16 ? 'l' : x > r.width - 16 ? 'r' : y < 16 ? 't' : null; }, true);
-  /* l'onglet de chaque volet suit aussi le doigt : vers l'intérieur = ouvrir, vers le bord = refermer */
-  const IN = { left: 'right', right: 'left', top: 'down' };
-  qa('.dTab').forEach(t => swipe(t, () => true, d => { const n = t.dataset.open; if (d === IN[n]) { if (openD !== n) setDrawer(n); } else if (openD === n) setDrawer(n); }));
   addEventListener('keydown', e => { if (e.key === 'Escape') { closeDrawer(); closeMenu(); } });
 
   /* menu du bas */
@@ -131,12 +111,12 @@ function buildShell() {
   /* appui sur la zone 2D : les vues */
   buildPager();
 }
-let lastEdgeDummy;
 
 function applyBand() {
   const on = store.band !== false;
   document.body.classList.toggle('noBand', !on);
-  const b = $('mBandBtn'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+  const b = $('mBandBtn'); b.classList.toggle('act', on); b.setAttribute('aria-pressed', String(on)); b.classList.toggle('up', !on);      // flèche vers le bas : la fenêtre est ouverte ; vers le haut : elle va se déployer
+  b.setAttribute('aria-label', on ? 'Replier la fenêtre inférieure' : 'Déployer la fenêtre inférieure');
   relayout();
 }
 function setLeft(s) { store.dl = s; save(); $('dLeft').dataset.show = s; qa('#dlSeg button').forEach(b => b.classList.toggle('on', b.dataset.s === s)); }
@@ -168,23 +148,14 @@ function syncMode() {
 }
 
 /* ======================================================================
-   2D : les trois vues (face, côté, dessus), une seule à la fois ; balayer pour passer à la suivante
+   2D : les trois vues (face, côté, dessus), une seule à la fois, choisie par les boutons Face / Côté / Dessus (pas de balayage)
    ====================================================================== */
 const V2 = ['face', 'side', 'top'];
 function buildPager() {
   $('v2bar').onclick = e => { const b = e.target.closest('[data-v]'); if (b) setV2(b.dataset.v); };
-  /* balayage horizontal sur les vues (un glisser sur une poignée, une icône ou un bouton n'en est pas un) */
-  let p0 = null;
-  vizEl.addEventListener('pointerdown', e => { p0 = e.isPrimary && !e.target.closest('.handle, .vpHandle, .beamHandle, button, .dragSel, .dispSel, .refSel, .hud, .faceRef') ? { x: e.clientX, y: e.clientY } : null; }, true);
-  vizEl.addEventListener('pointermove', e => {
-    if (!p0 || document.body.classList.contains('dragging')) return;
-    const dx = e.clientX - p0.x, dy = e.clientY - p0.y;
-    if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.6) { const d = dx < 0 ? 1 : -1; p0 = null; setV2(V2[(V2.indexOf(v2) + d + V2.length) % V2.length], d); }
-  }, true);
-  ['pointerup', 'pointercancel'].forEach(t => vizEl.addEventListener(t, () => { p0 = null; }, true));
   setV2(v2, 0, true);
 }
-function setV2(v, dir = 0, init) {
+function setV2(v, dir = 0, init) {      // seuls les trois boutons Face / Côté / Dessus changent de vue (pas de balayage : on risquerait de déplacer le VP par mégarde)
   if (!V2.includes(v)) v = 'face';      // une seule vue à la fois (face, côté ou dessus)
   v2 = v; store.v2 = v; save();
   vizEl.dataset.v = v; vizEl.dataset.dir = dir > 0 ? 'l' : dir < 0 ? 'r' : '';
@@ -193,7 +164,7 @@ function setV2(v, dir = 0, init) {
 }
 
 /* ======================================================================
-   Barre d'options (volet du haut) : cadenas · optique avancée · œil · Ω
+   Options (dans la barre du bas) : cadenas · optique avancée · œil · Ω
    ====================================================================== */
 const VIEWS = ['3d', 'face', 'side', 'top'];
 const showV = () => root.View3D && root.View3D.show;
@@ -201,14 +172,18 @@ function setAll(k, on) { const sh = showV(); if (!sh) return; for (const w of VI
 const advView = () => on3d ? '3d' : 'face';
 function buildOptions() {
   const lk = $('oLock'); let t = 0;
-  lk.addEventListener('pointerdown', e => { held = false; clearTimeout(t); t = setTimeout(() => { held = true; app().openLockPanel(); }, 600); });
+  lk.addEventListener('pointerdown', e => { held = false; clearTimeout(t); t = setTimeout(() => {
+    held = true; app().openLockPanel();
+    const eat = ev => { ev.stopPropagation(); ev.preventDefault(); };      // le relâchement qui suit l'appui long ne doit pas fermer aussitôt la fenêtre (clic sur son fond)
+    document.addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => document.removeEventListener('click', eat, true), 1500);
+  }, 600); });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => lk.addEventListener(n, () => clearTimeout(t)));
   lk.addEventListener('contextmenu', e => e.preventDefault());
-  lk.onclick = () => { if (held) { held = false; return; } store.lk = !store.lk; save(); syncOptions(); closeDrawer(); };
-  $('oAdv').onclick = () => { const sh = showV(), w = advView(); sh.set(w, 'adv', !sh.get(w, 'adv')); syncOptions(); };
-  $('oEye').onclick = () => { const sh = showV(); setAll('pos', !sh.get('face', 'pos')); syncOptions(); };
+  lk.onclick = () => { closeDrawer(); if (held) { held = false; return; } store.lk = !store.lk; save(); syncOptions(); };
+  $('oAdv').onclick = () => { closeDrawer(); const sh = showV(), w = advView(); sh.set(w, 'adv', !sh.get(w, 'adv')); syncOptions(); };
+  $('oEye').onclick = () => { closeDrawer(); const sh = showV(); setAll('pos', !sh.get('face', 'pos')); syncOptions(); };
   $('oOmega').onclick = () => {
-    const a = app();
+    closeDrawer(); const a = app();
     if (a.simHl() != null) a.calcOff();
     else if (!a.favCount()) { toast('Aucun calcul sélectionné : Menu › Calculs'); return; }
     else a.calcOn();
@@ -217,7 +192,7 @@ function buildOptions() {
 }
 function syncOptions() {
   const a = app(), sh = showV(); if (!a || !sh) return;
-  const set = (id, on) => { const b = $(id); if (!b) return; b.classList.toggle('on', !!on); b.setAttribute('aria-pressed', String(!!on)); };
+  const set = (id, on) => { const b = $(id); if (!b) return; b.classList.toggle('act', !!on); b.setAttribute('aria-pressed', String(!!on)); };
   set('oAdv', sh.get(advView(), 'adv')); set('oEye', sh.get('face', 'pos')); set('oOmega', a.simHl() != null); set('oLock', store.lk);
   document.body.classList.toggle('lkShow', !!store.lk);
   const n = a.lockedItems().length; $('oLock').classList.toggle('has', n > 0);
