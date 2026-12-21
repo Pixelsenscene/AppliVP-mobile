@@ -344,3 +344,15 @@ body.mob .pxFx.live .orb{will-change:transform;animation:simSpin .7s linear infi
 body.mob #mBand .bandFx{position:absolute;left:-1.5px;top:-1.5px;width:calc(100% + 3px);height:calc(100% + 3px);pointer-events:none;z-index:6}
 body.mob:not(.noBand):not(.pgOther) #mBand{transition:border-color .7s ease}
 body.mob:not(.noBand):not(.pgOther) #mBand.live{border-color:transparent;transition-duration:.2s}
+
+/* « ! » d'alerte : en haut à droite de chaque graphique, tant qu'il y a au moins une alerte */
+body.mob .warnMark{position:absolute;top:6px;right:8px;z-index:12;width:28px;height:28px;padding:0;border-radius:50%;border:2px solid #fff3d0;background:var(--warn);color:#1a1200;font:800 17px/1 system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.45);cursor:pointer;-webkit-tap-highlight-color:transparent}
+body.mob .warnMark:active{transform:scale(.92)}
+body.mob #stage3d > .warnMark{top:8px;right:64px}      /* en 3D : à gauche du bouton « VP » (ramener le VP dans la vue) */
+
+/* alertes : appui sur un message = il est écarté ; case « Masquer les avertissements » sous la liste */
+body.mob .mWarn{cursor:pointer;-webkit-tap-highlight-color:transparent}
+body.mob .mWarn:active{opacity:.6}
+body.mob .wBack{display:block;margin:2px 2px 6px auto;padding:4px 8px;border:0;background:none;color:var(--mut);font-size:12px;text-decoration:underline;cursor:pointer}
+body.mob #p-data .dlHide{display:flex;align-items:center;gap:10px;margin:12px 2px 0;font-size:14px;color:var(--txt);cursor:pointer}
+body.mob #p-data .dlHide input{width:20px;height:20px;margin:0;accent-color:var(--warn)}

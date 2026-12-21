@@ -132,6 +132,7 @@ function buildShell() {
   setLeft(store.dl === 'warn' || !store.dl ? 'both' : store.dl);
   $('dlWarnBtn').onclick = () => { store.dw = store.dw === false; save(); setWarn(); };      // Alertes : bouton indépendant, il s'ajoute aux trois autres
   setWarn();
+  { const hw = $('dlHideWarn'); hw.checked = !!store.hw; hw.onchange = () => { store.hw = hw.checked; save(); mirrorWarns(); }; }      // par défaut décochée
   /* fenêtre Réglages : tous les réglages ou un seul bloc */
   $('drSeg').onclick = e => {      // sélection multiple : chaque bloc se coche / décoche ; « Tous » les sélectionne tous
     const b = e.target.closest('[data-s]'); if (!b) return;
@@ -403,6 +404,7 @@ function mirrorWarns() {      // alertes : liste dans la fenêtre Données et ca
   const { n, html } = a.warnsHtml();
   qa('.mWarns').forEach(e => { if (e._h !== html) { e._h = html; e.innerHTML = html; } });
   const b = $('dlWarnBtn'); if (b) { b.textContent = n ? `Alertes (${n})` : 'Alertes'; b.classList.toggle('has', n > 0); }
+  markWarns(store.hw ? 0 : n);      // « Masquer les avertissements » : plus de « ! » sur les graphiques, les alertes restent dans Données et calculs
   const grid = document.querySelector('#bpData .mKpis'); if (!grid) return;
   let t = grid.querySelector('.kAlert');
   if (!n) { if (t) t.remove(); return; }
@@ -411,12 +413,29 @@ function mirrorWarns() {      // alertes : liste dans la fenêtre Données et ca
   if (t._h !== h) { t._h = h; t.innerHTML = h; }
   t.setAttribute('aria-label', `${n} alerte${n > 1 ? 's' : ''} : voir le détail`);
 }
-document.addEventListener('click', e => {      // tuile d'alerte : ouvre Données et calculs, avec les alertes affichées
-  if (!e.target.closest('#bpData .kAlert')) return;
+function markWarns(n) {      // règle générale : dès qu'il y a une alerte, un « ! » en haut à droite de chaque graphique (vues de face, côté, dessus, et 3D) ; appui = Données et calculs sur les alertes
+  const hosts = [...qa('#viz .card'), $('stage3d')].filter(Boolean);
+  for (const h of hosts) {
+    let b = h.querySelector(':scope > .warnMark');
+    if (!n) { if (b) b.remove(); continue; }
+    if (!b) { b = mk('warnMark', 'button'); b.type = 'button'; b.textContent = '!'; h.append(b); }
+    const lab = `${n} alerte${n > 1 ? 's' : ''} : voir le détail`;
+    if (b.title !== lab) { b.title = lab; b.setAttribute('aria-label', lab); }
+  }
+}
+function openAlerts() {      // ouvre Données et calculs, avec les alertes affichées et amenées en vue
   store.dw = true; save(); setWarn();
   app().navTo('data');
   setTimeout(() => { const w = document.querySelector('#p-data .dlWarn'); if (w) w.scrollIntoView({ block: 'start' }); }, 60);
+}
+document.addEventListener('click', e => {      // message d'alerte : appui = il disparaît (et le « ! » aussi s'il n'en reste aucune) ; « rétablir » les ramène
+  const w = e.target.closest('#p-data .mWarn'), b = e.target.closest('#p-data .wBack');
+  if (w) app().dismissWarn(+w.dataset.i); else if (b) app().restoreWarns();
 });
+document.addEventListener('click', e => {      // tuile d'alerte (fenêtre inférieure) ou « ! » d'un graphique
+  if (!e.target.closest('#bpData .kAlert, .warnMark')) return;
+  e.stopPropagation(); openAlerts();
+}, true);
 function mirrorSim() {
   const g = $('simVals').querySelector(':scope > .simGrn'), h = g ? g.innerHTML : '';
   const out = h || '<p class="mEmpty">Aucun calcul sélectionné.<br>Menu › Calculs : cocher des lignes de calcul pour les retrouver ici.</p>';

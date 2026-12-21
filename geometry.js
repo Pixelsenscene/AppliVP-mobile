@@ -59,7 +59,7 @@ function ratioOf(vp, zoom) {
    d'image (0,6 = le bas de l'image est à 10 % de sa hauteur au-dessus de l'axe, VP posé sur une table). */
 const STD = { lensV: 0.30, lensH: 0.10, throwOffset: 0.60 };
 /* Au-delà, ça n'existe pratiquement pas sur le marché : avertissement en mode « libre » */
-const REAL_MAX = { lensV: 1.0, lensH: 0.4, tilt: 15, pan: 15, roll: 5, offset: 1.5, keystone: 0.10 };
+const REAL_MAX = { lensV: 1.0, lensH: 0.4, tilt: 15, pan: 15, roll: 5, offset: 1.5, keystone: 0.10, incidence: 75 };      // incidence : angle maximal d'un rayon du faisceau avec la normale à l'écran (degrés)
 
 /* Limites du lens shift selon la source : 'maker' (fiche), 'std', 'free' (aucune limite -> null) */
 function hasMakerLens(vp) { return !!(vp.lensShift && vp.lensShift.v && vp.lensShift.h); }
@@ -75,6 +75,8 @@ function throwOffsetOf(vp) {
 /* ---------- Contrôle de cohérence : rien n'est interdit, tout ce qui est irréaliste est signalé ----------
    ctx = { lens, src, rot, off } (options cochées dans l'interface) ; r = résultat de compute().
    Renvoie [{ key, text }] : key = réglage concerné (sx, sy, oy, pan, tilt, roll, lensSrc) ou null. */
+const EDGE_MSG = "Le bord du faisceau devient parallèle à l'écran (incidence ≥ 90°) : l'image s'étend à l'infini et ne forme plus de quadrilatère. Rapprocher le VP de l'axe de l'écran, l'éloigner (y plus grand) ou réduire le zoom.";
+const AXIS_MSG = "L'axe optique ne rencontre pas l'écran (VP dans le plan de l'écran, ou derrière lui).";
 function checkSetup(vp, S, ctx, r) {
   const W = [], pc = x => Math.round(x * 100).toLocaleString('fr-FR'), add = (key, text) => W.push({ key, text });
   if (ctx.lens && ctx.src === 'free') {
@@ -93,6 +95,9 @@ function checkSetup(vp, S, ctx, r) {
     if (Math.abs(S.rot.tilt) > REAL_MAX.tilt) add('tilt', `Tilt de ${S.rot.tilt.toFixed(1).replace('.', ',')}° : au-delà de ±${REAL_MAX.tilt}°, déformation importante.`);
     if (Math.abs(S.rot.roll) > REAL_MAX.roll) add('roll', `Roll de ${S.rot.roll.toFixed(1).replace('.', ',')}° : l'image est visiblement inclinée.`);
   }
+  if (r && !r.valid && r.why === 'edge') add(null, EDGE_MSG);
+  if (r && !r.valid && r.why === 'axis') add(null, AXIS_MSG);
+  if (r && r.valid && r.B.inc > REAL_MAX.incidence) add(null, `Incidence de ${r.B.inc.toFixed(0)}° sur l'écran : au-delà de ${REAL_MAX.incidence}°, l'image est étirée à l'extrême et le bord du faisceau tend à devenir parallèle à l'écran (à 90° il n'atteint plus l'écran). Rapprocher le VP de l'axe de l'écran, l'éloigner (y plus grand) ou réduire le zoom.`);
   if (r && r.valid) {
     const { AB, BC, CD, DA } = r.q.sides, k = Math.max(Math.max(AB, CD) / Math.min(AB, CD), Math.max(BC, DA) / Math.min(BC, DA)) - 1;
     if (k > REAL_MAX.keystone) add(null, `Déformation en trapèze de ${pc(k)} % : l'image n'est plus rectangulaire (keystone).`);
@@ -124,13 +129,13 @@ function computeBeam(vp, S0) {
     w = [Math.sin(p) * Math.cos(t), -Math.cos(p) * Math.cos(t), Math.sin(t)];
   } else {
     const d = sub(add(scr.origin, mul(scr.up, S.sh / 2)), P), dist = len(d);
-    if (dist < 1e-6) return { valid: false };
+    if (dist < 1e-6) return { valid: false, why: 'axis' };
     w = mul(d, 1 / dist);
   }
   const wn = dot(w, scr.normal);
-  if (wn > -1e-9) return { valid: false };                // l'axe ne rencontre pas l'écran
+  if (wn > -1e-9) return { valid: false, why: 'axis' };   // l'axe ne rencontre pas l'écran
   const dist = dot(sub(scr.origin, P), scr.normal) / wn;  // distance VP -> point visé (w est unitaire)
-  if (dist <= 0) return { valid: false };
+  if (dist <= 0) return { valid: false, why: 'axis' };
   const T = add(P, mul(w, dist));
   let u = cross([0,0,1], w);
   u = len(u) < 1e-9 ? [1,0,0] : unit(u);
@@ -141,16 +146,19 @@ function computeBeam(vp, S0) {
   const tanH = 1 / (2 * ratio), tanV = tanH * vp.fh / vp.fw;
   const sa = 2 * (S.sx || 0), sb = 2 * ((S.sy || 0) + (S.oy || 0));
   const quad = [];
+  let inc = deg(Math.acos(Math.min(1, -wn))), edge = false;       // inc : plus grand angle d'incidence (rayon / normale à l'écran), en degrés ; ≥ 90° = le rayon n'atteint plus l'écran
   for (const [a, b] of [[-1,1],[1,1],[1,-1],[-1,-1]]) {            // A B C D
     const dir = add(w, add(mul(u, (a + sa) * tanH), mul(v, (b + sb) * tanV)));
     const den = dot(dir, scr.normal);
-    if (den > -1e-9) return { valid: false };
+    inc = Math.max(inc, deg(Math.acos(Math.max(-1, Math.min(1, -den / len(dir))))));
+    if (den > -1e-9) { edge = true; continue; }
     const t = dot(sub(scr.origin, P), scr.normal) / den;
-    if (t <= 0) return { valid: false };
+    if (t <= 0) { edge = true; continue; }
     const H = add(P, mul(dir, t)), r = sub(H, scr.origin);
     quad.push([dot(r, scr.right), dot(r, scr.up)]);
   }
-  return { valid: true, scr, P, T, dist, w, u, v, ratio, tanH, tanV, sa, sb, roll, quad, frame: S.frame || null };
+  if (edge) return { valid: false, why: 'edge', inc };             // un bord du faisceau est parallèle au plan de l'écran (ou le dépasse) : l'image s'étend à l'infini
+  return { valid: true, scr, P, T, dist, w, u, v, ratio, tanH, tanV, sa, sb, roll, quad, inc, frame: S.frame || null };
 }
 
 /* écran (s,t) -> panneau du VP en pixels (X vers la droite, Y vers le haut) */
@@ -247,7 +255,7 @@ function covers(Q, S) {
 /* ---------- Calcul complet ---------- */
 function compute(vp, S0) {
   const S = frameState(S0), B = computeBeam(vp, S);
-  if (!B.valid) return { valid: false };
+  if (!B.valid) return { valid: false, why: B.why, inc: B.inc };
   const ov = overlap(B.quad, S), q = quadStats(B.quad), covered = covers(B.quad, S);
   const pan = p => toPanel(B, vp, p[0], p[1]);
   const pArea = poly => poly.length > 2 ? area(poly.map(pan)) : 0;
@@ -413,7 +421,7 @@ function rayHit(B, a, b) {
   return [dot(r, B.scr.right), dot(r, B.scr.up)];
 }
 
-const api = { scrActive, frameState, checkSetup, STD, REAL_MAX, hasMakerLens, lensLimits, throwOffsetOf, autoAim, rayHit, RANGES, ratioOf, makeScreen, computeBeam, toPanel, area, clip, clipRect, quadStats,
+const api = { EDGE_MSG, AXIS_MSG, scrActive, frameState, checkSetup, STD, REAL_MAX, hasMakerLens, lensLimits, throwOffsetOf, autoAim, rayHit, RANGES, ratioOf, makeScreen, computeBeam, toPanel, area, clip, clipRect, quadStats,
   overlap, covers, compute, autoPlan, mid, distToLine, d2 };
 if (typeof module !== 'undefined') module.exports = api; else root.VPGeo = api;
 })(this);

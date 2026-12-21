@@ -791,7 +791,7 @@
   const fuPct = p => p < 0.1 ? '< 0,1' : fm(p, 1);
   const fcPct = r => r.covered ? '100,0' : fm(Math.min(99.9, Math.floor((100 - r.uncoveredPct) * 10) / 10), 1);
   function verdict(r) {
-    if (!r.valid) return { lvl: 'bad', cover: false, text: 'Faisceau hors écran (VP mal placé)' };
+    if (!r.valid) return { lvl: 'bad', cover: false, text: r.why === 'edge' ? 'Bord du faisceau parallèle à l’écran (incidence ≥ 90°)' : r.why === 'axis' ? 'L’axe optique ne rencontre pas l’écran' : 'Faisceau hors écran (VP mal placé)' };
     const cover = r.covered;                                    // règle stricte : tout l'écran est dans le faisceau, sans tolérance
     return { lvl: cover ? 'ok' : 'bad', cover, text: cover ? 'Écran couvert' : `Écran non couvert : ${fuPct(r.uncoveredPct)} %` };
   }
@@ -805,6 +805,7 @@
     return html;
   }
   let warns = [], warnOpen = false;
+  const ignoredW = new Set();      // alertes écartées d'un appui sur leur message (version iPhone / iPad) : elles reviennent si leur cause disparaît puis réapparaît, ou si leur texte change
   /* affichage réglages : les autres indicateurs, sous forme de pastilles à la suite de l'état */
   function cfgInfoHtml(r) {
     const pill = (k, c, label, val) => `<div class="stat" data-kpi="${k}"><i style="background:${c}"></i><span>${label} : <b>${val}</b></span></div>`;
@@ -1486,7 +1487,7 @@
   const SIM_GAP = 120; let simLastRun = 0, simTimer = 0, simR = null;
   function simRun() {
     simTimer = 0; simLastRun = performance.now(); const r = simR; simR = null;
-    if (!r || !sim.checks.length || $('details').classList.contains('open')) return;
+    if (!r || !r.valid || !sim.checks.length || $('details').classList.contains('open')) return;
     const t0 = performance.now(); if (simCfg.on) renderSim(buildDetails(r)); else renderSimOff();
     if (PERF.on) console.log(`%cPERF valeurs vertes (buildDetails + renderSim) ${(performance.now() - t0).toFixed(1)} ms`, 'color:#8ae08a');
   }
@@ -1529,6 +1530,7 @@
     const r = G.compute(vpOf(), S), v = vpOf(); PERF.m('G.compute');
     if (S.rot && r.valid) S.aim = [r.B.T[0], r.B.T[2]];          // mémorise le point visé (référence pour les déplacements en vue de côté / dessus)
     warns = G.checkSetup(v, S, { lens: adv.lens, src: adv.src, rot: adv.rot, off: adv.off }, r); PERF.m('checkSetup');
+    for (const t of [...ignoredW]) if (!warns.some(w => w.text === t)) ignoredW.delete(t);      // une alerte écartée dont la cause a disparu est oubliée
     for (const k of Object.keys(PARAMS)) {
       const i = $(k); if (+i.value !== S[k]) i.value = S[k];
       const o = $('o_' + k); o.readOnly = locks[k];
@@ -3421,11 +3423,15 @@
 
   /* ---------- Version iPhone / iPad : interface de la coque mobile (mobile.js) ---------- */
   window.VPApp = {
-    navTo, S, locks, PARAMS, fm, render: () => render(), setFollow, simRound, warnsHtml() {      // alertes (fenêtre Données de la version iPhone / iPad) : liste prête à afficher
-      const n = warns.length, lab = { sx: 'Lens shift H', sy: 'Lens shift V', lensSrc: 'Lens shift', oy: 'Throw offset', pan: 'Pan', tilt: 'Tilt', roll: 'Roll' };
-      const cards = warns.map(w => `<div class="mWarn"><span>${w.text}</span>${w.key && lab[w.key] ? `<small>${lab[w.key]}</small>` : ''}</div>`).join('');
-      return { n, cards, html: n ? `<h4 class="wHead">⚠ ${n} alerte${n > 1 ? 's' : ''}</h4>` + cards : '<p class="mEmpty wNone">Aucune alerte</p>' };
-    }, histUndo, histRedo, histState: () => ({ u: H.past.length, r: H.fut.length }),
+    navTo, S, locks, PARAMS, fm, render: () => render(), setFollow, simRound, warnsHtml() {      // alertes (fenêtre Données de la version iPhone / iPad) : liste prête à afficher ; les alertes écartées n'y figurent plus
+      const act = warns.filter(w => !ignoredW.has(w.text)), n = act.length, k = warns.length - n, lab = { sx: 'Lens shift H', sy: 'Lens shift V', lensSrc: 'Lens shift', oy: 'Throw offset', pan: 'Pan', tilt: 'Tilt', roll: 'Roll' };
+      const cards = act.map((w, i) => `<div class="mWarn" data-i="${i}" role="button" tabindex="0" title="Appuyer pour écarter cette alerte"><span>${w.text}</span>${w.key && lab[w.key] ? `<small>${lab[w.key]}</small>` : ''}</div>`).join('');
+      const back = k ? `<button type="button" class="wBack" data-restore="1">${k} alerte${k > 1 ? 's' : ''} écartée${k > 1 ? 's' : ''} · rétablir</button>` : '';
+      return { n, cards, html: (n ? `<h4 class="wHead">⚠ ${n} alerte${n > 1 ? 's' : ''}</h4>` + cards : '<p class="mEmpty wNone">Aucune alerte</p>') + back };
+    },
+    dismissWarn(i) { const act = warns.filter(w => !ignoredW.has(w.text)); if (act[i]) { ignoredW.add(act[i].text); render(); } },      // appui sur un message d'alerte : il disparaît
+    restoreWarns() { ignoredW.clear(); render(); },
+    histUndo, histRedo, histState: () => ({ u: H.past.length, r: H.fut.length }),
     setParam: (k, v) => setParam(k, v), vpNames: () => Object.keys(VPS), setVP(n) { if (VPS[n]) { S.vp = n; render(); } },
     openLockPanel: () => openLockPanel(),
     lockedItems: () => LOCK_SECTIONS.flatMap(sec => sec.keys.filter(k => locks[k] && !(sec.opt && !(sec.opt === 'scr' ? !!S.scr : adv[sec.opt]))).map(k => ({ k, label: lkLabel(k), value: lkValue(k), group: sec.short }))),
