@@ -356,3 +356,15 @@ body.mob .mWarn:active{opacity:.6}
 body.mob .wBack{display:block;margin:2px 2px 6px auto;padding:4px 8px;border:0;background:none;color:var(--mut);font-size:12px;text-decoration:underline;cursor:pointer}
 body.mob #p-data .dlHide{display:flex;align-items:center;gap:10px;margin:12px 2px 0;font-size:14px;color:var(--txt);cursor:pointer}
 body.mob #p-data .dlHide input{width:20px;height:20px;margin:0;accent-color:var(--warn)}
+
+/* Œil et tout ce qu'il affiche (vues préconfigurées de la 3D, zoom / déplacement / Auto / suivi des vues 2D) : un indigo, tirant vers le violet, bien distinct du bleu des autres boutons (--acc : Faisceau, Coordonnées…) et du violet clair des verrous. Inactif, seule l'icône de l'œil est colorée (contour et fond comme les autres boutons) ; actif, il se colore en entier. */
+body.mob{--eye:#6a5cff;--eye-lt:#9a8fff;--eye-bg:rgba(106,92,255,.30)}
+body.mob .affBtns #oView{color:#6b83ff}      /* inactif : seule l'icône est colorée, le contour et le fond restent ceux des autres boutons */
+body.mob .affBtns #oView.act{background:var(--eye-bg);border-color:var(--eye);color:#fff;box-shadow:inset 0 0 0 1px var(--eye)}
+body.mob #v3bar button{border-color:var(--eye);background:rgba(106,92,255,.14);color:#c4bcff}
+body.mob #v3bar button.on{background:var(--eye);border-color:var(--eye);color:#fff}
+body.mob #v3bar button[data-fit]{border-color:var(--eye);color:var(--eye-lt)}
+body.mob .dispSel button{border-color:var(--eye);color:var(--eye-lt);background:linear-gradient(rgba(106,92,255,.14),rgba(106,92,255,.14)),var(--panel2)}
+body.mob .dispSel button.on{border-color:var(--eye-lt);color:#fff;background:var(--eye-bg)}
+body.mob .dispSel button[data-d=follow]{background:none;border-color:transparent;color:var(--eye-lt)}
+body.mob .dispSel button[data-d=follow].foll{border-color:var(--eye);color:#d3ccff;background:var(--eye-bg)}

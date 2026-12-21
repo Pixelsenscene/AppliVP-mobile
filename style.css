@@ -1637,3 +1637,9 @@ body.wzSwitch .dataBand.wzBand,body.wzSwitch .pnl{animation:none}
 .favRow.on em,.favRow.on b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
 .favNo{flex:none;min-width:18px;font-size:11.5px;font-weight:700;color:var(--mut);font-variant-numeric:tabular-nums}
 .favHint,.favEmpty{margin:12px 2px 0;font-size:12px;color:var(--mut);line-height:1.45}
+
+/* valeur verrouillable d'un graphique : un appui d'1 s la verrouille (elle vire au violet pendant l'appui) */
+.viz svg text{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.lkVal{cursor:pointer}
+.lkHold{animation:lkHold 1s linear forwards}
+@keyframes lkHold{to{fill:#b58cff}}

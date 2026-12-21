@@ -25,7 +25,7 @@ const wrapPi = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI)
 
 const COL = { x: '#ff6b6b', y: '#3ecf8e', z: '#4da3ff', lock: '#b58cff', acc: '#4da3ff', ok: '#3ecf8e', bad: '#fc0522', grey: '#8b98a6', amber: '#f2c94c' };
 const NEAR = 0.05;
-const LOCK_NAMES = { x: 'Centrage (x)', y: 'Recul (y)', z: 'Hauteur (z)', pan: 'Pan', tilt: 'Tilt', roll: 'Roll',
+const LOCK_NAMES = { x: 'Centrage (x)', y: 'Recul (y)', z: 'Hauteur (z)', pan: 'Pan', tilt: 'Tilt', roll: 'Roll', sx: 'Lens shift H', sy: 'Lens shift V',
   sdx: 'Décalage x de l\'écran', sdy: 'Décalage y de l\'écran', sdz: 'Décalage z de l\'écran', syaw: 'Lacet de l\'écran', spitch: 'Tangage de l\'écran', sroll: 'Roulis de l\'écran' };
 const shown = new Set();                                         // poignées dont la valeur est affichée (« objet:poignée ») : 1er clic ; le 2e verrouille, le 3e libère et retire la valeur
 const PRESETS = { persp: { az: 30, el: 22 }, face: { az: 0, el: 1 }, side: { az: -90, el: 1 }, top: { az: 0, el: 89 } };       // côté : l'écran à gauche, le public à droite, comme la vue de côté 2D ; dessus : l'écran en haut, comme la vue de dessus 2D
@@ -113,8 +113,14 @@ function fillPoly(p2, fill, stroke, lw, dash) {
   if (stroke) { ctx.lineWidth = lw || 1; ctx.strokeStyle = stroke; ctx.setLineDash(dash || []); ctx.lineJoin = 'round'; ctx.stroke(); ctx.setLineDash([]); }
 }
 function strokeSeg(s, color, lw, dash) { if (!s) return; ctx.beginPath(); ctx.moveTo(s[0][0], s[0][1]); ctx.lineTo(s[1][0], s[1][1]); ctx.lineWidth = lw; ctx.strokeStyle = color; ctx.setLineDash(dash || []); ctx.lineCap = 'round'; ctx.stroke(); ctx.setLineDash([]); }
-function text(t, x, y, color = '#e8edf2', size = 12, align = 'center', weight = 600) {
+let lkBoxes = [];      // valeurs verrouillables affichées dans la scène : { k, x0, x1, y0, y1 } (un appui d'1 s dessus verrouille ou libère le paramètre)
+function text(t, x, y, color = '#e8edf2', size = 12, align = 'center', weight = 600, lk = null) {
   ctx.font = `${weight} ${size}px -apple-system, BlinkMacSystemFont, system-ui, sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  if (lk) {
+    const w = ctx.measureText ? ctx.measureText(t).width : t.length * size * .55, x0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2;
+    lkBoxes.push({ k: lk, x0, x1: x0 + w, y0: y - size / 2 - 3, y1: y + size / 2 + 3 });
+    if (api && api.isLocked(lk)) color = COL.lock;      // paramètre verrouillé : en violet
+  }
   ctx.lineWidth = 3.5; ctx.strokeStyle = '#0f1216'; ctx.lineJoin = 'round'; ctx.strokeText(t, x, y); ctx.fillStyle = color; ctx.fillText(t, x, y);
 }
 const shade = (rgb, k) => `rgb(${rgb.map(c => Math.round(clamp(c * k, 0, 255))).join(',')})`;
@@ -221,19 +227,19 @@ function drawPosition(g) {
   items.forEach(([a, b, col, t, off, al], i) => {
     if (!ok(a, b) || (i === 3 && sameXY)) return;                      // x = 0 : d se confond avec y (libellé « y = d »)
     const s = seg3(a, b); if (!s) return;
-    text(t, (s[0][0] + s[1][0]) / 2 + off[0], (s[0][1] + s[1][1]) / 2 + off[1], col, 12, al);
+    text(t, (s[0][0] + s[1][0]) / 2 + off[0], (s[0][1] + s[1][1]) / 2 + off[1], col, 12, al, 600, i < 3 ? 'xyz'[i] : null);
   });
 }
 /* valeurs affichées sur le graphique (boutons « afficher : »), sous le VP : une ligne par groupe, chaque valeur dans la couleur de son axe / cercle */
 function drawValues(g, p) {
   const sh = shw(); if (!p || !(sh.ori || sh.lens)) return;
   const S = g.S, rot = S.rot || api.G.autoAim(S), lines = [];
-  if (sh.ori) lines.push([['pan ', COL.grey], [fm(rot.pan, 1) + '°', COL.z], ['   tilt ', COL.grey], [fm(rot.tilt, 1) + '°', COL.x], ['   roll ', COL.grey], [fm(rot.roll || 0, 1) + '°', COL.y]]);
-  if (sh.lens) lines.push([['lens shift  H ', COL.grey], [fm((S.sx || 0) * 100, 0) + ' %', '#0fbcd6'], ['   V ', COL.grey], [fm((S.sy || 0) * 100, 0) + ' %', '#0fbcd6']]);
+  if (sh.ori) lines.push([['pan ', COL.grey], [fm(rot.pan, 1) + '°', COL.z, 'pan'], ['   tilt ', COL.grey], [fm(rot.tilt, 1) + '°', COL.x, 'tilt'], ['   roll ', COL.grey], [fm(rot.roll || 0, 1) + '°', COL.y, 'roll']]);
+  if (sh.lens) lines.push([['lens shift  H ', COL.grey], [fm((S.sx || 0) * 100, 0) + ' %', '#0fbcd6', 'sx'], ['   V ', COL.grey], [fm((S.sy || 0) * 100, 0) + ' %', '#0fbcd6', 'sy']]);
   const wd = s => { ctx.font = '600 12px -apple-system, BlinkMacSystemFont, system-ui, sans-serif'; return ctx.measureText ? ctx.measureText(s).width : s.length * 6.5; };
   lines.forEach((runs, i) => {
     const tot = runs.reduce((a, r) => a + wd(r[0]), 0); let x = p[0] - tot / 2; const y = p[1] + 22 + i * 16;
-    for (const [t, c] of runs) { const w = wd(t); text(t, x, y, c, 12, 'left'); x += w; }
+    for (const [t, c, k] of runs) { const w = wd(t); text(t, x, y, c, 12, 'left', 600, k); x += w; }
   });
 }
 /* Surbrillance jaune d'une valeur (vertes, jaunes, favoris) cliquée dans la barre de valeurs : mêmes traits que dans les vues de face, de côté et de dessus, posés sur la scène.
@@ -389,7 +395,7 @@ function draw() {
   if (Math.abs(rc.width - W) > .5 || Math.abs(rc.height - H) > .5 || cv.width !== Math.round(rc.width * dpr)) {
     W = rc.width; H = rc.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   }
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); lkBoxes = [];
   const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#171d25'); bg.addColorStop(1, '#0c1014'); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
   setupCam();
   const g = scene(); lastG = g;
@@ -596,6 +602,18 @@ function onDown(e) {
   if (camMode) { const o = pickObject(p); if (o) { setCamMode(false); if (sel && sel !== o) sel = null; downObj = o; startBody(o, p); draw(); return; } }      // caméra activée par un glisser dans le vide : toucher le VP ou l'écran rend les poignées
   if (camMode || e.button === 1 || e.button === 2) { drag = { type: e.button === 1 || (camMode && (e.button === 2 || e.shiftKey)) ? 'pan' : 'orbit', p0: p, c0 }; return; }
   const h = pickHandle(p); if (h) { startHandle(h, p); return; }
+  const inBox = (b, m) => p[0] >= b.x0 - m && p[0] <= b.x1 + m && p[1] >= b.y0 - m && p[1] <= b.y1 + m, cd = b => Math.hypot(p[0] - (b.x0 + b.x1) / 2, p[1] - (b.y0 + b.y1) / 2);
+  const lb = [0, 8].map(m => lkBoxes.filter(b => inBox(b, m)).sort((a, b) => cd(a) - cd(b))[0]).find(Boolean);      // valeur affichée (dans sa case d'abord, puis avec une marge ; la plus proche l'emporte) : un appui d'1 s sans bouger la verrouille (ou la libère)
+  if (lb) {
+    drag = { type: 'idle', p0: p }; cancelHold();
+    holdT = setTimeout(() => {
+      holdT = 0; if (moved || !drag || drag.type !== 'idle') return;
+      const on = !api.isLocked(lb.k); api.setLock(lb.k, on); flash(`${LOCK_NAMES[lb.k] || lb.k} : ${on ? 'verrouillé' : 'libéré'}`, on);
+      try { navigator.vibrate && navigator.vibrate(40); } catch (_) { /* pas de vibration */ }
+      draw();
+    }, 1000);
+    return;
+  }
   const o = pickObject(p); if (o) { if (sel && sel !== o) sel = null; downObj = o; startBody(o, p); draw(); return; }      // 1er clic + glisser : déplace l'objet ; le double clic affiche flèches et cercles (voir onUp)
   drag = { type: 'click', p0: p };      // appui dans le vide : un simple toucher désélectionne, un glisser active la caméra (voir onMove)
 }

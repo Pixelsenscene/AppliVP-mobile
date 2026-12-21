@@ -1204,7 +1204,7 @@
     if (!simple && sW > 130 && sy > 34) {
       const t = el('text', { x: sx + sW / 2, y: sy - 8, 'text-anchor': 'middle', fill: '#e8edf2', 'font-size': 13 });       // largeur et hauteur de l'écran : violet si verrouillées
       const both = locks.sw && locks.sh;                                                      // écran entièrement verrouillé : « 4,00 × 2,25 m » en entier en violet ; une seule dimension verrouillée : seul son nombre
-      [[fm(S.sw), 'sw'], [' × ', null], [fm(S.sh), 'sh'], [' m', null]].forEach(([txt, k]) => { const ts = el('tspan', (k && locks[k]) || both ? { fill: LOCKC } : {}, txt); t.append(ts); });
+      [[fm(S.sw), 'sw'], [' × ', null], [fm(S.sh), 'sh'], [' m', null]].forEach(([txt, k]) => { const ts = el('tspan', { ...((k && locks[k]) || both ? { fill: LOCKC } : {}), ...lkAttr(k) }, txt); t.append(ts); });
       svg.append(t);
     }   // pas de cote si elle chevauche les lettres A/B ou le titre de la vue
     if (!isThumb(svg) && !simple) {                                                       // nom du VP, discret : au pied de l'écran, en bas à droite, à l'extérieur
@@ -1249,7 +1249,7 @@
     [[x1, y1], [x2, y2]].forEach(([x, y]) => svg.append(el('line', { x1: x - nx, y1: y - ny, x2: x + nx, y2: y + ny, stroke: color, 'stroke-width': 1.6 })));
     svg.append(el('text', {
       x: (x1 + x2) / 2 + lo[0], y: (y1 + y2) / 2 + lo[1], 'text-anchor': anchor, fill: color, 'font-size': 15, 'font-weight': 700,
-      stroke: '#0f1216', 'stroke-width': 4, 'paint-order': 'stroke'
+      stroke: '#0f1216', 'stroke-width': 4, 'paint-order': 'stroke', ...lkAttr(lkOfText(label))
     }, label));
   }
   const isBig = svg => svg.closest('.card').classList.contains('full');
@@ -1261,16 +1261,20 @@
     const rot = S.rot || G.autoAim(S), L = [], deg1 = a => fm(a, 1) + '°', pc = a => fm((a || 0) * 100, 0) + ' %';
     let row = 0;
     if (v === 'face' && d.pos) {      // y et d (x et z sont sur leurs lignes) : une seule ligne centrée, une couleur par valeur
-      val(svg, F.W / 2, 48, [[`y ${fm(S.y)} m`, pcol('y', AXC.y)], ['\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0', DIM], [`d ${fm(Math.hypot(S.x, S.y))} m`, '#ff9f43']], 'middle', DIM, 12); row = 1;
+      val(svg, F.W / 2, 48, [[`y ${fm(S.y)} m`, pcol('y', AXC.y), 'y'], ['\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0', DIM], [`d ${fm(Math.hypot(S.x, S.y))} m`, '#ff9f43']], 'middle', DIM, 12); row = 1;
     }
-    if (d.ori) L.push([v === 'side' ? `tilt ${deg1(rot.tilt)}` : v === 'top' ? `pan ${deg1(rot.pan)}` : `pan ${deg1(rot.pan)}   tilt ${deg1(rot.tilt)}   roll ${deg1(rot.roll || 0)}`, '#9cc9ff']);
-    if (d.lens) L.push([v === 'side' ? `lens shift V ${pc(S.sy)}` : v === 'top' ? `lens shift H ${pc(S.sx)}` : `lens shift H ${pc(S.sx)}   V ${pc(S.sy)}`, '#0fbcd6']);
+    const sp = [['   ', '#9cc9ff']], C1 = '#9cc9ff', C2 = '#0fbcd6';      // chaque valeur est une plage à part : un appui d'1 s la verrouille
+    if (d.ori) L.push([v === 'side' ? [[`tilt ${deg1(rot.tilt)}`, pcol('tilt', C1), 'tilt']] : v === 'top' ? [[`pan ${deg1(rot.pan)}`, pcol('pan', C1), 'pan']] : [[`pan ${deg1(rot.pan)}`, pcol('pan', C1), 'pan'], ...sp, [`tilt ${deg1(rot.tilt)}`, pcol('tilt', C1), 'tilt'], ...sp, [`roll ${deg1(rot.roll || 0)}`, pcol('roll', C1), 'roll']], C1]);
+    if (d.lens) L.push([v === 'side' ? [[`lens shift V ${pc(S.sy)}`, pcol('sy', C2), 'sy']] : v === 'top' ? [[`lens shift H ${pc(S.sx)}`, pcol('sx', C2), 'sx']] : [[`lens shift H ${pc(S.sx)}`, pcol('sx', C2), 'sx'], ['   ', C2], [`V ${pc(S.sy)}`, pcol('sy', C2), 'sy']], C2]);
     L.forEach(([t, c], i) => val(svg, F.W - 10, 48 + (i + row) * 16, t, 'end', c, 11));
   }
   /* valeur posée dans le graphique (sans trait de cote), avec un liseré sombre pour rester lisible sur la grille */
+  /* Valeur verrouillable : un appui d'1 s dessus la verrouille (ou la libère). Clé d'après le texte (« x 2,00 m », « z = 1,50 m »), ou donnée explicitement. */
+  const lkOfText = t => typeof t === 'string' ? (/^([xyz]) (?:= )?\S/.exec(t) || [])[1] : undefined;
+  const lkAttr = k => k ? { class: 'lkVal', 'data-lk': k } : {};
   function val(svg, x, y, text, anchor = 'middle', color = DIM, size = 13) {
-    const t = el('text', { x, y, 'text-anchor': anchor, fill: color, 'font-size': size, 'font-weight': 700, stroke: '#0f1216', 'stroke-width': 3.5, 'paint-order': 'stroke' }, Array.isArray(text) ? null : text);
-    if (Array.isArray(text)) for (const [tx, c] of text) t.append(el('tspan', { fill: c }, tx));      // plusieurs couleurs : [[texte, couleur], …]
+    const t = el('text', { x, y, 'text-anchor': anchor, fill: color, 'font-size': size, 'font-weight': 700, stroke: '#0f1216', 'stroke-width': 3.5, 'paint-order': 'stroke', ...lkAttr(lkOfText(text)) }, Array.isArray(text) ? null : text);
+    if (Array.isArray(text)) for (const [tx, c, k] of text) t.append(el('tspan', { fill: c, ...lkAttr(k) }, tx));      // plusieurs couleurs : [[texte, couleur, clé de verrou], …]
     svg.append(t);
   }
   /* lignes de position en pointillés, comme dans la vue 3D (view3d.js, drawPosition) : x, y, z dans la couleur de leur axe, d (distance au sol) en orange ; une liste de [début, fin, couleur] */
@@ -3445,6 +3449,36 @@
   $('title').style.display = 'none';                 // page Calcul au démarrage
   attachDrag('svgSide', ['y', 'z']); attachDrag('svgTop', ['x', 'y']); attachDrag('svgFace', ['x', 'z'], '.vpHandle'); renderSimHead(); renderSimSettings(); renderIoBoxes(); attachFaceDrag(); attachDisp(); attachDispView('dispSelSide', 'svgSide', false); attachDispView('dispSelTop', 'svgTop', true); attachFollow(); attachGizmo('svgFace', 'face', '.vpHandle'); attachGizmo('svgSide', 'side', '.handle'); attachGizmo('svgTop', 'top', '.handle'); attachPinch('svgFace', () => fv, false); attachPinch('svgSide', () => dv.svgSide, false); attachPinch('svgTop', () => dv.svgTop, true);
   document.addEventListener('click', e => { const c = e.target.closest('.hud .chip'); if (c) { locks[c.dataset.k] = !locks[c.dataset.k]; render(); } });
+  /* Appui d'1 s sur une valeur affichée dans une vue 2D (x, y, z, largeur, hauteur, pan, tilt, roll, lens shift) : le paramètre se verrouille (ou se libère, s'il l'était).
+     La valeur vire au violet pendant l'appui. Un glisser (> 8 px), un relâchement avant 1 s ou un second doigt annule. Les poignées (VP, faisceau, cercles) gardent la priorité. */
+  { const LKN = { x: 'Centrage (x)', y: 'Recul (y)', z: 'Hauteur (z)', sw: 'Largeur de l’écran', sh: 'Hauteur de l’écran', pan: 'Pan', tilt: 'Tilt', roll: 'Roll', sx: 'Lens shift H', sy: 'Lens shift V' };
+    let lh = null, lhDone = 0;
+    const lhStop = () => { if (!lh) return; clearTimeout(lh.t); lh.els.forEach(n => n.classList.remove('lkHold')); lh = null; };
+    const hitVal = e => {
+      const svg = e.target.closest && e.target.closest('#svgFace, #svgSide, #svgTop'); if (!svg) return null;
+      const direct = e.target.closest('[data-lk]'); if (direct) return direct;
+      if (e.target.closest('.handle, .ringHit, .beamHandle, .vpBody, button')) return null;      // une poignée garde la priorité
+      const pad = 10; let best = null, bd = 1e9;      // le doigt couvre mal un texte si petit : on accepte une marge autour de lui
+      for (const n of svg.querySelectorAll('[data-lk]')) { const r = n.getBoundingClientRect(); if (e.clientX >= r.left - pad && e.clientX <= r.right + pad && e.clientY >= r.top - pad && e.clientY <= r.bottom + pad) { const d = Math.hypot(e.clientX - (r.left + r.right) / 2, e.clientY - (r.top + r.bottom) / 2); if (d < bd) { bd = d; best = n; } } }
+      return best;
+    };
+    document.addEventListener('pointerdown', e => {
+      if (lh) { lhStop(); return; }      // second doigt : on annule
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const n = hitVal(e); if (!n) return;
+      const k = n.dataset.lk, els = [...n.closest('svg').querySelectorAll(`[data-lk="${k}"]`)];
+      els.forEach(q => q.classList.add('lkHold'));
+      lh = { els, x: e.clientX, y: e.clientY, t: setTimeout(() => {
+        lhStop(); lhDone = performance.now();
+        const on = !locks[k]; setLockKeys([k], on);
+        document.dispatchEvent(new CustomEvent('vp:toast', { detail: { t: `${LKN[k] || k} : ${on ? 'verrouillé' : 'libéré'}`, lock: on } }));
+        try { navigator.vibrate && navigator.vibrate(40); } catch (_) { /* pas de vibration */ }
+      }, 1000) };
+    }, true);
+    document.addEventListener('pointermove', e => { if (lh && Math.hypot(e.clientX - lh.x, e.clientY - lh.y) > 8) lhStop(); }, true);
+    ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, lhStop, true));
+    document.addEventListener('click', e => { if (performance.now() - lhDone < 700 && e.target.closest && e.target.closest('#svgFace, #svgSide, #svgTop')) { e.stopPropagation(); e.preventDefault(); } }, true);      // le relâchement qui suit l'appui long n'est pas un clic
+    document.addEventListener('contextmenu', e => { if (lh || performance.now() - lhDone < 700) e.preventDefault(); }, true); }
   const zlAct = t => { const z = t.closest('.zlk [data-zl]'), p = t.closest('.zlk [data-zlp]'); if (z) toggleKeys(ZL.find(q => q[0] === z.dataset.zl)[2]); else if (p) toggleLockSide(); return !!(z || p); };      // barre d'une vue agrandie : x, y, z, Zoom ; cadenas = volet Verrous
   document.addEventListener('click', e => { if (zlAct(e.target)) e.stopPropagation(); });
   document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('.zlk') && zlAct(e.target)) e.preventDefault(); });
