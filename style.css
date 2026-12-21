@@ -395,6 +395,9 @@ header .toast.show{transform:none}
 .refSel[data-r=ecran]{color:#ff5d5d}
 .refSel[data-r=vp]{color:#4da3ff}
 .refSel[data-r=auto]{color:#f2c94c}
+.refSel[data-r=faisceau]{color:#3ecf8e}
+.refSel.moved{animation:refMoved .8s ease-in-out infinite}      /* la référence a bougé : clignotement léger */
+@keyframes refMoved{0%,100%{opacity:1}50%{opacity:.4}}
 .refSel:hover{filter:brightness(1.25)}
 
 /* icône zoom : flèches en haut / en bas, le glisser se fait à la verticale (haut = zoom % plus élevé, bas = plus faible) */
@@ -453,6 +456,7 @@ header .toast.show{transform:none}
 
 .dragSel button.aimBtn:not(.idle){color:#d61c0f;border-color:#d61c0f;background:linear-gradient(rgba(214,28,15,.16),rgba(214,28,15,.16)),var(--panel2)}
 .dragSel button.aimBtn.idle{color:#4d5966;border-color:var(--line);pointer-events:none}
+.dragSel button.rstBtn{display:none}      /* remise à zéro : réservée à la fenêtre inférieure du mobile (mobile.css) */
 /* compact : colonne gauche = Lens shift puis Translation · colonne droite = Rotation puis Throw offset (chaque colonne s'empile indépendamment) */
 
 /* mire de l'option Rotation, à gauche du « i » */
@@ -484,6 +488,8 @@ header .toast.show{transform:none}
 .dispSel button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .dispSel button.on{border-color:#fff;color:#fff;background:rgba(255,255,255,.14);transform:scale(.88)}
 .dispSel button[data-d=zoom].on,.dispSel button[data-d=pan].on{cursor:grab}
+.dispSel button[data-d=follow]{width:auto;min-width:42px;height:38px;padding:0 10px;border-radius:999px;border:1.5px solid transparent;background:none;color:#7c8896;font-size:11.5px;font-weight:600;letter-spacing:.02em}      /* « suivi » : désactivé = texte seul, éteint ; activé = brillant et entouré */
+.dispSel button[data-d=follow].foll{border-color:rgba(77,163,255,.75);color:#6db0ff;background:rgba(77,163,255,.1)}      /* activé : bleu, discret */
 .dispSel button[data-d=auto]{font-size:11.5px;font-weight:700;letter-spacing:.01em}
 .viz.fs .card.face:not(.full) .dispSel,.calc.cfg .card.face .dispSel{display:none}
 /* icône active (zoom, déplacement) : elle se réduit un peu et des flèches apparaissent autour, comme les icônes du haut */
@@ -1259,6 +1265,9 @@ main.m3d.p3off .calc.m3d .side3d{display:none}
 
 
 /* raccourcis de caméra (en haut à droite de la scène ; visibles en mode caméra) et onglets verticaux des fenêtres (au bord droit, au milieu) */
+.vpFind{position:absolute;top:8px;right:10px;z-index:6;height:32px;min-width:48px;padding:0 14px;border-radius:999px;border:1.5px solid var(--acc);background:rgba(23,28,34,.92);color:var(--acc);font-size:13px;font-weight:700;letter-spacing:.04em;backdrop-filter:blur(6px)}
+.vpFind[hidden]{display:none}
+.vpFind:active{background:var(--acc);color:#04111f}
 .tb3d{position:absolute;top:var(--hdr3d);right:44px;z-index:5;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .calc.m3n .tb3d,.calc.m3c .tb3d,.calc.m3f .tb3d{right:10px}
 .pre3d{display:flex;flex-direction:column;gap:6px;align-items:stretch}

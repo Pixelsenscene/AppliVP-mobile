@@ -393,6 +393,7 @@ function draw() {
   const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#171d25'); bg.addColorStop(1, '#0c1014'); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
   setupCam();
   const g = scene(); lastG = g;
+  { const b = $('vpFind'); if (b) { const c = cc(g.bc), p = c[2] > NEAR ? proj(c) : null, m = 10; b.hidden = !!p && p[0] >= m && p[0] <= W - m && p[1] >= m && p[1] <= H - m; } }      // le VP est sorti de la fenêtre : bouton « VP » en haut à droite
   drawFloor(); drawShadows(g); drawScene(g); drawHighlight(g); drawLabels(g); drawHighlightValue();
   buildHandles(g); drawHandles(); drawAxisWidget();
   if (dragLabel) text(dragLabel.t, dragLabel.x + 18, dragLabel.y - 22, '#fff', 14, 'left', 700);
@@ -423,6 +424,13 @@ function goTo(target, ms = 380) {
   };
   tween = requestAnimationFrame(step);
 }
+function fitVp() {                                                  // bouton « VP » : élargit la vue (même angle de caméra) pour qu'on voie l'écran et le VP en entier
+  const g = lastG || scene(), pts = [g.bc, ...g.sc];
+  const lo = [0, 1, 2].map(i => Math.min(...pts.map(p => p[i]))), hi = [0, 1, 2].map(i => Math.max(...pts.map(p => p[i]))), c = mul(add(lo, hi), .5);
+  const r = Math.max(1.5, ...pts.map(p => len(sub(p, c)))) + 0.4, vf = rad(cam.fov), asp = W && H ? W / H : 1.6, hf = 2 * Math.atan(Math.tan(vf / 2) * asp);      // +0,4 m : la boîte du VP déborde de son centre
+  goTo({ t: c, dist: clamp(r * 1.3 / Math.sin(Math.min(vf, hf) / 2), 3, 80) });
+}
+function fitAll() { const f = fitTarget(); goTo({ t: f.t, dist: f.dist }); }      // bouton Fit : recadre toute la scène sans changer d'angle
 function fit() { const f = fitTarget(); cam.t = f.t; cam.dist = f.dist; fitted = true; }
 function preset(name) {
   const p = PRESETS[name], f = fitTarget(); goTo({ az: p.az, el: p.el, t: f.t, dist: f.dist });
@@ -645,7 +653,7 @@ function updateHint() {
       : 'Glisser le VP ou l\'écran pour le déplacer · double clic : flèches et cercles';
 }
 function setCamMode(v) {                                           // mode caméra : activé par un glisser dans le vide ; toucher le VP ou l'écran, toucher le vide sans glisser ou Échap en sort
-  camMode = v; $('pre3d').classList.toggle('hidden', !v);
+  camMode = v;
   cv.style.cursor = v ? 'grab' : 'default'; hover = null; draw();
 }
 /* La mise en page (fenêtres de droite, vue compacte, plein écran, bandeau données) est rangée par layout3d.js. */
@@ -670,16 +678,12 @@ let syncShow = () => {};                                          // applique le
 function init(a) {
   api = a; stage = $('stage3d');
   stage.innerHTML = `<canvas id="cv3d"></canvas>
-    <div class="tb3d">
-      <div class="pre3d hidden" id="pre3d">
-        <button type="button" data-pre="persp">3D</button><button type="button" data-pre="face">Face</button><button type="button" data-pre="side">Côté</button><button type="button" data-pre="top">Dessus</button>
-      </div>
-    </div>
+    <button type="button" class="vpFind" id="vpFind" hidden aria-label="Ramener le VP dans la vue" title="Le VP est hors de la vue : élargir pour voir l’écran et le VP">VP</button>
     `;
   cv = $('cv3d'); ctx = cv.getContext('2d'); inited = true;
   cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointermove', onMove); cv.addEventListener('pointerup', onUp); cv.addEventListener('pointercancel', onUp);
   cv.addEventListener('wheel', onWheel, { passive: false }); cv.addEventListener('contextmenu', e => e.preventDefault());
-  $('pre3d').onclick = e => { const b = e.target.closest('button[data-pre]'); if (b) preset(b.dataset.pre); };
+  $('vpFind').onclick = fitVp;
   Layout3D.init({ render: () => { if (api) api.render(); }, getShow: () => JSON.parse(JSON.stringify(prefs.show)), setShow: sh => { prefs.show = normShow({ ...prefs.show, ...sh }); savePrefs(); syncShow(); if (api) api.render(); else draw(); } });
   syncShow = () => {                                                // « Réglages supplémentaires » : boutons dans la scène 3D et / ou dans la vue de face ; la fenêtre Affichage (display.js) se met à jour
     const c = $('p-calc'); c.classList.toggle('noAdv3', !prefs.show.v['3d'].adv); c.classList.toggle('noAdvF', !prefs.show.v.face.adv);
@@ -706,5 +710,5 @@ const help = {
   get: () => { const h = $('hint3d'); return !!h && h.classList.contains('open'); },
   set(v) { const h = $('hint3d'); if (h) h.classList.toggle('open', !!v); if (root.Display) root.Display.refresh(); },
 };
-root.View3D = { init, enter, leave, draw, scale, show, help, showFor: v => prefs.show.v[v] || null, get active() { return on; } };
+root.View3D = { init, enter, leave, draw, scale, show, help, preset, fitAll, showFor: v => prefs.show.v[v] || null, get active() { return on; } };
 })(window);

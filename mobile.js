@@ -3,7 +3,7 @@
      ┌───────────────────────────────────────────────────────────────────────┐
      │            FENÊTRE PRINCIPALE (≈ 4/5) : vue 3D, ou vue 2D              │
      ├───────────────────────────────────────────────────────────────────────┤
-     │ fenêtre inférieure : Données · Calculs · Réglages · Optique avancée · Choix VP │
+     │ fenêtre inférieure : Données · Calculs · Réglages · Optique + · Choix VP │
      ├───────────────────────────────────────────────────────────────────────┤
      │ barre du bas (fixe) : Menu · 3D · 2D · Réglages · Données et calculs · V │
      └───────────────────────────────────────────────────────────────────────┘
@@ -26,6 +26,8 @@ const save = () => { try { localStorage.setItem('m.vpm', JSON.stringify(store));
 const relayout = () => requestAnimationFrame(() => requestAnimationFrame(() => dispatchEvent(new Event('resize'))));
 
 let calc, main, stage, colOut, vizEl, on3d = false, cb = null;
+let bandPin = -1;      // onglet de la fenêtre inférieure maintenu par un appui d'1 s (-1 = aucun)
+let ev2 = true;      // œil en 2D : actif à chaque arrivée en 2D, puis il garde le choix de l'utilisateur tant qu'on reste en 2D (pas mémorisé)
 const dom = () => { if (calc) return; calc = $('p-calc'); main = $('mMain'); stage = $('stage3d'); colOut = calc.querySelector('.col.out'); vizEl = $('viz'); };
 
 /* ======================================================================
@@ -35,7 +37,7 @@ const KP = ['util', 'perdus', 'couvert', 'ratio', 'lux', 'forme'];
 const Layout3D = {
   init(c) { cb = c; dom(); },
   enter() { dom(); if (on3d) return; on3d = true; calc.classList.add('m3d', 'm3n'); main.classList.add('m3d', 'm3n'); stage.append(colOut); calc.insertBefore(stage, calc.firstChild); document.body.classList.add('is3d'); document.body.classList.remove('is2d'); syncMode(); },
-  leave() { dom(); if (!on3d) return; on3d = false; calc.insertBefore(colOut, $('v2bar')); calc.classList.remove('m3d', 'm3n'); main.classList.remove('m3d', 'm3n'); document.body.classList.remove('is3d'); document.body.classList.add('is2d'); syncMode(); },
+  leave() { dom(); if (!on3d) return; on3d = false; ev2 = true; calc.insertBefore(colOut, $('v2bar')); calc.classList.remove('m3d', 'm3n'); main.classList.remove('m3d', 'm3n'); document.body.classList.remove('is3d'); document.body.classList.add('is2d'); syncMode(); },
   vars() {}, kick() {}, setMode() {}, simSwitch() {}, setBand() {}, snapshot() { return null; }, restore() {},
   kpi: { list: () => KP.slice(), get: () => true, set() {} },
   bandOpen: true, mode: 'normal', active: null,
@@ -51,8 +53,11 @@ const app = () => root.VPApp;
 
 /* ---------- menu (feuille de 4 boutons) ---------- */
 function closeMenu() { $('menuSheet').hidden = true; $('mMenuBtn').classList.remove('act'); $('mMenuBtn').setAttribute('aria-expanded', 'false'); }
+let bandH = 0;      // dernière hauteur connue de la fenêtre inférieure : la feuille Menu a la même (et la recouvre)
 function toggleMenu() {
-  const show = $('menuSheet').hidden;
+  const show = $('menuSheet').hidden, b = $('mBand');
+  if (show && b && b.offsetHeight) bandH = b.offsetHeight;
+  if (show && bandH) $('menuSheet').style.setProperty('--mh', bandH + 'px');
   $('menuSheet').hidden = !show; $('mMenuBtn').classList.toggle('act', show); $('mMenuBtn').setAttribute('aria-expanded', String(show));
 }
 
@@ -78,9 +83,10 @@ function buildShell() {
   });
   addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
   buildNav();
+  buildPxFx();
 
   /* menu du bas */
-  $('mMenuBtn').onclick = toggleMenu;
+  $('mMenuBtn').onclick = () => { resetRight(false); toggleMenu(); };      // le bouton Menu remet aussi l'affichage de la fenêtre Réglages par défaut
   $('menuSheet').onclick = e => {
     const b = e.target.closest('[data-go]'); if (!b) return; closeMenu();
     const g = b.dataset.go;
@@ -93,28 +99,63 @@ function buildShell() {
   applyBand();
 
   /* fenêtre inférieure : onglets des cinq pages (le défilement latéral les suit) */
-  const tr = $('bandTrack'), dots = $('bandDots'), NAMES = ['Données', 'Calculs', 'Réglages', 'Optique', 'Choix VP'];
+  const tr = $('bandTrack'), dots = $('bandDots'), NAMES = ['Données', 'Calculs', 'Réglages', 'Optique +', 'Choix VP'];
   dots.innerHTML = NAMES.map((n, i) => `<button type="button" data-i="${i}"${i === 0 ? ' class="on"' : ''}>${n}</button>`).join('');
-  dots.onclick = e => { const b = e.target.closest('[data-i]'); if (b) tr.scrollTo({ left: tr.clientWidth * +b.dataset.i, behavior: 'smooth' }); };
+  /* appui d'1 s sur un onglet : la page est maintenue (la fenêtre ne bascule plus d'elle-même vers Réglages ou Optique +) ; un appui sur un autre onglet (ou un défilement à la main vers une autre page) lève le maintien */
+  const setPin = i => { bandPin = i; qa('button', dots).forEach((b, k) => b.classList.toggle('pin', k === i)); };
+  let pinT = 0, pinFired = false, pinX = 0, pinY = 0, settleT = 0;
+  const pinStop = () => { clearTimeout(pinT); qa('.holding', dots).forEach(b => b.classList.remove('holding')); };
+  dots.addEventListener('pointerdown', e => {
+    const b = e.target.closest('[data-i]'); if (!b) return;
+    pinFired = false; pinX = e.clientX; pinY = e.clientY; pinStop(); b.classList.add('holding');
+    pinT = setTimeout(() => {
+      pinFired = true; pinStop(); const i = +b.dataset.i; setPin(i);
+      tr.scrollTo({ left: tr.clientWidth * i, behavior: 'smooth' }); try { navigator.vibrate && navigator.vibrate(30); } catch (_) { /* pas de vibration */ }
+    }, 1000);
+  });
+  dots.addEventListener('pointermove', e => { if (pinT && Math.hypot(e.clientX - pinX, e.clientY - pinY) > 10) pinStop(); });
+  ['pointerup', 'pointercancel'].forEach(t => dots.addEventListener(t, pinStop));
+  dots.addEventListener('contextmenu', e => e.preventDefault());
+  dots.onclick = e => {
+    const b = e.target.closest('[data-i]'); if (!b) return;
+    if (pinFired) { pinFired = false; return; }      // l'appui long vient de maintenir la page : pas de clic en plus
+    const i = +b.dataset.i; if (bandPin >= 0 && i !== bandPin) setPin(-1);
+    tr.scrollTo({ left: tr.clientWidth * i, behavior: 'smooth' });
+  };
+  tr.addEventListener('scroll', () => { clearTimeout(settleT); settleT = setTimeout(() => { if (bandPin >= 0 && Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)) !== bandPin) setPin(-1); }, 200); }, { passive: true });      // défilement à la main vers une autre page : fin du maintien
   let rafB = 0;
   tr.addEventListener('scroll', () => { cancelAnimationFrame(rafB); rafB = requestAnimationFrame(() => { const i = Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)); qa('button', dots).forEach((b, k) => b.classList.toggle('on', k === i)); store.bp = i; const ob = dots.children[i]; if (ob) dots.scrollTo({ left: ob.offsetLeft - (dots.clientWidth - ob.offsetWidth) / 2, behavior: 'smooth' }); }); }, { passive: true });
   if (store.bp) requestAnimationFrame(() => { tr.scrollLeft = tr.clientWidth * store.bp; });
 
   /* fenêtre Données et calculs : données / calculs / les deux */
   $('dlSeg').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; setLeft(b.dataset.s); };
-  setLeft(store.dl || 'both');
+  setLeft(store.dl === 'warn' || !store.dl ? 'both' : store.dl);
+  $('dlWarnBtn').onclick = () => { store.dw = store.dw === false; save(); setWarn(); };      // Alertes : bouton indépendant, il s'ajoute aux trois autres
+  setWarn();
   /* fenêtre Réglages : tous les réglages ou un seul bloc */
   $('drSeg').onclick = e => {      // sélection multiple : chaque bloc se coche / décoche ; « Tous » les sélectionne tous
     const b = e.target.closest('[data-s]'); if (!b) return;
+    if (regLong) { regLong = false; return; }      // l'appui long vient de remettre l'affichage par défaut
     const k = b.dataset.s, cur = new Set(selRight());
-    if (k === 'all') RBLOCKS.forEach(x => cur.add(x)); else if (cur.has(k)) cur.delete(k); else cur.add(k);
+    if (k === 'all') { if (cur.size === RBLOCKS.length) cur.clear(); else RBLOCKS.forEach(x => cur.add(x)); }      // bouton vide : tous ↔ aucun
+    else if (cur.has(k)) cur.delete(k); else cur.add(k);
     setRight([...cur]);
   };
+  /* bouton vide : appui d'1 s = affichage par défaut (VP, Position, Zoom) */
+  { const all = $('drSeg').querySelector('[data-s=all]'); let t = 0;
+    const stop = () => { clearTimeout(t); all.classList.remove('holding'); };
+    all.addEventListener('pointerdown', () => { stop(); all.classList.add('holding'); t = setTimeout(() => { stop(); regLong = true; setTimeout(() => { regLong = false; }, 700); resetRight(true); }, 1000); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => all.addEventListener(n, stop));
+    all.addEventListener('contextmenu', e => e.preventDefault()); }
+  if (store.drv !== 2) { store.drv = 2; store.dr = RDEFAULT.slice(); save(); }      // nouveau réglage par défaut : VP, Position, Zoom
   setRight(selRight());
 
   /* pages hors graphique (Vidéo-projecteurs, Écrans, Préférences) : une barre de titre avec la croix de retour */
   const bar = mk('pgBar'); bar.id = 'pgBar'; bar.innerHTML = '<b id="pgTitle"></b><button type="button" id="pgBack" aria-label="Retour au graphique"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
   bar.querySelector('#pgBack').onclick = () => app().navTo(lastGfx); main.prepend(bar);
+  { let t = 0; const stop = () => clearTimeout(t);      // appui d'1 s sur la barre « Réglages » : affichage par défaut
+    bar.addEventListener('pointerdown', e => { if (e.target.closest('#pgBack') || page !== 'reg') return; stop(); t = setTimeout(() => resetRight(true), 1000); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => bar.addEventListener(n, stop)); }
 
   /* appui sur la zone 2D : les vues */
   buildPager();
@@ -127,16 +168,24 @@ function applyBand() {
   b.setAttribute('aria-label', on ? 'Replier la fenêtre inférieure' : 'Déployer la fenêtre inférieure');
   relayout();
 }
+function setWarn() { const on = store.dw !== false; $('p-data').dataset.warn = on ? '1' : '0'; const b = $('dlWarnBtn'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
 function setLeft(s) { store.dl = s; save(); $('p-data').dataset.show = s; qa('#dlSeg button').forEach(b => b.classList.toggle('on', b.dataset.s === s)); }
-const RBLOCKS = ['vp', 'ecran', 'pos', 'zoom', 'adv'];      // Projecteur, Écran, Position VP, Optique, Optique avancée
-function selRight() {      // blocs affichés dans la fenêtre Réglages (mémorisés) ; ancien format : un seul nom, ou « all »
-  const d = store.dr; if (Array.isArray(d)) return d.filter(x => RBLOCKS.includes(x));
-  return RBLOCKS.includes(d) ? [d] : RBLOCKS.slice();
+const RBLOCKS = ['vp', 'ecran', 'pos', 'zoom', 'adv'];      // VP, Écran, Position, Zoom, Optique +
+const RDEFAULT = ['vp', 'pos', 'zoom'];      // affichage par défaut de la fenêtre Réglages : VP, Position, Zoom
+let regLong = false;
+function selRight() {      // blocs affichés dans la fenêtre Réglages (mémorisés)
+  const d = store.dr; return Array.isArray(d) ? d.filter(x => RBLOCKS.includes(x)) : RDEFAULT.slice();
 }
+function resetRight(msg) { setRight(RDEFAULT); if (msg) { toast('Réglages : affichage par défaut'); try { navigator.vibrate && navigator.vibrate(30); } catch (_) { /* pas de vibration */ } } }
 function setRight(list) {
   const sel = RBLOCKS.filter(k => list.includes(k)); store.dr = sel; save();
   $('params').dataset.sel = sel.join(' ');
-  qa('#drSeg button').forEach(b => { const on = b.dataset.s === 'all' ? sel.length === RBLOCKS.length : sel.includes(b.dataset.s); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  qa('#drSeg button').forEach(b => {
+    const all = b.dataset.s === 'all', on = all ? sel.length === RBLOCKS.length : sel.includes(b.dataset.s);
+    b.classList.toggle('on', on);
+    if (all) b.style.setProperty('--fill', (sel.length / RBLOCKS.length * 100) + '%');      // bouton rond : une tranche de plus à chaque bloc actif (5 tranches = plein)
+    b.setAttribute('aria-pressed', String(all && sel.length > 0 && !on ? 'mixed' : on));
+  });
   $('drBody').scrollTop = 0;
 }
 
@@ -144,6 +193,7 @@ function setRight(list) {
 document.addEventListener('vp:nav', e => {
   dom();
   const { key } = e.detail, gfx = key === '3d' || key === 'calc';
+  if (key === 'calc' && app() && app().setFollow) app().setFollow(true);      // « suivi » : actif à chaque chargement du menu 2D
   page = gfx ? 'calc' : key; if (gfx) lastGfx = key;
   document.body.dataset.page = page;
   document.body.classList.toggle('pgOther', !gfx);
@@ -166,7 +216,13 @@ function syncMode() {
    ====================================================================== */
 const V2 = ['face', 'side', 'top'];
 function buildPager() {
-  $('v2bar').onclick = e => { const b = e.target.closest('[data-v]'); if (b) setV2(b.dataset.v); };
+  const bar = $('v2bar'); let down = false, cur = null, lastPtr = 0;      // comme la barre du bas : un appui choisit la vue ; glisser le doigt sur un autre bouton la change à son tour
+  const at = (x, y) => { const e = document.elementFromPoint(x, y), b = e && e.closest('#v2bar button[data-v]'); return b || null; };
+  bar.addEventListener('pointerdown', e => { if (!e.isPrimary) return; const b = at(e.clientX, e.clientY); if (!b) return; down = true; lastPtr = Date.now(); cur = b; setV2(b.dataset.v); });
+  bar.addEventListener('pointermove', e => { if (!down) return; lastPtr = Date.now(); const b = at(e.clientX, e.clientY); if (b && b !== cur) { cur = b; setV2(b.dataset.v); } });
+  ['pointerup', 'pointercancel'].forEach(t => bar.addEventListener(t, () => { down = false; cur = null; lastPtr = Date.now(); }));
+  bar.addEventListener('click', e => { if (e.isTrusted && Date.now() - lastPtr < 800) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);      // le clic « réel » est déjà pris en compte à l'appui
+  bar.onclick = e => { const b = e.target.closest('[data-v]'); if (b) setV2(b.dataset.v); };      // clavier, ou clic sans appui préalable
   setV2(v2, 0, true);
 }
 function setV2(v, dir = 0, init) {      // seuls les trois boutons Face / Côté / Dessus changent de vue (pas de balayage : on risquerait de déplacer le VP par mégarde)
@@ -198,6 +254,11 @@ function buildOptions() {
   lk.onclick = () => { if (held) { held = false; return; } store.lk = !store.lk; save(); syncOptions(); };
   $('oBeam').onclick = () => { const sh = showV(); setAll('beam', !sh.get('3d', 'beam')); syncOptions(); };      // faisceau : vue 3D, vue de côté et vue de dessus (la vue de face montre toujours pixels utiles / perdus)
   { const sh = showV(); if (sh) for (const w of ['3d', 'face']) if (!sh.get(w, 'adv')) sh.set(w, 'adv', true); }      // les boutons d'optique avancée vivent désormais dans leur page : la poignée du faisceau reste disponible dans la vue
+  $('oView').onclick = () => { if (on3d) { store.ev3 = !viewOn(); save(); } else ev2 = !ev2; syncOptions(); relayout(); };      // affiche / masque les options d'affichage du mode courant
+  $('v3bar').onclick = e => {      // 3D : vues préconfigurées et Fit
+    const b = e.target.closest('button'), v = root.View3D; if (!b || !v) return;
+    if (b.dataset.pre) v.preset(b.dataset.pre); else if (b.dataset.fit) v.fitAll();
+  };
   $('oEye').onclick = () => { const sh = showV(); setAll('pos', !sh.get('face', 'pos')); syncOptions(); };
   /* π : calculs en surbrillance. Activé = « Calcul config » coché sur toutes les vues (la valeur choisie s'écrit dans le graphique) ; on déploie la fenêtre inférieure sur la page Calculs. Réappui : désactivé. */
   $('oPi').onclick = () => {
@@ -207,13 +268,15 @@ function buildOptions() {
     syncOptions();
   };
   /* languette de gauche : rétracte (ou déploie) la ligne des cinq boutons d'affichage */
-  const applyAff = () => { const off = !!store.aff; $('affBar').classList.toggle('off', off); const t = $('affTab'); t.setAttribute('aria-expanded', String(!off)); t.setAttribute('aria-label', off ? 'Déployer les boutons d\u2019affichage' : 'Rétracter les boutons d\u2019affichage'); };
+  const applyAff = () => { const off = !!store.aff; $('affBar').classList.toggle('off', off); document.body.classList.toggle('affOff', off); const t = $('affTab'); t.setAttribute('aria-expanded', String(!off)); t.setAttribute('aria-label', off ? 'Déployer les boutons d\u2019affichage' : 'Rétracter les boutons d\u2019affichage'); };
   $('affTab').onclick = () => { store.aff = !store.aff; save(); applyAff(); };
   applyAff();
 }
+const viewOn = () => on3d ? !!store.ev3 : ev2;      // œil : en 2D actif par défaut, en 3D éteint par défaut
 function syncOptions() {
   const a = app(), sh = showV(); if (!a || !sh) return;
   const set = (id, on) => { const b = $(id); if (!b) return; b.classList.toggle('act', !!on); b.setAttribute('aria-pressed', String(!!on)); };
+  { const ev = viewOn(); set('oView', ev); document.body.classList.toggle('viewOpt', ev); const v3 = $('v3bar'); if (v3) v3.hidden = !(ev && page === 'calc' && on3d); }
   set('oBeam', sh.get('3d', 'beam')); set('oPi', sh.get('3d', 'calc') && a.simHl() != null); set('oEye', sh.get('face', 'pos')); set('oLock', store.lk);
   document.body.classList.toggle('lkShow', !!store.lk);
   const n = a.lockedItems().length; $('oLock').classList.toggle('has', n > 0);
@@ -225,11 +288,106 @@ function toast(t) {
   toastEl.textContent = t; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 2400);
 }
 /* cadenas, appui simple : les valeurs et paramètres cadenassés s'affichent (puces violettes sur la vue) et se colorent en violet partout */
+const ICON_UNDO = '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg>', ICON_REDO = '<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg>';
 function paintLockList() {
   const el = $('lkList'); if (!el) return;
-  const items = store.lk && app() ? app().lockedItems() : [];
-  const html = items.map(i => `<span class="lkChip"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>${esc(i.label)} <b>${i.value}</b></span>`).join('');
-  el.hidden = !items.length; if (el._h !== html) { el._h = html; el.innerHTML = html; }
+  if (!el._lk) { el._lk = true; el.addEventListener('click', e => {
+    const a = app(); if (!a) return;
+    const u = e.target.closest('[data-u]');      // annuler / rétablir le dernier réglage
+    if (u) { if (!u.disabled) { u.dataset.u === 'undo' ? a.histUndo() : a.histRedo(); syncOptions(); } return; }
+    const c = e.target.closest('.lkChip'); if (!c) return;      // toucher une puce violette libère le paramètre
+    a.locks[c.dataset.k] = false; a.render(); syncOptions();
+  }); }
+  const a = app(), items = store.lk && a ? a.lockedItems() : [], hs = a && a.histState ? a.histState() : { u: 0, r: 0 };
+  const chips = items.map(i => `<button type="button" class="lkChip" data-k="${i.k}" title="Toucher pour libérer" aria-label="Libérer : ${esc(i.label)}"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>${esc(i.label)} <b>${i.value}</b></button>`).join('');
+  const ur = `<span class="lkUR"><button type="button" data-u="undo" aria-label="Annuler" title="Annuler le dernier réglage"${hs.u ? '' : ' disabled'}>${ICON_UNDO}</button><button type="button" data-u="redo" aria-label="Rétablir" title="Rétablir"${hs.r ? '' : ' disabled'}>${ICON_REDO}</button></span>`;
+  const html = chips + ur;
+  el.hidden = !(store.lk && a); if (el._h !== html) { el._h = html; el.innerHTML = html; }
+}
+
+/* ======================================================================
+   Animation « valeur qui change » : l'icône Données et calculs et le contour de la fenêtre inférieure communiquent.
+   · Icône : ses pixels s'animent (comme le switch vert de Calculs, simRound dans app.js) et un point lumineux avec sa traîne tourne autour du rond, un tour en 700 ms,
+     en partant du haut.
+   · Contour de la fenêtre (ouverte) : il devient un contour de pixels. À chaque fois que le point lumineux passe en haut de l'icône (dès le début, puis tous les 700 ms),
+     un pixel blanc avec une traîne de 80 pixels part du contour, à l'aplomb de l'icône, et le parcourt dans le sens anti-horaire (un tour en 3 s). Un seul pixel à la fois :
+     seul le premier passage du point lumineux le déclenche ; ensuite il tourne seul tant que les valeurs changent.
+   · Arrêt : 450 ms après le dernier changement ; le contour pixellisé s'efface en 700 ms et la ligne pleine revient.
+   ====================================================================== */
+const FX_STEP = 3.6, FX_TRAIL = 80, FX_LAP = 3000, FX_ORB = 700, FX_IN = 200, FX_OUT = 700, FX_HOLD = 450;
+function fxPath(d, w, h, r) {      // point à la distance d sur le contour (rectangle arrondi), sens horaire depuis le haut à gauche
+  const sx = w - 2 * r, sy = h - 2 * r, q = Math.PI * r / 2, seg = [sx, q, sy, q, sx, q, sy, q];
+  let i = 0; while (d >= seg[i] && i < 7) { d -= seg[i]; i++; }
+  switch (i) {
+    case 0: return [r + d, 0];
+    case 1: { const a = -Math.PI / 2 + d / r; return [w - r + r * Math.cos(a), r + r * Math.sin(a)]; }
+    case 2: return [w, r + d];
+    case 3: { const a = d / r; return [w - r + r * Math.cos(a), h - r + r * Math.sin(a)]; }
+    case 4: return [w - r - d, h];
+    case 5: { const a = Math.PI / 2 + d / r; return [r + r * Math.cos(a), h - r + r * Math.sin(a)]; }
+    case 6: return [0, h - r - d];
+    default: { const a = Math.PI + d / r; return [r + r * Math.cos(a), r + r * Math.sin(a)]; }
+  }
+}
+const FXC = { on: false, a: 0, last: 0, raf: 0, key: '', pts: [], br: [], N: 0, heads: [], tNext: 0, cv: null, ctx: null };
+function fxGeom(W, H) {
+  const k = W + 'x' + H; if (FXC.key === k) return; FXC.key = k;
+  const inset = 2.2, w = W - 2 * inset, h = H - 2 * inset, r = 12, L = 2 * (w - 2 * r) + 2 * (h - 2 * r) + 2 * Math.PI * r, N = Math.max(8, Math.round(L / FX_STEP)), s = L / N;
+  FXC.N = N; FXC.pts = []; FXC.br = [];
+  for (let i = 0; i < N; i++) { const p = fxPath(i * s, w, h, r); FXC.pts.push([p[0] + inset, p[1] + inset]); FXC.br.push(((i * 7919) % 13) / 13); }      // luminosité propre à chaque pixel (dégradé vert)
+}
+function fxEmit(now) {      // un pixel part du contour, à l'aplomb de l'icône Données et calculs
+  const band = $('mBand'), btn = $('bData'); if (!band.offsetHeight) return;
+  const br = band.getBoundingClientRect(), bb = btn.getBoundingClientRect(), x = bb.left + bb.width / 2 - br.left, y = band.offsetHeight;
+  fxGeom(band.offsetWidth, band.offsetHeight);
+  let best = 0, bd = 1e9; FXC.pts.forEach((p, i) => { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < bd) { bd = d; best = i; } });
+  FXC.heads = [{ t: now, s0: best }];      // un seul pixel à la fois (il remplace celui d'une animation précédente encore en fondu)
+}
+function fxFrame(now) {
+  FXC.raf = 0;
+  const band = $('mBand'), cv = FXC.cv, dt = FXC.last ? Math.min(64, now - FXC.last) : 16; FXC.last = now;
+  FXC.a = Math.max(0, Math.min(1, FXC.a + (FXC.on ? dt / FX_IN : -dt / FX_OUT)));
+  if (FXC.on && FXC.tNext !== null && now >= FXC.tNext) { fxEmit(FXC.tNext); FXC.tNext = null; }      // seul le premier passage du point lumineux en haut de l'icône déclenche le pixel
+  const W = band.offsetWidth, H = band.offsetHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (W > 40 && H > 40) {
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); FXC.key = ''; }
+    fxGeom(W, H);
+    const c = FXC.ctx; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+    const N = FXC.N, A = FXC.a, pos = FXC.heads.map(h => ((h.s0 - (now - h.t) / FX_LAP * N) % N + N) % N);      // un seul pixel : il tourne tant que l'animation dure      // anti-horaire : l'indice décroît
+    for (let i = 0; i < N; i++) {
+      const [x, y] = FXC.pts[i];
+      let g = 0.45 + 0.4 * FXC.br[i] + 0.15 * Math.sin(now / 420 + i * 1.7);      // vert qui scintille doucement
+      g = Math.max(0.25, Math.min(1, g));
+      let t = 0; for (const p of pos) { let d = i - p; if (d < 0) d += N; if (d < FX_TRAIL) t = Math.max(t, 1 - d / FX_TRAIL); }      // traîne derrière la tête (du côté d'où elle vient)
+      const w = t * 0.7;      // part de blanc : jamais un blanc pur (brillance réduite)
+      const R = Math.round(7 + (255 - 7) * w), G = Math.round((90 + 76 * g) + (255 - (90 + 76 * g)) * w), B = Math.round(28 + (255 - 28) * w), sz = 3.1 + 0.9 * t;
+      c.globalAlpha = A * (0.5 + 0.4 * Math.max(g, w));
+      c.fillStyle = `rgb(${R},${G},${B})`;
+      if (t > 0.92) { c.shadowColor = 'rgba(255,255,255,.55)'; c.shadowBlur = 4; } else c.shadowBlur = 0;
+      c.fillRect(x - sz / 2, y - sz / 2, sz, sz);
+    }
+    c.shadowBlur = 0; c.globalAlpha = 1;
+  }
+  if (FXC.on || FXC.a > 0) FXC.raf = requestAnimationFrame(fxFrame);
+  else { FXC.last = 0; FXC.heads = []; if (FXC.ctx) FXC.ctx.clearRect(0, 0, FXC.cv.width, FXC.cv.height); }
+}
+function buildPxFx() {
+  const btn = $('bData'), a = app(), band = $('mBand'); if (!btn || !a || !a.simRound || !band) return;
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const fx = mk('pxFx', 'span'); fx.setAttribute('aria-hidden', 'true'); fx.innerHTML = a.simRound(true); btn.append(fx);
+  const cv = mk('bandFx', 'canvas'); cv.setAttribute('aria-hidden', 'true'); band.append(cv); FXC.cv = cv; FXC.ctx = cv.getContext('2d');
+  let live = false, t = 0;
+  document.addEventListener('vp:change', () => {
+    const now = performance.now();
+    if (!live) {      // début : le point lumineux de l'icône repart du haut, et le premier pixel part tout de suite vers le contour
+      live = true; fx.classList.remove('live'); void fx.offsetWidth; fx.classList.add('live'); btn.classList.add('pxLive');
+      if (band.offsetHeight) { FXC.on = true; FXC.tNext = now; band.classList.add('live'); if (!FXC.raf) FXC.raf = requestAnimationFrame(fxFrame); }
+    }
+    clearTimeout(t);
+    t = setTimeout(() => {      // plus de changement
+      live = false; fx.classList.remove('live'); btn.classList.remove('pxLive'); FXC.on = false; band.classList.remove('live');
+    }, FX_HOLD);
+  });
 }
 
 /* ======================================================================
@@ -240,6 +398,25 @@ function mirrorKpis() {
   const h = $('kpis').innerHTML; if (h === lastK) return; lastK = h;
   qa('.mKpis').forEach(e => { e.innerHTML = h || '<p class="mEmpty">Calcul impossible avec ces réglages</p>'; });
 }
+function mirrorWarns() {      // alertes : liste dans la fenêtre Données et calculs ; dans la fenêtre inférieure, une tuile à la suite des indicateurs (appui = ouvre le détail) ; plus au-dessus du graphique
+  const a = app(); if (!a || !a.warnsHtml) return;
+  const { n, html } = a.warnsHtml();
+  qa('.mWarns').forEach(e => { if (e._h !== html) { e._h = html; e.innerHTML = html; } });
+  const b = $('dlWarnBtn'); if (b) { b.textContent = n ? `Alertes (${n})` : 'Alertes'; b.classList.toggle('has', n > 0); }
+  const grid = document.querySelector('#bpData .mKpis'); if (!grid) return;
+  let t = grid.querySelector('.kAlert');
+  if (!n) { if (t) t.remove(); return; }
+  if (!t) { t = mk('kpi kAlert', 'button'); t.type = 'button'; grid.append(t); }
+  const h = `<small>Alerte${n > 1 ? 's' : ''}</small><div class="kv"><div class="main"><b>⚠ ${n}</b></div></div>`;
+  if (t._h !== h) { t._h = h; t.innerHTML = h; }
+  t.setAttribute('aria-label', `${n} alerte${n > 1 ? 's' : ''} : voir le détail`);
+}
+document.addEventListener('click', e => {      // tuile d'alerte : ouvre Données et calculs, avec les alertes affichées
+  if (!e.target.closest('#bpData .kAlert')) return;
+  store.dw = true; save(); setWarn();
+  app().navTo('data');
+  setTimeout(() => { const w = document.querySelector('#p-data .dlWarn'); if (w) w.scrollIntoView({ block: 'start' }); }, 60);
+});
 function mirrorSim() {
   const g = $('simVals').querySelector(':scope > .simGrn'), h = g ? g.innerHTML : '';
   const out = h || '<p class="mEmpty">Aucun calcul sélectionné.<br>Menu › Calculs : cocher des lignes de calcul pour les retrouver ici.</p>';
@@ -248,6 +425,14 @@ function mirrorSim() {
   const a = app(); if (a) { const hl = a.simHl(); qa('.mSim .simItem').forEach(x => x.classList.toggle('simSel', x.dataset.k === hl)); }
   syncOptions();
 }
+/* 2D, vue de face : le VP est manipulé → la fenêtre inférieure s'ouvre sur la page Réglages (position x, y, z) */
+document.addEventListener('vp:toast', e => toast(e.detail.t));      // messages d'app.js (cercles de rotation de la vue de face)
+function showBandPage(i) {
+  if (page !== 'calc' || on3d || store.band === false || bandPin >= 0) return;      // repliée, ou page maintenue (appui d'1 s sur un onglet) : la fenêtre ne bouge pas      // fenêtre inférieure repliée : elle le reste
+  const tr = $('bandTrack'); if (tr && Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)) !== i) tr.scrollTo({ left: tr.clientWidth * i, behavior: 'smooth' });
+}
+document.addEventListener('vp:vpdrag', () => showBandPage(2));      // VP déplacé : page Réglages (position x, y, z)
+document.addEventListener('vp:rotdrag', () => showBandPage(3));      // cercle pan / tilt / roll manipulé : page Optique +
 document.addEventListener('vp:sim', () => { if (root.VPApp) mirrorSim(); });
 
 /* réglages de position du VP (y, x, z) et choix du projecteur : curseurs propres au bandeau (le volet de droite garde les curseurs d'origine, tous deux restent à jour) */
@@ -297,7 +482,7 @@ function syncSet() {
     const b = row.querySelector('.mlk'); b.innerHTML = L[k] ? ICON_L : ICON_U; b.classList.toggle('on', !!L[k]);
   }
 }
-document.addEventListener('vp:render', () => { if (!root.VPApp) return; mirrorKpis(); syncSet(); syncOptions(); });
+document.addEventListener('vp:render', () => { if (!root.VPApp) return; mirrorKpis(); mirrorWarns(); syncSet(); syncOptions(); });
 
 /* ======================================================================
    Préférences › Mise à jour : forcer le rechargement de l'application
@@ -351,7 +536,7 @@ function start() {
   /* les calculs sont toujours actifs (plus d'interrupteur vert) */
   a.setSim(true);
   a.navTo('3d');
-  mirrorKpis(); mirrorSim(); syncSet(); syncOptions();
+  mirrorKpis(); mirrorWarns(); mirrorSim(); syncSet(); syncOptions();
   addEventListener('orientationchange', relayout);
   if (/[?&]maj=/.test(location.search)) history.replaceState(null, '', location.pathname);      // retour d'une mise à jour forcée : on retire le paramètre de l'adresse
 }

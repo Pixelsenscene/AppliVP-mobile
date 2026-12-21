@@ -535,6 +535,63 @@
     const bx = dragBoxes().filter(b => b.offsetParent !== null), m = ((bx.includes(lastDragBox) ? lastDragBox : bx[0] || $('dragSel')).querySelector('.dmsg')); if (!m) return; m.textContent = text; m.classList.add('show'); m.classList.toggle('lock', !!lock);
     clearTimeout(dmT); dmT = setTimeout(() => m.classList.remove('show'), ms);
   }
+  /* Remise à zéro (fenêtre inférieure, page Optique +) : bouton à droite des icônes, visible quand l'icône active a un paramètre modifié.
+     Lens shift → 0 · rotation → visée automatique, roll 0 · translation et zoom → valeurs qu'ils avaient avant le premier glisser. Appui long (1 s) : tout l'Optique + (et le throw offset). */
+  const rstBase = {};      // valeurs de départ de la translation et du zoom, relevées au premier glisser
+  const RST_NAMES = { lens: 'Lens shift', rot: 'Rotation', trans: 'Translation', zoom: 'Zoom' };
+  function rstNote(k) {      // relève les valeurs de départ avant un glisser (si elles ne le sont pas déjà)
+    if (k === 'trans' && !rstBase.trans) rstBase.trans = { x: S.x, y: S.y, z: S.z };
+    if (k === 'zoom' && !rstBase.zoom) rstBase.zoom = { zoom: S.zoom };
+  }
+  const rstAimed = () => G.autoAim({ ...S, aim: null });
+  function rstModified(k) {
+    const b = rstBase[k], d = (a, c) => Math.abs(a - c) > 0.004;
+    if (k === 'lens') return d(S.sx, 0) || d(S.sy, 0);
+    if (k === 'rot') { if (!S.rot) return false; const a = rstAimed(); return Math.abs((S.rot.roll || 0)) > 0.05 || Math.abs(S.rot.pan - a.pan) > 0.05 || Math.abs(S.rot.tilt - a.tilt) > 0.05; }
+    if (k === 'trans') return !!b && (d(S.x, b.x) || d(S.y, b.y) || d(S.z, b.z));
+    if (k === 'zoom') return !!b && S.zoom !== b.zoom;
+    return false;
+  }
+  function rstApply(k) {      // remet un groupe à zéro ; renvoie les paramètres verrouillés, laissés tels quels
+    const lk = [], b = rstBase[k];
+    if (k === 'lens') { if (!locks.sx) S.sx = 0; else if (S.sx) lk.push('sx'); if (!locks.sy) S.sy = 0; else if (S.sy) lk.push('sy'); }
+    else if (k === 'rot' && S.rot) {
+      const a = rstAimed(); S.aim = null;
+      if (!locks.pan) S.rot.pan = a.pan; else lk.push('pan');
+      if (!locks.tilt) S.rot.tilt = a.tilt; else lk.push('tilt');
+      if (!locks.roll) S.rot.roll = 0; else if (S.rot.roll) lk.push('roll');
+    }
+    else if (k === 'trans' && b) { for (const q of ['x', 'y', 'z']) { if (!locks[q]) S[q] = b[q]; else if (S[q] !== b[q]) lk.push(q); } }
+    else if (k === 'zoom' && b) { if (!locks.zoom) S.zoom = b.zoom; else if (S.zoom !== b.zoom) lk.push('zoom'); }
+    if (!lk.length) delete rstBase[k];      // remis à zéro : les valeurs de départ seront relevées de nouveau au prochain glisser
+    return lk;
+  }
+  function rstOne() {
+    const k = dragMode(); if (!k || !rstModified(k)) return;
+    const lk = rstApply(k); render();
+    if (lk.length) lockMsg(...lk); else dragMsg(`${RST_NAMES[k]} remis${k === 'rot' || k === 'trans' ? 'e' : ''} à zéro`);
+  }
+  function rstAll() {
+    const lk = [];
+    for (const k of ['lens', 'rot', 'trans', 'zoom']) lk.push(...rstApply(k));
+    if (adv.off) { adv.offV = G.throwOffsetOf(vpOf()).value; adv.offEdited = false; }
+    render();
+    if (lk.length) lockMsg(...lk); else dragMsg('Optique + remis à zéro');
+  }
+  /* ligne de valeurs au-dessus des icônes (fenêtre inférieure, page Optique +) : les valeurs en cours de manipulation, 3 s après le dernier changement */
+  let dvT = 0;
+  function dragVals(m, withY) {
+    const e = $('advVals'); if (!e) return;
+    const f = (l, v, n, u) => `<span><i>${l}</i> <b>${fm(v, n)}${u}</b></span>`;
+    let h = '';
+    if (m === 'lens') h = f('Lens shift H', S.sx * 100, 0, ' %') + f('V', S.sy * 100, 0, ' %');
+    else if (m === 'zoom') h = f('Zoom', S.zoom, 0, ' %');
+    else if (m === 'trans') h = f('x', S.x, 2, ' m') + (withY ? f('y', S.y, 2, ' m') : '') + f('z', S.z, 2, ' m');
+    else if (m === 'rot' && S.rot) h = rollMode ? f('Roll', S.rot.roll || 0, 1, '°') : f('Pan', S.rot.pan, 1, '°') + f('Tilt', S.rot.tilt, 1, '°');
+    if (!h) return;
+    e.innerHTML = h; e.classList.add('show');
+    clearTimeout(dvT); dvT = setTimeout(() => e.classList.remove('show'), 3000);
+  }
   function drawDragSel(r) {
     const cur = dragMode(), centered = r && r.valid && Math.abs(r.B.T[0]) < 0.01 && Math.abs(r.B.T[2] - S.sh / 2) < 0.01;      /* mire : grisée quand l'axe du faisceau tombe déjà sur le centre de l'écran */
     document.querySelectorAll('.aimMini').forEach(b => b.classList.toggle('idle', !!centered));
@@ -545,6 +602,8 @@
   function drawDragBox(box, cur, centered, r) {
     if (box.querySelectorAll('button[data-m]').length !== DRAG_OPTS.length)      /* construit une fois : l'icône active doit survivre aux rafraîchissements pendant le glisser */
       box.innerHTML = '<button class="aimBtn" data-t="Viser le centre de l’écran" aria-label="Viser le centre de l’écran"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></button>' + DRAG_OPTS.map(([k, t, ic, c]) => `<button data-m="${k}" data-t="${t}" style="--c:${c}" aria-label="${t}"><svg viewBox="0 0 24 24">${ic}</svg><span class="arws"><i></i><i></i><i></i><i></i></span>${k === 'rot' ? '<i class="rollDot" title="Roll : faire pivoter l’image autour de l’axe (recliquer : retour à pan / tilt)"></i>' : ''}</button>`).join('') + '<div class="dmsg"></div>';
+    if (!box.querySelector('.rstBtn')) box.insertAdjacentHTML('beforeend', '<button type="button" class="rstBtn" data-t="Remettre à zéro (appui long : tout l’Optique +)" aria-label="Remettre à zéro (appui long : tout l’Optique +)"><svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M4 4v4.5h4.5"/></svg></button>');
+    box.querySelector('.rstBtn').classList.toggle('show', !!cur && rstModified(cur));      // visible quand l'icône active a un paramètre modifié
     box.querySelector('.aimBtn').classList.toggle('idle', !!centered);
     box.querySelector('.rollDot')?.classList.toggle('on', rollMode);
     box.querySelectorAll('button[data-m]').forEach(b => {
@@ -561,8 +620,8 @@
   }
   function drawDragRef() {
     $('refSel').dataset.r = adv.ref;
-    $('refSel').textContent = 'Référence = ' + { vp: 'VP', ecran: 'écran', auto: 'FIT' }[adv.ref];
-    $('refSel').title = { auto: 'affichage centré sur l’écran + faisceau', vp: 'affichage centré sur le faisceau', ecran: 'affichage centré sur l’écran' }[adv.ref];      // note au survol
+    $('refSel').textContent = 'Référence = ' + { auto: 'Fit', vp: 'VP', ecran: 'écran', faisceau: 'faisceau' }[adv.ref];
+    $('refSel').title = { auto: 'Fit : l’affichage contient l’écran, le faisceau et le VP', vp: 'VP au centre de l’affichage, l’écran reste visible (le faisceau peut sortir)', ecran: 'Écran au centre de l’affichage, le faisceau reste visible (le VP peut sortir)', faisceau: 'Faisceau au centre de l’affichage (le VP et l’écran peuvent sortir)' }[adv.ref];      // note au survol
   }
   /* Mouvement du faisceau : on appuie sur une icône (ou sur le cercle clignotant) et on glisse. Appui sur une icône = l'active et coche l'option ; double clic = la désélectionne et décoche l'option. */
   /* Appui d'1 s sans glisser sur l'icône Lens shift, Rotation ou Translation : verrouille (ou libère) ses paramètres ; l'icône passe en violet (drawDragBox). */
@@ -587,19 +646,19 @@
       p0 = [e.clientX, e.clientY]; moved = false;
       if (ok && freezeFace && !in3d()) frozen.svgFace = F;          /* glisser le cercle : le repère de la vue de face reste figé sous le doigt (pas avec les icônes) */
       const q = ok ? lastR.q : null;
-      dragNow = k; render();
+      rstNote(k); dragNow = k; render();
       st0 = {
         m: k, ok, zoom: S.zoom, sx: S.sx, sy: S.sy, x: S.x, y: S.y, z: S.z, frame: ok ? lastR.frame : null, T: ok ? [lastR.B.T[0], lastR.B.T[2]] : null, rot: S.rot && { ...S.rot }, roll: S.rot ? S.rot.roll || 0 : 0,
         Wb: q ? (q.sides.AB + q.sides.CD) / 2 : 1, Hb: q ? (q.sides.BC + q.sides.DA) / 2 : 1, dist: ok ? lastR.B.dist : 1
       };
     };
     const move = e => {
-      if (!st0) return;
+      if (!st0 || pinching) return;
       const px = e.clientX - p0[0], py = e.clientY - p0[1];
       if (!moved && Math.hypot(px, py) < 6) return;
       moved = true;
       if (!st0.ok || !F) return;
-      const g = !in3d() && adv.ref === 'vp' ? -1 : 1;                 // référence VP : la main tient l'écran, qui bouge par rapport au faisceau fixe → effet inverse sur le faisceau
+      const g = !in3d() && (adv.ref === 'faisceau' || (adv.ref === 'vp' && st0.m === 'trans')) ? -1 : 1;                 // référence faisceau (ou VP quand on le translate) : la vue suit le faisceau (le VP), la main tient l'écran, qui bouge → effet inverse
       const dx = g * px / F.k, dz = -g * py / F.k, cl = (v, [a, b]) => Math.max(a, Math.min(b, v));       // pixels → mètres dans le plan de la vue
       /* (ds, dt) = déplacement du faisceau dans le plan de l'écran. Écran droit ou Vue écran : c'est (dx, dz).
          Écran déplacé en Vue salle : le doigt déplace dans le plan x–z de la salle ; on cherche le déplacement dans le plan de l'écran qui s'y projette (même x et z, y libre). */
@@ -639,12 +698,13 @@
         if (!locks.tilt) S.rot.tilt = nt; else if (Math.abs(nt - st0.rot.tilt) > 0.5) lk.push('tilt');
         if (lk.length) lockMsg(...lk);
       }
+      dragVals(st0.m, !!fr);
       render();
     };
     const end = () => { if (!st0) return; if (dotTap && !moved) rollMode = !dotTap.was; dotTap = null; st0 = null; dragNow = null; delete frozen.svgFace; render(); };
     $('refSel').onclick = () => {
       if (fv.mode !== 'auto' && $('dispSel').offsetParent !== null) { Object.assign(fv, { mode: 'auto', manual: false }); render(); return; }      // grisée : un appui réactive Auto (sans changer de référence)
-      adv.ref = { vp: 'ecran', ecran: 'auto', auto: 'vp' }[adv.ref]; render();
+      adv.ref = { auto: 'vp', vp: 'ecran', ecran: 'faisceau', faisceau: 'auto' }[adv.ref]; render();
     };      /* VP → écran → auto → VP */
     for (const box of boxes) {      // les deux exemplaires des boutons (vue de face, scène 3D) se comportent à l'identique
       box.addEventListener('click', e => {      /* mire : la visée revient au centre de l'écran (comme « Viser le centre de l'écran » de l'option C) */
@@ -653,6 +713,18 @@
         if (aim.classList.contains('idle')) return;
         S.aim = null; if (adv.trans || adv.rot) S.rot = G.autoAim(S); render();
       });
+      { let rT = 0, rHeld = false;      // bouton de remise à zéro : appui = l'icône active ; appui long (1 s) = tout l'Optique +
+        const rStop = () => { clearTimeout(rT); box.querySelectorAll('.rstBtn.holding').forEach(x => x.classList.remove('holding')); };
+        box.addEventListener('pointerdown', e => {
+          const rb = e.target.closest('.rstBtn'); if (!rb) return;
+          e.preventDefault(); rHeld = false; rStop(); rb.classList.add('holding');
+          rT = setTimeout(() => { rHeld = true; rStop(); rstAll(); }, 1000);
+        });
+        ['pointerup', 'pointercancel'].forEach(t => box.addEventListener(t, rStop));
+        box.addEventListener('pointerout', e => { if (e.target.closest('.rstBtn') && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.rstBtn'))) rStop(); });
+        box.addEventListener('contextmenu', e => { if (e.target.closest('.rstBtn')) e.preventDefault(); });
+        box.addEventListener('click', e => { if (!e.target.closest('.rstBtn')) return; if (rHeld) { rHeld = false; return; } rstOne(); });
+      }
       box.ondblclick = e => { if (e.target.closest('.rollDot')) return; const b = e.target.closest('button[data-m]'); if (b) { setOpt(b.dataset.m, false); render(); } };
       box.addEventListener('pointerdown', e => {
         const dot = e.target.closest('.rollDot');
@@ -753,6 +825,26 @@
      Une icône est toujours active. Auto (par défaut) = cadrage automatique, qui dépend de « Référence » (FIT, VP, écran).
      Zoom ou déplacement : la vue devient manuelle et indépendante du faisceau (centre cx, cy en mètres ; échelle k en pixels par mètre). */
   const fv = { mode: 'auto', manual: false, cx: 0, cy: 0, k: 1, k0: 1 };
+  let refPrev = null, refT = 0;
+  function refMoved() { const e = $('refSel'); e.classList.add('moved'); clearTimeout(refT); refT = setTimeout(() => e.classList.remove('moved'), 900); }
+  const gzOn = { face: false, side: false, top: false };      // cercles de rotation affichés (double appui sur le VP), par vue
+  let gzDrag = null, gzHome = null;      // vues 2D : cercles de rotation du VP · cercle en cours de glisser {view, id} · orientation à l'ouverture (appui long = y revenir)
+  const gzShown = new Set();      // cercles dont la valeur reste affichée (1er appui)
+  /* Affichage > « suivi » : désactivé (par défaut), le cadrage reste figé pendant qu'on déplace le VP (il se met en place au relâchement) ; activé, il s'adapte pendant le déplacement */
+  let follow = true;      // actif par défaut, à chaque chargement du menu 2D (mobile.js remet true) ; pas mémorisé
+  function setFollow(v) {
+    follow = !!v;
+    document.querySelectorAll('.dispSel button[data-d=follow]').forEach(b => { b.classList.toggle('foll', follow); b.setAttribute('aria-pressed', String(follow)); });
+  }
+  function attachFollow() {
+    for (const id of ['dispSel', 'dispSelSide', 'dispSelTop']) {
+      const box = $(id);
+      box.addEventListener('pointerdown', e => { if (e.target.closest('button[data-d=follow]')) e.stopPropagation(); }, true);      // ce bouton n'est ni zoom, ni déplacement, ni Auto
+      box.addEventListener('click', e => { if (e.target.closest('button[data-d=follow]')) setFollow(!follow); });
+    }
+    setFollow(follow);
+  }
+  let pinching = false;      // geste à deux doigts en cours dans une vue 2D : les glissers à un doigt (VP, faisceau) sont suspendus
   function attachDisp() {
     const box = $('dispSel'); let st = null;
     box.addEventListener('pointerdown', e => {
@@ -814,6 +906,116 @@
     });
     const end = () => { st = null; };
     box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+  }
+  /* 2D, deux doigts : pincer = zoom (centré entre les doigts), glisser à deux doigts = déplacement latéral et vertical. La vue devient manuelle, comme avec les boutons zoom / déplacement ; Fit la recadre. */
+  function attachPinch(id, getD, flip) {
+    const svg = $(id), pts = new Map(); let g = null, raf = 0;
+    const info = () => { const [a, b] = [...pts.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; };
+    const local = m => { const rc = svg.getBoundingClientRect(); return [m.x - rc.left, m.y - rc.top]; };
+    function start() {
+      const F = svg._F, D = getD();
+      if (!F || in3d() || $('p-calc').classList.contains('cfg') || isThumb(svg)) return false;
+      if (!D.manual) Object.assign(D, { manual: true, cx: (F.b[0] + F.b[1]) / 2, cy: (F.b[2] + F.b[3]) / 2, k: F.k, k0: F.k });      // on fige le cadrage actuel comme point de départ
+      if (D.mode === 'auto') D.mode = 'zoom';
+      const m = info(), [mx, my] = local(m);
+      g = { D, k: D.k, d0: m.d, wx: F.ix(mx), wy: F.iy(my), W2: F.W / 2, Cy: F.Y((F.b[2] + F.b[3]) / 2), sg: flip ? -1 : 1 }; return true;      // g.w : point du plan sous le milieu des doigts, qui doit y rester
+    }
+    svg.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse') return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 2 && start()) { pinching = true; e.stopPropagation(); }
+    }, true);
+    svg.addEventListener('pointermove', e => {
+      const p = pts.get(e.pointerId); if (!p) return;
+      p.x = e.clientX; p.y = e.clientY;
+      if (!g || pts.size !== 2) return;
+      const m = info(), [mx, my] = local(m), D = g.D, k = Math.max(D.k0 * 0.25, Math.min(D.k0 * 25, g.k * m.d / g.d0));
+      D.k = k; D.cx = g.wx - (mx - g.W2) / k; D.cy = g.wy - (g.Cy - my) / (g.sg * k);
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); });
+    });
+    const up = e => { if (!pts.delete(e.pointerId)) return; if (pts.size < 2) g = null; if (!pts.size) pinching = false; };
+    svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+  }
+  /* Vues 2D, cercles de rotation du VP : mêmes comportements que dans la scène 3D.
+     double appui sur le VP = afficher / masquer · glisser un cercle = pan, tilt ou roll · simple appui : 1er = la valeur s'affiche, 2e = le paramètre se verrouille, 3e = libération
+     · appui long fixe de 2 s : retour à l'orientation d'avant l'apparition des cercles · cercle verrouillé : il ne se libère que d'un simple appui · appui dehors = masquer */
+  /* angle du doigt sur un cercle, dans le sens de la rotation directe de la scène 3D, selon la vue (écran : x vers la droite ; ex, up = coordonnées normalisées sur l'ellipse, up vers le haut) */
+  const GZ_ANGLE = {
+    face: { roll: (px, py) => Math.atan2(py, -px), pan: (ex, up) => Math.atan2(-ex, -up), tilt: (ex, up) => Math.atan2(-up, ex) },
+    side: { tilt: (px, py) => Math.atan2(py, -px), pan: (ex, up) => Math.atan2(-up, ex), roll: (ex, up) => Math.atan2(-up, -ex) },
+    top: { pan: (px, py) => Math.atan2(-px, py), roll: (ex, up) => Math.atan2(up, -ex), tilt: (ex, up) => Math.atan2(ex, up) },
+  };
+  function attachGizmo(svgId, view, vpSel) {
+    const svg = $(svgId); let rg = null, tap = null, lastTap = null, holdT = 0;
+    const NAME = { pan: 'Pan', tilt: 'Tilt', roll: 'Roll' };
+    const toast = (t, lock) => document.dispatchEvent(new CustomEvent('vp:toast', { detail: { t, lock: !!lock } }));      // petit message en bas (mobile.js)
+    const valOf = id => fm((S.rot || G.autoAim(S))[id] || 0, 1) + '°';
+    const wrapPi = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+    const stopHold = () => { clearTimeout(holdT); holdT = 0; };
+    const angle = (g, e) => {
+      const rc = svg.getBoundingClientRect(), px = e.clientX - rc.left - g.cx, py = e.clientY - rc.top - g.cy;
+      return GZ_ANGLE[view][g.id](GZ_SHAPE[view][g.id] === 'c' ? px : px / g.rx, GZ_SHAPE[view][g.id] === 'c' ? py : -py / g.ry);
+    };
+    function cycle(id) {      // simple appui sur un cercle : valeur, puis verrou, puis libération
+      if (locks[id]) { api3d.setLock(id, false); gzShown.delete(id); toast(`${NAME[id]} : libéré`); }
+      else if (gzShown.has(id)) { api3d.setLock(id, true); toast(`${NAME[id]} : verrouillé`, true); }
+      else { gzShown.add(id); toast(`${NAME[id]} : ${valOf(id)} (appuyer de nouveau pour verrouiller)`); render(); }
+    }
+    svg.addEventListener('pointerdown', e => {
+      if (pinching) return;
+      const h = e.target.closest('.ringHit');
+      if (h) {
+        e.preventDefault(); e.stopPropagation(); try { svg.setPointerCapture(e.pointerId); } catch (_) { /* pointeur synthétique */ }
+        const id = h.dataset.r, rot = S.rot || G.autoAim(S);
+        rg = { id, cx: +h.dataset.cx, cy: +h.dataset.cy, rx: +h.dataset.rx, ry: +h.dataset.ry, acc: 0, moved: false, long: false, warned: false, x0: e.clientX, y0: e.clientY, locked: !!locks[id], st: { pan: rot.pan, tilt: rot.tilt, roll: rot.roll || 0 } };
+        rg.last = angle(rg, e); rg.lx = e.clientX; rg.ly = e.clientY; gzDrag = rg.locked ? null : { view, id }; if (!follow) frozen[svgId] = svg._F; render();      // le cadrage reste figé sous le doigt pendant le glissé (sauf en suivi : il s'adapte)
+        stopHold(); holdT = setTimeout(() => {      // appui long fixe : retour à la valeur d'avant l'apparition des cercles
+          holdT = 0; if (!rg || rg.moved || !gzHome) return;
+          rg.long = true; const lk = api3d.rotVP({ [id]: gzHome[id] });
+          if (lk.length) toast(`${NAME[id]} : verrouillé`, true); else toast(`${NAME[id]} : valeur initiale rétablie (${valOf(id)})`);
+          try { navigator.vibrate && navigator.vibrate(40); } catch (_) { /* pas de vibration */ }
+        }, 2000);
+        return;
+      }
+      tap = { t: performance.now(), x: e.clientX, y: e.clientY, vp: !!e.target.closest(vpSel), moved: false };
+    }, true);
+    svg.addEventListener('pointermove', e => {
+      if (rg) {
+        if (!rg.moved && Math.hypot(e.clientX - rg.x0, e.clientY - rg.y0) > (e.pointerType === 'mouse' ? 4 : 8)) { rg.moved = true; stopHold(); }
+        if (!rg.moved) return;
+        if (!rg.opened && !rg.locked) { rg.opened = true; document.dispatchEvent(new CustomEvent('vp:rotdrag')); }      // un cercle est manipulé : la fenêtre inférieure montre « Optique + »
+        if (rg.locked) { if (!rg.warned) { rg.warned = true; toast(`${NAME[rg.id]} est verrouillé : appuyer pour le libérer`, true); } return; }
+        if (follow) {      // le cadrage a bougé : on relit le centre du cercle, et l'angle précédent est recalculé avec lui
+          const h = svg.querySelector(`.ringHit[data-r=${rg.id}]`);
+          if (h) { Object.assign(rg, { cx: +h.dataset.cx, cy: +h.dataset.cy, rx: +h.dataset.rx, ry: +h.dataset.ry }); rg.last = angle(rg, { clientX: rg.lx, clientY: rg.ly }); }
+          rg.lx = e.clientX; rg.ly = e.clientY;
+        }
+        const a = angle(rg, e); rg.acc += wrapPi(a - rg.last); rg.last = a;
+        const dg = rg.acc * 180 / Math.PI, id = rg.id;
+        const lk = api3d.rotVP(id === 'pan' ? { pan: rg.st.pan + dg } : id === 'tilt' ? { tilt: rg.st.tilt - dg } : { roll: rg.st.roll + dg });      // pan : direct autour de +z · tilt : sens inverse · roll : autour de l'axe optique
+        if (lk.length) lockMsg(...lk);
+        return;
+      }
+      if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 8) tap.moved = true;
+    });
+    const up = e => {
+      if (rg) {
+        stopHold(); const g = rg; rg = null; gzDrag = null; delete frozen[svgId];
+        if (!g.moved && !g.long) cycle(g.id); else render();
+        return;
+      }
+      if (!tap || tap.moved || pinching) { tap = null; lastTap = null; return; }
+      const now = performance.now(), t = tap; tap = null;
+      if (t.vp) {      // deux appuis rapprochés sur le VP : cercles de rotation (l'orientation actuelle devient la valeur « initiale »)
+        if (lastTap && now - lastTap.t < 450 && Math.hypot(lastTap.x - t.x, lastTap.y - t.y) < 24) {
+          gzOn[view] = !gzOn[view]; lastTap = null;
+          if (gzOn[view]) { const r = S.rot || { ...G.autoAim(S), roll: 0 }; gzHome = { pan: r.pan, tilt: r.tilt, roll: r.roll || 0 }; gzShown.clear(); }
+          render();
+        } else lastTap = { t: now, x: t.x, y: t.y };
+      } else { lastTap = null; if (gzOn[view]) { gzOn[view] = false; render(); } }      // appui en dehors : les cercles disparaissent
+    };
+    svg.addEventListener('pointerup', up);
+    svg.addEventListener('pointercancel', () => { tap = null; stopHold(); if (rg) { rg = null; gzDrag = null; delete frozen[svgId]; render(); } });
   }
   /* vignette explicative d'une ligne de calcul : elle apparaît 200 ms après le début du survol du texte bleu (nom de la ligne), à gauche ;
      sur une ligne active, un « i » s'affiche après son texte et un nouvel appui sur la ligne ouvre la vignette. Elle se ferme quand on appuie ailleurs, qu'on fait défiler ou qu'on quitte la liste. */
@@ -920,21 +1122,46 @@
     return { f, P: [S.x, S.y, S.z], scr: [[-sw, S.sh], [sw, S.sh], [sw, 0], [-sw, 0]].map(p => to3(p[0], p[1])), quad: r.B.quad.map(p => to3(p[0], p[1])),
       inter: r.ov.inter.map(p => to3(p[0], p[1])), T: to3(r.B.T[0], r.B.T[2]), cen: to3(r.q.centroid[0], r.q.centroid[1]), mid: to3(0, S.sh / 2) };
   }
+  /* Vues 2D (face, côté, dessus) : cercles de rotation autour du VP, comme dans la scène 3D (pan bleu, tilt rouge, roll vert).
+     Selon la vue, l'axe qui pointe vers nous donne un vrai cercle ; les deux autres sont vus de tranche : ellipse plate (horizontale) ou haute (verticale), en perspective fixe.
+     face : roll = cercle, pan = plate, tilt = haute · côté : tilt = cercle, pan = plate, roll = haute · dessus : pan = cercle, roll = plate, tilt = haute */
+  const GZ_R = 64, GZ_E = GZ_R * 0.7, GZ_FLAT = 0.3;      // grand cercle ; ellipses plus petites (au moins 18 px d'écart avec lui : pas de prise ambiguë)
+  const GZ_SHAPE = { face: { roll: 'c', pan: 'f', tilt: 't' }, side: { tilt: 'c', pan: 'f', roll: 't' }, top: { pan: 'c', roll: 'f', tilt: 't' } };      // c = cercle · f = ellipse plate · t = ellipse haute
+  const GZ_IDS = [['roll', 'Roll', '#3ecf8e'], ['tilt', 'Tilt', '#ff6b6b'], ['pan', 'Pan', '#4da3ff']];
+  const GZ_SHOWN = { face: ['roll', 'tilt', 'pan'], side: ['tilt'], top: ['pan'] };      // cercles proposés par vue : les trois en face · seulement le tilt de côté · seulement le pan de dessus      // mêmes couleurs que la scène 3D (y, x, z)
+  const gzRad = sh => sh === 'c' ? [GZ_R, GZ_R] : sh === 'f' ? [GZ_E, GZ_E * GZ_FLAT] : [GZ_E * GZ_FLAT, GZ_E];
+  function drawGizmo(svg, F, vp, view) {
+    const cx = F.X(vp[0]), cy = F.Y(vp[1]), rot = S.rot || G.autoAim(S), shp = GZ_SHAPE[view];
+    const LAB = { c: [cx, cy - GZ_R - 12, 'middle'], t: [cx, cy + GZ_R + 20, 'middle'], f: [cx + GZ_R + 10, cy + 4, 'start'] };      // une étiquette par cercle, à un endroit libre
+    const order = ['c', 'f', 't'], rings = GZ_IDS.filter(g => GZ_SHOWN[view].includes(g[0])).sort((a, b) => order.indexOf(shp[a[0]]) - order.indexOf(shp[b[0]]));
+    for (const [id, name, col] of rings) {
+      const sh = shp[id], [rx, ry] = gzRad(sh), lk = !!locks[id], c = lk ? LOCKC : col, act = !!gzDrag && gzDrag.view === view && gzDrag.id === id;
+      svg.append(el('ellipse', { cx, cy, rx, ry, fill: 'none', stroke: c, 'stroke-width': act ? 4.5 : 2.6, 'stroke-dasharray': lk ? '7 5' : null, opacity: act ? 1 : .85, 'pointer-events': 'none' }));
+      svg.append(el('ellipse', { class: 'ringHit', 'data-r': id, 'data-cx': cx, 'data-cy': cy, 'data-rx': rx, 'data-ry': ry, cx, cy, rx, ry, fill: 'none', stroke: 'transparent', 'stroke-width': 18 }));
+      if (act || gzShown.has(id)) { const [lx, ly, an] = LAB[sh]; svg.append(el('text', { x: lx, y: ly, 'text-anchor': an, fill: c, 'font-size': 13, 'font-weight': 700, stroke: '#0f1216', 'stroke-width': 4, 'paint-order': 'stroke' }, `${name} ${fm(rot[id] || 0, 1)}°`)); }
+    }
+  }
   function drawFace(r) {
     const svg = $('svgFace'), dd = dsp('face'); svg.closest('.card').classList.toggle('covered', !!(r.valid && r.covered));      // écran couvert : contour de la vue de face en vert
     if (!r.valid) { svg.replaceChildren(); return; }
     const simple = in3d();                                                                                      // page 3D : la vue de face se limite à l'écran, au faisceau et au VP
     const room = r.frame && faceView === 'room', G3 = room ? roomGeo(r) : null, pf = p => [p[0], p[2]];      // « Vue salle » : projection orthogonale sur le plan x–z de la salle
     const Q = room ? G3.quad.map(pf) : r.B.quad, SC = room ? G3.scr.map(pf) : [[-S.sw / 2, S.sh], [S.sw / 2, S.sh], [S.sw / 2, 0], [-S.sw / 2, 0]];
-    const IN = room ? G3.inter.map(pf) : r.ov.inter, AIM = room ? pf(G3.T) : [r.B.T[0], r.B.T[2]], CEN = room ? pf(G3.cen) : r.q.centroid, SCC = room ? pf(G3.mid) : [0, S.sh / 2], VPp = room ? [S.x, S.z] : simple && !r.frame ? [S.x, S.z] : null;
+    const IN = room ? G3.inter.map(pf) : r.ov.inter, AIM = room ? pf(G3.T) : [r.B.T[0], r.B.T[2]], CEN = room ? pf(G3.cen) : r.q.centroid, SCC = room ? pf(G3.mid) : [0, S.sh / 2], VPp = room ? [S.x, S.z] : !r.frame ? [S.x, S.z] : null;      // le VP, vu de face, est dessiné dans toutes les vues de face (sauf Vue écran)
     const xs = Q.concat(SC, VPp ? [VPp] : []).map(p => p[0]), ys = Q.concat(SC, VPp ? [VPp] : []).map(p => p[1]);
     let [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    if (!isThumb(svg) && !simple && !$('p-calc').classList.contains('cfg')) y1 += (isBig(svg) ? 0.3 : 0.2) * (y1 - y0);      // réserve de la place en haut pour les icônes de mouvement (en petit elles sont en bas à gauche)
-    if (adv.ref !== 'auto' && !simple) {      /* (page 3D : pas de « Référence = », la vue reste en FIT pour que la poignée et le VP suivent le doigt) · référence VP : le faisceau reste au centre de la vue, l'écran bouge · référence écran : l'écran reste au centre, le faisceau bouge */
-      const c = adv.ref === 'vp' ? CEN : SCC;
-      const hx = Math.max(c[0] - x0, x1 - c[0]), hy = Math.max(c[1] - y0, y1 - c[1]);
-      [x0, x1, y0, y1] = [c[0] - hx, c[0] + hx, c[1] - hy, c[1] + hy];
+    const reserve = !isThumb(svg) && !simple && !$('p-calc').classList.contains('cfg') ? (isBig(svg) ? 0.3 : 0.2) : 0;      // place en haut pour les icônes de mouvement (en petit elles sont en bas à gauche)
+    let refPt = null;      // point du plan que la référence place au centre (pour détecter qu'elle a bougé)
+    if (adv.ref === 'auto' || simple || (adv.ref === 'vp' && !VPp)) {      // Fit : écran + faisceau + VP (page 3D : toujours Fit)
+      y1 += reserve * (y1 - y0);
+    } else {
+      /* référence VP : le VP au centre, l'écran reste visible (le faisceau peut sortir) · écran : l'écran au centre, le faisceau reste visible (le VP peut sortir) · faisceau : le faisceau au centre (le VP et l'écran peuvent sortir) */
+      const c = adv.ref === 'vp' ? VPp : adv.ref === 'faisceau' ? CEN : SCC, keep = adv.ref === 'vp' ? SC : adv.ref === 'faisceau' ? Q : SC.concat(Q);
+      const hx = Math.max(0.3, ...keep.map(p => Math.abs(p[0] - c[0]))), hy = Math.max(0.3, ...keep.map(p => Math.abs(p[1] - c[1]))) * (1 + reserve);
+      [x0, x1, y0, y1] = [c[0] - hx, c[0] + hx, c[1] - hy, c[1] + hy]; refPt = c;
     }
+    if (refPt && refPrev && refPrev.ref === adv.ref && !fv.manual && Math.hypot(refPt[0] - refPrev.p[0], refPt[1] - refPrev.p[1]) > 0.004) refMoved();      // la référence a bougé : « Référence = » clignote légèrement
+    refPrev = refPt && !fv.manual ? { ref: adv.ref, p: refPt } : null;
     const adj = !isThumb(svg) && !simple && !$('p-calc').classList.contains('cfg');                    // icônes d'affichage présentes (pas en petite vue ni en vue compacte)
     const mBot = adj ? 112 : undefined;                                                     // marge basse : icônes d'affichage + « Référence = »
     let pad;
@@ -963,7 +1190,16 @@
     });
     const cx = F.X(AIM[0]), cy = F.Y(AIM[1]);                                                                   // point visé par l'axe optique
     svg.append(el('path', { d: `M${cx - 7},${cy}H${cx + 7}M${cx},${cy - 7}V${cy + 7}`, stroke: '#fff', 'stroke-width': 1.5, opacity: .7 }));
-    if (VPp) svg.append(el('rect', { x: F.X(VPp[0]) - 8, y: F.Y(VPp[1]) - 6, width: 16, height: 12, rx: 2, fill: '#4da3ff' }));      // Vue salle : le VP, vu de face
+    if (VPp && dd && dd.pos) {      // x au sol, z à l'aplomb du VP (comme en 3D), chaque valeur posée sur sa ligne
+      posLines(svg, F, [[[0, 0], [S.x, 0], pcol('x', AXC.x)], [[S.x, 0], [S.x, S.z], pcol('z', AXC.z)]]);
+      val(svg, F.X(S.x / 2), F.Y(0) + 16, `x ${fm(S.x)} m`, 'middle', pcol('x', AXC.x), 12);
+      val(svg, F.X(S.x) + 10, F.Y(S.z / 2) + 4, `z ${fm(S.z)} m`, 'start', pcol('z', AXC.z), 12);
+    }
+    if (VPp) {      // le VP, vu de face (boîtier + objectif)
+      const vx = F.X(VPp[0]), vy = F.Y(VPp[1]), lkd = !!locks.vp;      // verrouillé : toujours bleu comme en 3D, avec un contour violet
+      svg.append(el('rect', { class: 'vpBody', x: vx - 11, y: vy - 8, width: 22, height: 16, rx: 3, fill: '#4da3ff', stroke: lkd ? LOCKC : '#0f1216', 'stroke-width': lkd ? 2.6 : 1.2 }));
+      svg.append(el('circle', { cx: vx, cy: vy, r: 4.4, fill: '#0c1015', stroke: '#9cc9ff', 'stroke-width': 1 }));
+    }
     if (!simple && sW > 130 && sy > 34) {
       const t = el('text', { x: sx + sW / 2, y: sy - 8, 'text-anchor': 'middle', fill: '#e8edf2', 'font-size': 13 });       // largeur et hauteur de l'écran : violet si verrouillées
       const both = locks.sw && locks.sh;                                                      // écran entièrement verrouillé : « 4,00 × 2,25 m » en entier en violet ; une seule dimension verrouillée : seul son nombre
@@ -980,7 +1216,9 @@
       svg.append(el('circle', { cx: hx, cy: hy, r: 17, fill: 'none', stroke: free ? DRAG_OPTS.find(o => o[0] === dm)[3] : '#b58cff', 'stroke-width': 1.5, 'stroke-dasharray': '3 3', opacity: .85, class: 'blink', 'pointer-events': 'none' }));
       if (free) svg.append(el('circle', { class: 'handle beamHandle', cx: hx, cy: hy, r: 30, fill: 'transparent' }));
     }
-    if (simple && VPp) handle(svg, F, VPp[0], VPp[1], ['x', 'z'], 'vpHandle');                // page 3D : le VP se déplace au doigt en x et z (les axes verrouillés ne bougent pas)
+    const vpHandle = VPp && (simple || (!isThumb(svg) && !$('p-calc').classList.contains('cfg')));      // le VP se déplace au doigt en x et z (les axes verrouillés ne bougent pas)
+    if (vpHandle && gzOn.face && !simple) drawGizmo(svg, F, VPp, 'face');                          // double appui sur le VP : cercles de rotation
+    if (vpHandle) handle(svg, F, VPp[0], VPp[1], ['x', 'z'], 'vpHandle');
     if (isThumb(svg)) {                                                            // petite vue : dimensions du faisceau + angles aux sommets
       const q = r.q, inw = [[1, 1], [-1, 1], [-1, -1], [1, -1]];
       ['A', 'B', 'C', 'D'].forEach((n, i) => val(svg, F.X(Q[i][0]) + inw[i][0] * 6, F.Y(Q[i][1]) + inw[i][1] * 16, `${fm(q.angles[n], 1)}°`, inw[i][0] > 0 ? 'start' : 'end', '#9cc9ff', 11));
@@ -999,6 +1237,7 @@
     svg.append(el('circle', { cx, cy, r: 17, fill: 'none', stroke: free ? '#fff' : '#b58cff', 'stroke-width': 1.5, 'stroke-dasharray': '3 3', opacity: .85 }));
     if (free) svg.append(el('circle', { class: 'handle' + (cls ? ' ' + cls : ''), cx, cy, r: 30, fill: 'transparent' }));
   }
+  const AXC = { x: '#ff6b6b', y: '#3ecf8e', z: '#4da3ff' };      // couleurs des axes x, y, z : les mêmes que dans la vue 3D (view3d.js, COL)
   const DIM = '#ffd166', LOCKC = '#b58cff', GREY = '#8b98a6', SCREEN_RED = '#fc0522', LOST_DARK = '#f7a414';      // vues de côté et de dessus : écran en rouge vif, projection hors écran en orange (dans le prolongement de la ligne de l'écran)
   const pcol = (k, c) => locks[k] ? LOCKC : c;                       // un paramètre verrouillé s'affiche en violet partout
   /* cote : trait + repères aux extrémités + valeur, décalés de `off` pixels ; lo = décalage du texte par rapport au milieu */
@@ -1019,14 +1258,32 @@
   const dsp = v => window.View3D && View3D.showFor ? View3D.showFor(v) : null;      // version iPhone / iPad : les mêmes règles d'affichage en 3D et en 2D
   function cornerInfo(svg, F, d, v) {                  // orientation et lens shift demandés : en haut à droite, seules les valeurs pertinentes pour la vue
     const rot = S.rot || G.autoAim(S), L = [], deg1 = a => fm(a, 1) + '°', pc = a => fm((a || 0) * 100, 0) + ' %';
-    if (v === 'face' && d.pos) L.push([`x ${fm(S.x)}   y ${fm(S.y)}   z ${fm(S.z)} m`, DIM]);
+    let row = 0;
+    if (v === 'face' && d.pos) {      // y et d (x et z sont sur leurs lignes) : une seule ligne centrée, une couleur par valeur
+      val(svg, F.W / 2, 48, [[`y ${fm(S.y)} m`, pcol('y', AXC.y)], ['\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0', DIM], [`d ${fm(Math.hypot(S.x, S.y))} m`, '#ff9f43']], 'middle', DIM, 12); row = 1;
+    }
     if (d.ori) L.push([v === 'side' ? `tilt ${deg1(rot.tilt)}` : v === 'top' ? `pan ${deg1(rot.pan)}` : `pan ${deg1(rot.pan)}   tilt ${deg1(rot.tilt)}   roll ${deg1(rot.roll || 0)}`, '#9cc9ff']);
     if (d.lens) L.push([v === 'side' ? `lens shift V ${pc(S.sy)}` : v === 'top' ? `lens shift H ${pc(S.sx)}` : `lens shift H ${pc(S.sx)}   V ${pc(S.sy)}`, '#0fbcd6']);
-    L.forEach(([t, c], i) => val(svg, F.W - 10, 48 + i * 16, t, 'end', c, 11));
+    L.forEach(([t, c], i) => val(svg, F.W - 10, 48 + (i + row) * 16, t, 'end', c, 11));
   }
   /* valeur posée dans le graphique (sans trait de cote), avec un liseré sombre pour rester lisible sur la grille */
   function val(svg, x, y, text, anchor = 'middle', color = DIM, size = 13) {
-    svg.append(el('text', { x, y, 'text-anchor': anchor, fill: color, 'font-size': size, 'font-weight': 700, stroke: '#0f1216', 'stroke-width': 3.5, 'paint-order': 'stroke' }, text));
+    const t = el('text', { x, y, 'text-anchor': anchor, fill: color, 'font-size': size, 'font-weight': 700, stroke: '#0f1216', 'stroke-width': 3.5, 'paint-order': 'stroke' }, Array.isArray(text) ? null : text);
+    if (Array.isArray(text)) for (const [tx, c] of text) t.append(el('tspan', { fill: c }, tx));      // plusieurs couleurs : [[texte, couleur], …]
+    svg.append(t);
+  }
+  /* lignes de position en pointillés, comme dans la vue 3D (view3d.js, drawPosition) : x, y, z dans la couleur de leur axe, d (distance au sol) en orange ; une liste de [début, fin, couleur] */
+  function posLines(svg, F, list) {
+    for (const [a, b, c] of list) {
+      if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.02) continue;
+      svg.append(el('line', { x1: F.X(a[0]), y1: F.Y(a[1]), x2: F.X(b[0]), y2: F.Y(b[1]), stroke: c, 'stroke-width': 1.8, 'stroke-dasharray': '1.5 5.5', 'stroke-linecap': 'round', opacity: .9, 'pointer-events': 'none' }));
+    }
+  }
+  const posSide = (svg, F, S) => posLines(svg, F, [[[0, 0], [S.y, 0], pcol('y', AXC.y)], [[S.y, 0], [S.y, S.z], pcol('z', AXC.z)]]);      // vue de côté (y, z) : y au sol, z à l'aplomb du VP
+  function posTop(svg, F, S) {      // vue de dessus (x, y) : y, x et la distance d
+    const d = Math.hypot(S.x, S.y);
+    posLines(svg, F, [[[0, 0], [0, S.y], pcol('y', AXC.y)], [[0, S.y], [S.x, S.y], pcol('x', AXC.x)], [[0, 0], [S.x, S.y], '#ff9f43']]);
+    if (Math.abs(S.x) >= 0.02) val(svg, F.X(S.x / 2), F.Y(S.y / 2) - 8, `d ${fm(d)} m`, 'middle', '#ff9f43', 11);
   }
   /* carré du VP pivoté de l'angle donné (degrés) quand l'orientation est manuelle (B ou C) ; droit en visée automatique */
   const vpTilt = (cx, cy, deg) => S.rot || (lastR && lastR.frame) ? { transform: `rotate(${deg} ${cx} ${cy})` } : {};
@@ -1055,25 +1312,27 @@
     svg.append(el('polygon', { points: P2(QQ), fill: 'none', stroke: LOST_DARK, 'stroke-width': 2, 'stroke-linejoin': 'round' }));
     if (IN.length > 1) svg.append(el('polygon', { points: P2(IN), fill: 'rgba(62,207,142,.25)', stroke: USEFUL, 'stroke-width': 3.2, 'stroke-linejoin': 'round' }));
     svg.append(el('polygon', { points: P2(SC), fill: 'rgba(252,5,34,.12)', stroke: SCREEN_RED, 'stroke-width': 2.2, 'stroke-linejoin': 'round' }));      // l'écran par-dessus : toujours visible
+    if (!(dd && !dd.pos)) { if (topView) posTop(svg, F, S); else posSide(svg, F, S); }
     svg.append(el('line', { x1: F.X(Pv[0]), y1: F.Y(Pv[1]), x2: F.X(Tv[0]), y2: F.Y(Tv[1]), stroke: '#fff', 'stroke-dasharray': '4 4', opacity: .5 }));
     const ang = topView ? Math.atan2(w3[1], w3[0]) * 180 / Math.PI + 90 : Math.atan2(-w3[2], w3[1]) * 180 / Math.PI - 180;      // le VP suit son pan (dessus) / son tilt (côté)
     svg.append(el('rect', { x: F.X(Pv[0]) - 8, y: F.Y(Pv[1]) - 6, width: 16, height: 12, rx: 2, fill: '#4da3ff', ...vpTilt(F.X(Pv[0]), F.Y(Pv[1]), ang) }));
     if (dd && !dd.pos) { /* position VP masquée */ } else if (isBig(svg)) {
       if (topView) {
-        dim(svg, F, [S.x, 0], [S.x, S.y], `y = ${fm(S.y)} m`, [34, 0], [10, 5], 'start', pcol('y', DIM));
-        dim(svg, F, [0, S.y], [S.x, S.y], `x = ${fm(S.x)} m`, [0, 30], [0, 22], 'middle', pcol('x', DIM));
+        dim(svg, F, [S.x, 0], [S.x, S.y], `y = ${fm(S.y)} m`, [34, 0], [10, 5], 'start', pcol('y', AXC.y));
+        dim(svg, F, [0, S.y], [S.x, S.y], `x = ${fm(S.x)} m`, [0, 30], [0, 22], 'middle', pcol('x', AXC.x));
       } else {
-        dim(svg, F, [0, 0], [S.y, 0], `y = ${fm(S.y)} m`, [0, 28], [0, 22], 'middle', pcol('y', DIM));
-        dim(svg, F, [S.y, 0], [S.y, S.z], `z = ${fm(S.z)} m`, [34, 0], [10, 5], 'start', pcol('z', DIM));
+        dim(svg, F, [0, 0], [S.y, 0], `y = ${fm(S.y)} m`, [0, 28], [0, 22], 'middle', pcol('y', AXC.y));
+        dim(svg, F, [S.y, 0], [S.y, S.z], `z = ${fm(S.z)} m`, [34, 0], [10, 5], 'start', pcol('z', AXC.z));
       }
     } else if (topView) {
-      val(svg, F.X(S.x), F.Y(S.y) + 34, `x = ${fm(S.x)} m`, 'middle', pcol('x', GREY), 11);
-      val(svg, 10, F.H - 10, `z = ${fm(S.z)} m`, 'start', pcol('z', GREY), 11);
+      val(svg, F.X(S.x), F.Y(S.y) + 34, `x = ${fm(S.x)} m`, 'middle', pcol('x', AXC.x), 11);
+      val(svg, 10, F.H - 10, `z = ${fm(S.z)} m`, 'start', pcol('z', AXC.z), 11);
     } else {
-      val(svg, F.X(S.y), F.Y(S.z) - 22, `z = ${fm(S.z)} m`, 'middle', pcol('z', GREY), 11);
-      val(svg, 10, F.H - 10, `x = ${fm(S.x)} m`, 'start', pcol('x', GREY), 11);
+      val(svg, F.X(S.y), F.Y(S.z) - 22, `z = ${fm(S.z)} m`, 'middle', pcol('z', AXC.z), 11);
+      val(svg, 10, F.H - 10, `x = ${fm(S.x)} m`, 'start', pcol('x', AXC.x), 11);
     }
     if (dd) cornerInfo(svg, F, dd, topView ? 'top' : 'side');
+    if (gzOn[topView ? 'top' : 'side']) drawGizmo(svg, F, Pv, topView ? 'top' : 'side');
     handle(svg, F, Pv[0], Pv[1], topView ? ['x', 'y'] : ['y', 'z']);
   }
   function drawSide(r) {
@@ -1095,17 +1354,19 @@
     if (hi > S.sh) back(Math.max(S.sh, lo), hi, LOST_DARK, OLANE);                                                        // projection au-dessus de l'écran
     back(0, S.sh, SCREEN_RED, SLANE);                                                                                     // écran
     if (Math.max(0, lo) < Math.min(S.sh, hi)) svg.append(el('line', { x1: x0s + LANE / 2, x2: x0s + LANE / 2, y1: F.Y(Math.max(0, lo)), y2: F.Y(Math.min(S.sh, hi)), stroke: USEFUL, 'stroke-width': LANE }));      // partie utile
+    if (!(dd && !dd.pos)) posSide(svg, F, S);
     svg.append(el('line', { x1: F.X(S.y), y1: F.Y(S.z), x2: F.X(0), y2: F.Y(r.B.T[2]), stroke: '#fff', 'stroke-dasharray': '4 4', opacity: .5 }));
     svg.append(el('rect', { x: F.X(S.y) - 8, y: F.Y(S.z) - 6, width: 16, height: 12, rx: 2, fill: '#4da3ff', ...vpTilt(F.X(S.y), F.Y(S.z), Math.atan2(-r.B.w[2], r.B.w[1]) * 180 / Math.PI - 180) }));      // le VP suit son tilt
     if (dd && !dd.pos) { /* position VP masquée */ } else if (isBig(svg)) {
-      dim(svg, F, [0, 0], [S.y, 0], `y = ${fm(S.y)} m`, [0, 28], [0, 22], 'middle', pcol('y', DIM));
-      dim(svg, F, [S.y, 0], [S.y, S.z], `z = ${fm(S.z)} m`, [34, 0], [10, 5], 'start', pcol('z', DIM));
+      dim(svg, F, [0, 0], [S.y, 0], `y = ${fm(S.y)} m`, [0, 28], [0, 22], 'middle', pcol('y', AXC.y));
+      dim(svg, F, [S.y, 0], [S.y, S.z], `z = ${fm(S.z)} m`, [34, 0], [10, 5], 'start', pcol('z', AXC.z));
     } else {                                           // hors grand écran : dimensions en gris discret
-      val(svg, F.X(S.y / 2), F.Y(0) + 16, `y = ${fm(S.y)} m`, 'middle', pcol('y', GREY), 11);
-      val(svg, F.X(S.y), F.Y(S.z) - 22, `z = ${fm(S.z)} m`, 'middle', pcol('z', GREY), 11);
-      val(svg, 10, F.H - 10, `x = ${fm(S.x)} m`, 'start', pcol('x', GREY), 11);
+      val(svg, F.X(S.y / 2), F.Y(0) + 16, `y = ${fm(S.y)} m`, 'middle', pcol('y', AXC.y), 11);
+      val(svg, F.X(S.y), F.Y(S.z) - 22, `z = ${fm(S.z)} m`, 'middle', pcol('z', AXC.z), 11);
+      val(svg, 10, F.H - 10, `x = ${fm(S.x)} m`, 'start', pcol('x', AXC.x), 11);
     }
     if (dd) cornerInfo(svg, F, dd, 'side');
+    if (!r.frame && gzOn.side) drawGizmo(svg, F, [S.y, S.z], 'side');
     if (!r.frame) handle(svg, F, S.y, S.z, ['y', 'z']);      // écran déplacé : pas de poignée (glisser le VP dans la Vue salle uniquement)
   }
   function drawTop(r) {
@@ -1125,41 +1386,52 @@
     if (hi > S.sw / 2) back(Math.max(S.sw / 2, lo), hi, LOST_DARK, OLANE);                                                // projection à droite de l'écran
     back(-S.sw / 2, S.sw / 2, SCREEN_RED, SLANE);                                                                         // écran
     if (Math.max(lo, -S.sw / 2) < Math.min(hi, S.sw / 2)) svg.append(el('line', { x1: F.X(Math.max(lo, -S.sw / 2)), x2: F.X(Math.min(hi, S.sw / 2)), y1: y0s + LANE / 2, y2: y0s + LANE / 2, stroke: USEFUL, 'stroke-width': LANE }));      // partie utile
+    if (!(dd && !dd.pos)) posTop(svg, F, S);
     svg.append(el('line', { x1: F.X(S.x), y1: F.Y(S.y), x2: F.X(r.B.T[0]), y2: F.Y(0), stroke: '#fff', 'stroke-dasharray': '4 4', opacity: .5 }));
     svg.append(el('rect', { x: F.X(S.x) - 8, y: F.Y(S.y) - 6, width: 16, height: 12, rx: 2, fill: '#4da3ff', ...vpTilt(F.X(S.x), F.Y(S.y), Math.atan2(r.B.w[1], r.B.w[0]) * 180 / Math.PI + 90) }));      // le VP suit son pan (y vers le bas de l'image : l'axe visé monte)
     if (dd && !dd.pos) { /* position VP masquée */ } else if (isBig(svg)) {
-      dim(svg, F, [S.x, 0], [S.x, S.y], `y = ${fm(S.y)} m`, [34, 0], [10, 5], 'start', pcol('y', DIM));
-      dim(svg, F, [0, S.y], [S.x, S.y], `x = ${fm(S.x)} m`, [0, 30], [0, 22], 'middle', pcol('x', DIM));      // cote sous le VP : décalage du VP par rapport au milieu de l'écran
+      dim(svg, F, [S.x, 0], [S.x, S.y], `y = ${fm(S.y)} m`, [34, 0], [10, 5], 'start', pcol('y', AXC.y));
+      dim(svg, F, [0, S.y], [S.x, S.y], `x = ${fm(S.x)} m`, [0, 30], [0, 22], 'middle', pcol('x', AXC.x));      // cote sous le VP : décalage du VP par rapport au milieu de l'écran
     } else {                                           // hors grand écran : dimensions en gris discret
       const xe = Math.max((S.x + xL) / 2, (S.x + xR) / 2);                 // bord du faisceau à mi-distance : le texte reste à côté, pas dessus
-      val(svg, F.X(xe) + 10, F.Y(S.y / 2) + 4, `y = ${fm(S.y)} m`, 'start', pcol('y', GREY), 11);
-      val(svg, F.X(S.x), F.Y(S.y) + 34, `x = ${fm(S.x)} m`, 'middle', pcol('x', GREY), 11);      // sous le VP
-      val(svg, 10, F.H - 10, `z = ${fm(S.z)} m`, 'start', pcol('z', GREY), 11);
+      val(svg, F.X(xe) + 10, F.Y(S.y / 2) + 4, `y = ${fm(S.y)} m`, 'start', pcol('y', AXC.y), 11);
+      val(svg, F.X(S.x), F.Y(S.y) + 34, `x = ${fm(S.x)} m`, 'middle', pcol('x', AXC.x), 11);      // sous le VP
+      val(svg, 10, F.H - 10, `z = ${fm(S.z)} m`, 'start', pcol('z', AXC.z), 11);
     }
     if (dd) cornerInfo(svg, F, dd, 'top');
+    if (!r.frame && gzOn.top) drawGizmo(svg, F, [S.x, S.y], 'top');
     if (!r.frame) handle(svg, F, S.x, S.y, ['x', 'y']);
   }
 
   /* glisser le VP : horizontal / vertical de la vue -> paramètres (les axes verrouillés ne bougent pas) */
   let lastR = null, dragNow = null;      // dragNow : icône en cours de glisser (son nom s'affiche sous l'écran)
   function attachDrag(id, axes, sel = '.handle') {
-    const svg = $(id); let off = null;
+    const svg = $(id); let off = null, p0 = null, opened = false, last = null, virt = null;
     const world = e => { const rc = svg.getBoundingClientRect(), F = frozen[id]; return [F.ix(e.clientX - rc.left), F.iy(e.clientY - rc.top)]; };
     svg.addEventListener('pointerdown', e => {
-      if (!e.target.closest(sel)) return;
+      if (pinching || !e.target.closest(sel)) return;
       e.preventDefault(); try { svg.setPointerCapture(e.pointerId); } catch (_) { /* pointeur synthétique */ }
-      frozen[id] = svg._F; const w = world(e); off = [S[axes[0]] - w[0], S[axes[1]] - w[1]];
+      p0 = [e.clientX, e.clientY]; opened = false;
+      if (follow) { off = [0, 0]; last = [e.clientX, e.clientY]; virt = axes.map(k => S[k]); }      // suivi : le cadrage n'est pas figé ; le VP avance de ce que fait le doigt, mesuré dans le cadrage du moment
+      else { frozen[id] = svg._F; const w = world(e); off = [S[axes[0]] - w[0], S[axes[1]] - w[1]]; }
     });
     svg.addEventListener('pointermove', e => {
-      if (!off || !frozen[id]) return;
+      if (pinching || !off || (!follow && !frozen[id])) return;
       const card = svg.closest('.card'), bigWin = in3d() && window.Layout3D && Layout3D.bigView && Layout3D.bigView() === (card.classList.contains('face') ? 'face' : card.classList.contains('side') ? 'side' : 'top');
-      const w = world(e), q = card.classList.contains('full') || bigWin ? 100 : 20;       // pas : 1 cm en plein écran (ou dans la grande fenêtre de la page 3D), 5 cm sinon
+      if (!opened && id === 'svgFace' && Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 6) { opened = true; document.dispatchEvent(new CustomEvent('vp:vpdrag')); }      // VP manipulé dans la vue de face : la fenêtre inférieure montre les réglages
+      const q = card.classList.contains('full') || bigWin ? 100 : 20;       // pas : 1 cm en plein écran (ou dans la grande fenêtre de la page 3D), 5 cm sinon
+      let tgt, Fk;
+      if (follow && virt) {      // suivi : déplacement du doigt depuis le dernier événement, converti avec le cadrage actuel (qui bouge avec la référence)
+        const F = svg._F, rc = svg.getBoundingClientRect(), ax = last[0] - rc.left, ay = last[1] - rc.top, bx = e.clientX - rc.left, by = e.clientY - rc.top;
+        tgt = [virt[0] + F.ix(bx) - F.ix(ax), virt[1] + F.iy(by) - F.iy(ay)]; last = [e.clientX, e.clientY]; Fk = F.k;
+        axes.forEach((k, i) => { virt[i] = locks[k] ? S[k] : clampP(k, tgt[i]); });
+      } else { const w = world(e); tgt = [w[0] + off[0], w[1] + off[1]]; Fk = frozen[id].k; }
       const lk = [];
-      axes.forEach((k, i) => { if (!locks[k]) { const v = Math.round((w[i] + off[i]) * q) / q; S[k] = clampP(k, magnetKey(k, v, magnetPx(frozen[id].k))); } else if (Math.abs(w[i] + off[i] - S[k]) > 0.05) lk.push(k); });
+      axes.forEach((k, i) => { if (!locks[k]) { const v = Math.round(tgt[i] * q) / q; S[k] = clampP(k, magnetKey(k, v, magnetPx(Fk))); } else if (Math.abs(tgt[i] - S[k]) > 0.05) lk.push(k); });
       if (lk.length) lockMsg(...lk);
       reaim(); render();
     });
-    const end = () => { if (!off) return; off = null; delete frozen[id]; render(); };
+    const end = () => { if (!off) return; off = null; virt = null; delete frozen[id]; render(); };
     svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
   }
   /* (les vues s'agrandissent désormais par double-clic sur leur barre du haut : winzoom.js) */
@@ -1223,6 +1495,34 @@
     if (wait <= 0) { clearTimeout(simTimer); simRun(); } else if (!simTimer) simTimer = setTimeout(simRun, wait);
   }
   window.PERF = PERF;      // pour l'activer à la demande : taper  PERF.on = true  dans la console (et  PERF.on = false  pour l'arrêter)
+  /* ---------- Annuler / rétablir (réglages : projecteur, écran, position, zoom, optique +, verrous) ----------
+     Instantanés de l'état après chaque rendu ; une rafale de changements rapprochés (un glisser, un curseur) ne fait qu'une étape. */
+  const H = { past: [], fut: [], cur: null, t: 0, hold: false };
+  const HIST_KEYS = ['ref', 'zoom', 'lens', 'trans', 'rot', 'src', 'off', 'offV', 'offEdited'];      // champs de adv qui font partie de l'état annulable
+  const histSnap = () => JSON.stringify({ S, locks, adv: Object.fromEntries(HIST_KEYS.map(k => [k, adv[k]])) });
+  function histTrack() {
+    const now = histSnap(), t = performance.now();
+    if (H.cur === null || now === H.cur) { if (H.cur === null) H.cur = now; return; }
+    if (t >= 2000) document.dispatchEvent(new CustomEvent('vp:change'));      // une valeur a changé (version iPhone / iPad : le contour de la fenêtre inférieure s'anime)
+    if (H.hold || t < 2000) { H.cur = now; return; }      // restauration en cours, ou chargement initial : pas une étape
+    if (t - H.t > 600) { H.past.push(H.cur); if (H.past.length > 100) H.past.shift(); H.fut = []; }
+    H.t = t; H.cur = now;
+  }
+  function histApply(str) {
+    const o = JSON.parse(str);
+    for (const k of Object.keys(S)) delete S[k]; Object.assign(S, o.S);
+    for (const k of Object.keys(locks)) delete locks[k]; Object.assign(locks, o.locks);
+    Object.assign(adv, o.adv); adv._vp = S.vp; if (adv.drag && !adv[adv.drag]) adv.drag = null;
+  }
+  function histGo(from, to) {
+    if (!from.length) return;
+    to.push(H.cur); const s = from.pop();
+    histApply(s); H.hold = true; H.t = 0;
+    try { render(); } finally { H.hold = false; }
+    H.cur = histSnap();
+  }
+  const histUndo = () => histGo(H.past, H.fut), histRedo = () => histGo(H.fut, H.past);
+
   function render() {
     PERF.t = []; PERF.m('début');
     trackChanges(); syncAdv(); PERF.m('trackChanges+syncAdv');
@@ -1251,6 +1551,7 @@
     lastR = r;
     drawHud(); PERF.m('drawHud'); drawFace(r); PERF.m('drawFace'); drawSide(r); PERF.m('drawSide'); drawTop(r); PERF.m('drawTop'); if (in3d()) View3D.draw(); simHlDraw(); drawKpis(r); PERF.m('drawKpis');
     if ($('details').classList.contains('open')) { renderDetails(r); PERF.m('renderDetails'); } else if (sim.checks.length) { simSchedule(r); PERF.m('valeurs vertes (planifiées / exécutées)'); }      // valeurs désactivées (bouton vert) et panneau fermé : aucun calcul de détail, l'application ne fait que le dessin
+    histTrack();
     PERF.m('fin'); PERF.end();
     document.dispatchEvent(new CustomEvent('vp:render'));      // version iPhone / iPad : recopie des indicateurs et des réglages dans le bandeau
   }
@@ -3120,7 +3421,11 @@
 
   /* ---------- Version iPhone / iPad : interface de la coque mobile (mobile.js) ---------- */
   window.VPApp = {
-    navTo, S, locks, PARAMS, fm, render: () => render(),
+    navTo, S, locks, PARAMS, fm, render: () => render(), setFollow, simRound, warnsHtml() {      // alertes (fenêtre Données de la version iPhone / iPad) : liste prête à afficher
+      const n = warns.length, lab = { sx: 'Lens shift H', sy: 'Lens shift V', lensSrc: 'Lens shift', oy: 'Throw offset', pan: 'Pan', tilt: 'Tilt', roll: 'Roll' };
+      const cards = warns.map(w => `<div class="mWarn"><span>${w.text}</span>${w.key && lab[w.key] ? `<small>${lab[w.key]}</small>` : ''}</div>`).join('');
+      return { n, cards, html: n ? `<h4 class="wHead">⚠ ${n} alerte${n > 1 ? 's' : ''}</h4>` + cards : '<p class="mEmpty wNone">Aucune alerte</p>' };
+    }, histUndo, histRedo, histState: () => ({ u: H.past.length, r: H.fut.length }),
     setParam: (k, v) => setParam(k, v), vpNames: () => Object.keys(VPS), setVP(n) { if (VPS[n]) { S.vp = n; render(); } },
     openLockPanel: () => openLockPanel(),
     lockedItems: () => LOCK_SECTIONS.flatMap(sec => sec.keys.filter(k => locks[k] && !(sec.opt && !(sec.opt === 'scr' ? !!S.scr : adv[sec.opt]))).map(k => ({ k, label: lkLabel(k), value: lkValue(k), group: sec.short }))),
@@ -3132,7 +3437,7 @@
 
   buildParams(); buildLockPills(); syncRot();
   $('title').style.display = 'none';                 // page Calcul au démarrage
-  attachDrag('svgSide', ['y', 'z']); attachDrag('svgTop', ['x', 'y']); attachDrag('svgFace', ['x', 'z'], '.vpHandle'); renderSimHead(); renderSimSettings(); renderIoBoxes(); attachFaceDrag(); attachDisp(); attachDispView('dispSelSide', 'svgSide', false); attachDispView('dispSelTop', 'svgTop', true);
+  attachDrag('svgSide', ['y', 'z']); attachDrag('svgTop', ['x', 'y']); attachDrag('svgFace', ['x', 'z'], '.vpHandle'); renderSimHead(); renderSimSettings(); renderIoBoxes(); attachFaceDrag(); attachDisp(); attachDispView('dispSelSide', 'svgSide', false); attachDispView('dispSelTop', 'svgTop', true); attachFollow(); attachGizmo('svgFace', 'face', '.vpHandle'); attachGizmo('svgSide', 'side', '.handle'); attachGizmo('svgTop', 'top', '.handle'); attachPinch('svgFace', () => fv, false); attachPinch('svgSide', () => dv.svgSide, false); attachPinch('svgTop', () => dv.svgTop, true);
   document.addEventListener('click', e => { const c = e.target.closest('.hud .chip'); if (c) { locks[c.dataset.k] = !locks[c.dataset.k]; render(); } });
   const zlAct = t => { const z = t.closest('.zlk [data-zl]'), p = t.closest('.zlk [data-zlp]'); if (z) toggleKeys(ZL.find(q => q[0] === z.dataset.zl)[2]); else if (p) toggleLockSide(); return !!(z || p); };      // barre d'une vue agrandie : x, y, z, Zoom ; cadenas = volet Verrous
   document.addEventListener('click', e => { if (zlAct(e.target)) e.stopPropagation(); });
