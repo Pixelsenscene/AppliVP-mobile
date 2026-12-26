@@ -285,21 +285,25 @@ function buildOptions() {
         const solo = vst.vm === 'solo', on = k => solo ? k === (vst.vs || 'd') : !(vst.vh || []).includes(k);
         d.innerHTML = `<div class="valCard${solo ? ' solo' : ''}" role="dialog" aria-label="Valeurs affichées"><b>Valeurs affichées</b>
           <div class="valMode"><button type="button" data-m="all" class="${solo ? '' : 'on'}">Tous (réglage par défaut)</button><button type="button" data-m="solo" class="${solo ? 'on' : ''}">Solo</button></div>
-          ${L.map(([k, n]) => `<label><input type="checkbox" data-k="${k}"${on(k) ? ' checked' : ''}> ${n}</label>`).join('')}<button type="button" class="valMem">${store.vmem && JSON.stringify(store.vmem) === JSON.stringify(vst) ? 'Choix mémorisé ✓' : 'Mémoriser mon choix pour les prochaines fois'}</button><button type="button" class="valOk">Fermer</button></div>`;
+          ${solo ? '' : '<span class="valNone" role="link" tabindex="0">tout décocher</span>'}
+          ${L.map(([k, n]) => `<label><input type="checkbox" data-k="${k}"${on(k) ? ' checked' : ''}> ${n}</label>`).join('')}<div class="valWarn" hidden>Sélectionne au moins un paramètre avant de fermer.</div><button type="button" class="valMem">${store.vmem && JSON.stringify(store.vmem) === JSON.stringify(vst) ? 'Choix mémorisé ✓' : 'Mémoriser mon choix pour les prochaines fois'}</button><button type="button" class="valOk">Fermer</button></div>`;
       };
+      const count = () => vst.vm === 'solo' ? 1 : KEYS.length - (vst.vh || []).length;
+      const warn = () => { const w = d.querySelector('.valWarn'); if (w) { w.hidden = false; try { navigator.vibrate && navigator.vibrate(60); } catch (_) { /* pas de vibration */ } } };
       draw();
       d.addEventListener('click', e => {
-        if (e.target.closest('.valMem')) { store.vmem = JSON.parse(JSON.stringify(vst)); save(); draw(); return; }
+        if (e.target.closest('.valMem')) { if (!count()) { warn(); return; } store.vmem = JSON.parse(JSON.stringify(vst)); save(); draw(); return; }
         const mb = e.target.closest('[data-m]');
-        if (mb) { vst.vm = mb.dataset.m === 'solo' ? 'solo' : 'all'; apply(); draw(); return; }
-        if (e.target === d || e.target.closest('.valOk')) d.remove();
+        if (mb) { if (mb.dataset.m === 'solo') vst.vm = 'solo'; else { vst.vm = 'all'; vst.vh = []; } apply(); draw(); return; }      // « Tous » : tout se coche, même s'il était déjà actif
+        if (e.target.closest('.valNone')) { vst.vm = 'all'; vst.vh = KEYS.slice(); apply(); draw(); return; }
+        if (e.target === d || e.target.closest('.valOk')) { if (!count()) { warn(); return; } d.remove(); }
       });
       d.addEventListener('change', e => {
         const c = e.target.closest('input[data-k]'); if (!c) return; const k = c.dataset.k;
         if (vst.vm === 'solo') vst.vs = k;      // solo : le nouveau paramètre remplace le précédent (au moins un reste toujours choisi)
         else {
           const h = new Set(vst.vh || []);
-          if (c.checked) h.delete(k); else if (h.size >= KEYS.length - 1) { c.checked = true; return; } else h.add(k);      // au moins un paramètre doit rester sélectionné
+          if (c.checked) h.delete(k); else h.add(k);
           vst.vh = [...h];
         }
         apply(); draw();
