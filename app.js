@@ -1213,7 +1213,7 @@
       svg.append(el('rect', { class: 'vpBody', x: vx - 11, y: vy - 8, width: 22, height: 16, rx: 3, fill: '#4da3ff', stroke: lkd ? LOCKC : '#0f1216', 'stroke-width': lkd ? 2.6 : 1.2 }));
       svg.append(el('circle', { cx: vx, cy: vy, r: 4.4, fill: '#0c1015', stroke: '#9cc9ff', 'stroke-width': 1 }));
     }
-    if (!simple && sW > 130 && sy > 34) {
+    if (!simple && sW > 130 && sy > 34 && !(dd && !dd.pos)) {
       const t = el('text', { x: sx + sW / 2, y: sy - 8, 'text-anchor': 'middle', fill: '#e8edf2', 'font-size': 13 });       // largeur et hauteur de l'écran : violet si verrouillées
       const both = locks.sw && locks.sh;                                                      // écran entièrement verrouillé : « 4,00 × 2,25 m » en entier en violet ; une seule dimension verrouillée : seul son nombre
       [[fm(S.sw), 'sw'], [' × ', null], [fm(S.sh), 'sh'], [' m', null]].forEach(([txt, k]) => { const ts = el('tspan', { ...((k && locks[k]) || both ? { fill: LOCKC } : {}), ...lkAttr(k) }, txt); t.append(ts); });
