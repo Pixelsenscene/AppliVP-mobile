@@ -113,11 +113,22 @@ function buildShell() {
       tr.scrollTo({ left: tr.clientWidth * i, behavior: 'smooth' }); try { navigator.vibrate && navigator.vibrate(30); } catch (_) { /* pas de vibration */ }
     }, 1000);
   });
+  let dragI = -1, dragged = false;      // glisser d'un onglet à l'autre : la page sous le doigt s'affiche
+  dots.addEventListener('pointerdown', e => { dragged = false; dragI = e.target.closest('[data-i]') ? +e.target.closest('[data-i]').dataset.i : -1; });
+  dots.addEventListener('pointermove', e => {
+    if (dragI < 0 || e.buttons === 0 && e.pointerType === 'mouse') return;
+    if (!dragged && Math.hypot(e.clientX - pinX, e.clientY - pinY) < 10) return;
+    const b = document.elementFromPoint(e.clientX, e.clientY), t = b && b.closest && b.closest('#bandDots [data-i]'); if (!t) return;
+    dragged = true; const i = +t.dataset.i; if (i === dragI) return; dragI = i;
+    if (bandPin >= 0 && i !== bandPin) setPin(-1);
+    tr.scrollTo({ left: tr.clientWidth * i, behavior: 'smooth' }); try { navigator.vibrate && navigator.vibrate(10); } catch (_) { /* pas de vibration */ }
+  });
   dots.addEventListener('pointermove', e => { if (pinT && Math.hypot(e.clientX - pinX, e.clientY - pinY) > 10) pinStop(); });
   ['pointerup', 'pointercancel'].forEach(t => dots.addEventListener(t, pinStop));
   dots.addEventListener('contextmenu', e => e.preventDefault());
   dots.onclick = e => {
     const b = e.target.closest('[data-i]'); if (!b) return;
+    if (dragged) { dragged = false; return; }
     if (pinFired) { pinFired = false; return; }      // l'appui long vient de maintenir la page : pas de clic en plus
     const i = +b.dataset.i; if (bandPin >= 0 && i !== bandPin) setPin(-1);
     tr.scrollTo({ left: tr.clientWidth * i, behavior: 'smooth' });
