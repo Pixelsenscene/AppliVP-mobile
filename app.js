@@ -3440,7 +3440,8 @@
     openLockPanel: () => openLockPanel(),
     lockedItems: () => LOCK_SECTIONS.flatMap(sec => sec.keys.filter(k => locks[k] && !(sec.opt && !(sec.opt === 'scr' ? !!S.scr : adv[sec.opt]))).map(k => ({ k, label: lkLabel(k), value: lkValue(k), group: sec.short }))),
     simOn: () => simCfg.on, setSim(on) { if (simCfg.on !== !!on) { simCfg.on = !!on; simChanged(); } },
-    simHl: () => simHl, calcOn: api3d.calcOn, calcOff: api3d.calcOff, favCount: () => sim.checks.length,
+    simHl: () => simHl, simSelect: k => { if (simHl !== k) simToggleHl(k); },      // simSelect : met le calcul k en surbrillance (sans jamais le retirer, contrairement à l'appui) ; sert au glissé d'un calcul à l'autre
+    calcOn: api3d.calcOn, calcOff: api3d.calcOff, favCount: () => sim.checks.length,
   };
 
   addEventListener('resize', render);

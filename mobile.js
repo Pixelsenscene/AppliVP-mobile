@@ -394,7 +394,7 @@ function buildPxFx() {
 /* ======================================================================
    Bandeau et volet de gauche : recopies (indicateurs, favoris) et réglages de position
    ====================================================================== */
-let lastK = null, lastS = null;
+let lastK = null, lastS = null, scrubbing = false;      // scrubbing : glissé d'un calcul à l'autre (page Calculs de la fenêtre inférieure)
 function mirrorKpis() {
   const h = $('kpis').innerHTML; if (h === lastK) return; lastK = h;
   qa('.mKpis').forEach(e => { e.innerHTML = h || '<p class="mEmpty">Calcul impossible avec ces réglages</p>'; });
@@ -439,6 +439,7 @@ document.addEventListener('click', e => {      // tuile d'alerte (fenêtre infé
 function mirrorSim() {
   const g = $('simVals').querySelector(':scope > .simGrn'), h = g ? g.innerHTML : '';
   const out = h || '<p class="mEmpty">Aucun calcul sélectionné.<br>Menu › Calculs : cocher des lignes de calcul pour les retrouver ici.</p>';
+  if (scrubbing) { const a0 = app(), hl0 = a0 && a0.simHl(); qa('.mSim .simItem').forEach(x => x.classList.toggle('simSel', x.dataset.k === hl0)); return; }      // glissé en cours : on ne reconstruit pas les lignes (le doigt les tient), on déplace seulement la surbrillance
   if (out === lastS) return; lastS = out;
   qa('.mSim').forEach(e => { e.innerHTML = out; e.classList.toggle('empty', !h); });
   const a = app(); if (a) { const hl = a.simHl(); qa('.mSim .simItem').forEach(x => x.classList.toggle('simSel', x.dataset.k === hl)); }
@@ -453,6 +454,36 @@ function showBandPage(i) {
 document.addEventListener('vp:vpdrag', () => showBandPage(2));      // VP déplacé : page Réglages (position x, y, z)
 document.addEventListener('vp:rotdrag', () => showBandPage(3));      // cercle pan / tilt / roll manipulé : page Optique +
 document.addEventListener('vp:sim', () => { if (root.VPApp) mirrorSim(); });
+
+/* Page Calculs de la fenêtre inférieure : on pose le doigt sur un calcul puis on glisse vers un autre, chacun se charge dans les graphiques au passage
+   (la surbrillance jaune suit le doigt). Au doigt : appui d'environ 0,25 s sans bouger (sinon c'est un défilement de la liste) ; à la souris : glisser tout de suite.
+   Le relâchement qui suit un glissé n'est pas un appui (il ne retire pas la surbrillance). */
+{ let sc = null, swallow = 0;
+  const bp = $('bpCalc');
+  const itemAt = (x, y) => { const n = document.elementFromPoint(x, y); return n && n.closest ? n.closest('#bpCalc .simItem[data-k]') : null; };
+  const pick = it => { const a = app(); if (it && a && a.simSelect && a.simHl() !== it.dataset.k) { a.simSelect(it.dataset.k); try { navigator.vibrate && navigator.vibrate(8); } catch (_) { /* pas de vibration */ } } };
+  const arm = () => { scrubbing = true; pick(sc.it); };      // la ligne pressée se charge aussitôt
+  const end = () => { if (!sc) return; clearTimeout(sc.t); sc = null; if (scrubbing) { scrubbing = false; swallow = performance.now(); lastS = null; mirrorSim(); } };
+  bp.addEventListener('pointerdown', e => {
+    if (sc) { end(); return; }      // second doigt
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const it = e.target.closest && e.target.closest('.simItem[data-k]'); if (!it) return;
+    sc = { it, x: e.clientX, y: e.clientY, mouse: e.pointerType === 'mouse', t: 0 };
+    if (!sc.mouse) sc.t = setTimeout(() => { if (sc) arm(); }, 250);
+  });
+  bp.addEventListener('pointermove', e => {
+    if (!sc) return;
+    const d = Math.hypot(e.clientX - sc.x, e.clientY - sc.y);
+    if (!scrubbing) {
+      if (sc.mouse) { if (d > 4) arm(); else return; }      // souris : le glissé commence tout de suite
+      else { if (d > 8) end(); return; }      // doigt qui bouge avant 0,25 s : défilement
+    }
+    pick(itemAt(e.clientX, e.clientY));
+  });
+  bp.addEventListener('touchmove', e => { if (scrubbing) e.preventDefault(); }, { passive: false });      // pendant le glissé la liste ne défile pas
+  ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, end, true));
+  document.addEventListener('click', e => { if (performance.now() - swallow < 500 && e.target.closest && e.target.closest('#bpCalc')) { e.stopPropagation(); e.preventDefault(); } }, true);
+}
 
 /* réglages de position du VP (y, x, z) et choix du projecteur : curseurs propres au bandeau (le volet de droite garde les curseurs d'origine, tous deux restent à jour) */
 const POS = [['y', 'Recul', 'y'], ['x', 'Centrage', 'x'], ['z', 'Hauteur', 'z']];
