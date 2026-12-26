@@ -3451,7 +3451,7 @@
   document.addEventListener('click', e => { const c = e.target.closest('.hud .chip'); if (c) { locks[c.dataset.k] = !locks[c.dataset.k]; render(); } });
   /* Appui d'1 s sur une valeur affichée dans une vue 2D (x, y, z, largeur, hauteur, pan, tilt, roll, lens shift) : le paramètre se verrouille (ou se libère, s'il l'était).
      La valeur vire au violet pendant l'appui. Un glisser (> 8 px), un relâchement avant 1 s ou un second doigt annule. Les poignées (VP, faisceau, cercles) gardent la priorité.
-     Un double appui (ou double clic) sur la même valeur, en moins de 350 ms, fait la même chose que l'appui long. */
+     Un double appui (ou double clic) sur la même valeur, en moins de 450 ms, fait la même chose que l'appui long. */
   { const LKN = { x: 'Centrage (x)', y: 'Recul (y)', z: 'Hauteur (z)', sw: 'Largeur de l’écran', sh: 'Hauteur de l’écran', pan: 'Pan', tilt: 'Tilt', roll: 'Roll', sx: 'Lens shift H', sy: 'Lens shift V' };
     let lh = null, lhDone = 0, lastTap = null;      // lastTap : dernier appui court sur une valeur {k, t, x, y}, pour le double appui
     const lhToggle = k => {
@@ -3474,7 +3474,7 @@
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       const n = hitVal(e); if (!n) return;
       const k = n.dataset.lk, now = performance.now();
-      if (lastTap && lastTap.k === k && now - lastTap.t < 350 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 24) { lastTap = null; lhToggle(k); e.preventDefault(); return; }      // double appui : verrouille / libère
+      if (lastTap && lastTap.k === k && now - lastTap.t < 450 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 36) { lastTap = null; lhToggle(k); e.preventDefault(); return; }      // double appui : verrouille / libère
       const els = [...n.closest('svg').querySelectorAll(`[data-lk="${k}"]`)];
       els.forEach(q => q.classList.add('lkHold'));
       lh = { k, els, x: e.clientX, y: e.clientY, t: setTimeout(() => { lhStop(); lastTap = null; lhToggle(k); }, 1000) };
