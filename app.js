@@ -13,7 +13,7 @@
   const st = { chain: true, aspect: 16 / 9 };
   const in3d = () => !!(window.View3D && window.View3D.active);      // page 3D affichée (vue de face simplifiée, pas de défilement automatique des réglages)
   // verrouillé = true. Par défaut : projecteur et écran figés, position + zoom libres.
-  const locks = { vp: true, sw: true, sh: true, x: false, y: false, z: false, zoom: false,
+  const locks = { calc: false, vp: true, sw: true, sh: true, x: false, y: false, z: false, d: false, c: false, zoom: false,
     sx: false, sy: false, oy: false, pan: false, tilt: false, roll: false, sdx: false, sdy: false, sdz: false, syaw: false, spitch: false, sroll: false };      // optique avancée : lens shift (sx, sy), throw offset (oy), orientation du VP ; position / orientation de l'écran (aussi verrouillables par les poignées de la page 3D et la fenêtre Verrous)
   const ADV_LOCKABLE = ['sx', 'sy', 'oy', 'pan', 'tilt', 'roll', 'sdx', 'sdy', 'sdz', 'syaw', 'spitch', 'sroll'];
 
@@ -230,7 +230,7 @@
   }
   /* Chaque pastille (VP, Écran, Position, Zoom) : un appui sur son nom verrouille / libère tout le groupe ; un appui sur la flèche ▾ ouvre un volet sous la pastille
      où l'on coche les paramètres à verrouiller un par un (Écran : Largeur, Hauteur ; Position : Recul, Centrage, Hauteur…). */
-  const LOCK_LABELS = { vp: 'Projecteur', sw: 'Largeur', sh: 'Hauteur', y: 'Recul (y)', x: 'Centrage (x)', z: 'Hauteur (z)', zoom: 'Zoom' };
+  const LOCK_LABELS = { vp: 'Projecteur', sw: 'Largeur', sh: 'Hauteur', y: 'Recul (y)', x: 'Centrage (x)', z: 'Hauteur (z)', d: 'Distance au sol (d)', c: 'Distance VP–écran (c)', zoom: 'Zoom' };
   const closeLockMenus = except => document.querySelectorAll('.pillMenu').forEach(m => { if (m !== except) m.classList.add('hidden'); });
   function buildLockPills() {
     $('locks').innerHTML = GROUPS.map(g => `<div class="pillBox"><button class="pill" data-g="${g.id}">${ICON_L}<span>${g.short}</span><span class="car" title="Choisir les paramètres à verrouiller">▾</span></button>` +
@@ -278,6 +278,7 @@
     { id: 'lk-vp', title: 'Projecteur', short: 'VP', keys: ['vp'] },
     { id: 'lk-ecran', title: 'Écran', short: 'Écran', keys: ['sw', 'sh'] },
     { id: 'lk-pos', title: 'Position du VP', short: 'Position', keys: ['y', 'x', 'z'] },
+    { id: 'lk-dist', title: 'Distances (la valeur figée est celle du verrouillage)', short: 'Distances', keys: ['d', 'c'] },
     { id: 'lk-zoom', title: 'Optique', short: 'Zoom', keys: ['zoom'] },
     { id: 'lk-lens', title: 'Optique avancée · Lens shift', short: 'Lens shift', keys: ['sx', 'sy'], opt: 'lens' },
     { id: 'lk-rot', title: 'Optique avancée · Rotation du VP', short: 'Rotation', keys: ['pan', 'tilt', 'roll'], opt: 'rot' },
@@ -288,6 +289,8 @@
   const lkLabel = k => LOCK_LABELS[k] || LK_SHORT[k] || k;
   const lkValue = k => {
     if (k === 'vp') return esc(String(S.vp));
+    if (k === 'd') return fm(Math.hypot(S.x, S.y), 2) + ' m';
+    if (k === 'c') { const c = cNow(); return c == null ? '' : fm(c, 2) + ' m'; }
     if (PARAMS[k]) return fm(S[k], k === 'zoom' ? 0 : 2) + ' ' + PARAMS[k].unit;
     const r = ADV_ROWS.find(q => q.id === k); return r ? fm(r.get(), r.dp) + ' ' + r.unit : '';
   };
@@ -521,7 +524,7 @@
   const dragMode = () => adv.drag && adv[adv.drag] && (adv.drag !== 'zoom' || vpOf().zoomable) ? adv.drag : null;   // option agissant au glisser : une seule, toujours cochée, ou aucune
   let dmT = 0, rollMode = false;                               // rollMode : le glisser (point orange au-dessus de la flèche du haut, ou poignée du faisceau) ne pilote que le roll
   /* « Recul (y) est verrouillé » : indique quel(s) paramètre(s) verrouillé(s) on a tenté de modifier */
-  const LOCK_NAMES = { vp: ['Projecteur', 0], sw: ['Largeur de l’écran', 1], sh: ['Hauteur de l’écran', 1], y: ['Recul (y)', 0], x: ['Centrage (x)', 0], z: ['Hauteur (z)', 1], zoom: ['Zoom', 0],
+  const LOCK_NAMES = { vp: ['Projecteur', 0], sw: ['Largeur de l’écran', 1], sh: ['Hauteur de l’écran', 1], y: ['Recul (y)', 0], x: ['Centrage (x)', 0], z: ['Hauteur (z)', 1], d: ['Distance au sol (d)', 1], c: ['Distance VP–écran (c)', 1], zoom: ['Zoom', 0],
     sx: ['Lens shift horizontal', 0], sy: ['Lens shift vertical', 0], oy: ['Throw offset', 0], pan: ['Pan', 0], tilt: ['Tilt', 0], roll: ['Roll', 0], sdx: ['Décalage x de l’écran', 0], sdy: ['Décalage y de l’écran', 0], sdz: ['Décalage z de l’écran', 0], syaw: ['Lacet de l’écran', 0], spitch: ['Tangage de l’écran', 0], sroll: ['Roulis de l’écran', 0] };      // [nom, féminin ?]
   function lockMsg(...keys) {
     const ks = [...new Set(keys)].filter(k => locks[k] && LOCK_NAMES[k]);
@@ -938,8 +941,8 @@
     svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
   }
   /* Vues 2D, cercles de rotation du VP : mêmes comportements que dans la scène 3D.
-     double appui sur le VP = afficher / masquer · glisser un cercle = pan, tilt ou roll · simple appui : 1er = la valeur s'affiche, 2e = le paramètre se verrouille, 3e = libération
-     · appui long fixe de 2 s : retour à l'orientation d'avant l'apparition des cercles · cercle verrouillé : il ne se libère que d'un simple appui · appui dehors = masquer */
+     double appui sur le VP = afficher / masquer · glisser un cercle = pan, tilt ou roll · simple appui sur un cercle : sa valeur s'affiche avec son nom, un appui suivant la masque
+     · double appui ou appui long (1 s) sur le cercle : le paramètre se verrouille (ou se libère) · cercle verrouillé : il ne tourne plus · appui dehors = masquer */
   /* angle du doigt sur un cercle, dans le sens de la rotation directe de la scène 3D, selon la vue (écran : x vers la droite ; ex, up = coordonnées normalisées sur l'ellipse, up vers le haut) */
   const GZ_ANGLE = {
     face: { roll: (px, py) => Math.atan2(py, -px), pan: (ex, up) => Math.atan2(-ex, -up), tilt: (ex, up) => Math.atan2(-up, ex) },
@@ -957,10 +960,14 @@
       const rc = svg.getBoundingClientRect(), px = e.clientX - rc.left - g.cx, py = e.clientY - rc.top - g.cy;
       return GZ_ANGLE[view][g.id](GZ_SHAPE[view][g.id] === 'c' ? px : px / g.rx, GZ_SHAPE[view][g.id] === 'c' ? py : -py / g.ry);
     };
-    function cycle(id) {      // simple appui sur un cercle : valeur, puis verrou, puis libération
-      if (locks[id]) { api3d.setLock(id, false); gzShown.delete(id); toast(`${NAME[id]} : libéré`); }
-      else if (gzShown.has(id)) { api3d.setLock(id, true); toast(`${NAME[id]} : verrouillé`, true); }
-      else { gzShown.add(id); toast(`${NAME[id]} : ${valOf(id)} (appuyer de nouveau pour verrouiller)`); render(); }
+    let ringLast = null;      // dernier appui court sur un cercle {id, t, x, y, was} : deux appuis rapprochés = verrou
+    function ringTap(id) {      // simple appui sur un cercle : la valeur (avec son nom) s'affiche ; l'appui suivant la masque
+      if (gzShown.has(id)) { gzShown.delete(id); toast(`${NAME[id]} : valeur masquée`); } else { gzShown.add(id); toast(`${NAME[id]} : ${valOf(id)}`); }
+      render();
+    }
+    function ringLock(id) {      // double appui ou appui long : verrouille / libère
+      const on = !locks[id]; api3d.setLock(id, on); toast(`${NAME[id]} : ${on ? 'verrouillé' : 'libéré'}`, on);
+      try { navigator.vibrate && navigator.vibrate(40); } catch (_) { /* pas de vibration */ }
     }
     svg.addEventListener('pointerdown', e => {
       if (pinching) return;
@@ -970,12 +977,10 @@
         const id = h.dataset.r, rot = S.rot || G.autoAim(S);
         rg = { id, cx: +h.dataset.cx, cy: +h.dataset.cy, rx: +h.dataset.rx, ry: +h.dataset.ry, acc: 0, moved: false, long: false, warned: false, x0: e.clientX, y0: e.clientY, locked: !!locks[id], st: { pan: rot.pan, tilt: rot.tilt, roll: rot.roll || 0 } };
         rg.last = angle(rg, e); rg.lx = e.clientX; rg.ly = e.clientY; gzDrag = rg.locked ? null : { view, id }; if (!follow) frozen[svgId] = svg._F; render();      // le cadrage reste figé sous le doigt pendant le glissé (sauf en suivi : il s'adapte)
-        stopHold(); holdT = setTimeout(() => {      // appui long fixe : retour à la valeur d'avant l'apparition des cercles
-          holdT = 0; if (!rg || rg.moved || !gzHome) return;
-          rg.long = true; const lk = api3d.rotVP({ [id]: gzHome[id] });
-          if (lk.length) toast(`${NAME[id]} : verrouillé`, true); else toast(`${NAME[id]} : valeur initiale rétablie (${valOf(id)})`);
-          try { navigator.vibrate && navigator.vibrate(40); } catch (_) { /* pas de vibration */ }
-        }, 2000);
+        stopHold(); holdT = setTimeout(() => {      // appui long (1 s) sans bouger : verrouille / libère
+          holdT = 0; if (!rg || rg.moved) return;
+          rg.long = true; ringLock(id); ringLast = null;
+        }, 1000);
         return;
       }
       tap = { t: performance.now(), x: e.clientX, y: e.clientY, vp: !!e.target.closest(vpSel), moved: false };
@@ -985,7 +990,7 @@
         if (!rg.moved && Math.hypot(e.clientX - rg.x0, e.clientY - rg.y0) > (e.pointerType === 'mouse' ? 4 : 8)) { rg.moved = true; stopHold(); }
         if (!rg.moved) return;
         if (!rg.opened && !rg.locked) { rg.opened = true; document.dispatchEvent(new CustomEvent('vp:rotdrag')); }      // un cercle est manipulé : la fenêtre inférieure montre « Optique + »
-        if (rg.locked) { if (!rg.warned) { rg.warned = true; toast(`${NAME[rg.id]} est verrouillé : appuyer pour le libérer`, true); } return; }
+        if (rg.locked) { if (!rg.warned) { rg.warned = true; toast(`${NAME[rg.id]} est verrouillé : double appui pour le libérer`, true); } return; }
         if (follow) {      // le cadrage a bougé : on relit le centre du cercle, et l'angle précédent est recalculé avec lui
           const h = svg.querySelector(`.ringHit[data-r=${rg.id}]`);
           if (h) { Object.assign(rg, { cx: +h.dataset.cx, cy: +h.dataset.cy, rx: +h.dataset.rx, ry: +h.dataset.ry }); rg.last = angle(rg, { clientX: rg.lx, clientY: rg.ly }); }
@@ -1002,7 +1007,13 @@
     const up = e => {
       if (rg) {
         stopHold(); const g = rg; rg = null; gzDrag = null; delete frozen[svgId];
-        if (!g.moved && !g.long) cycle(g.id); else render();
+        if (!g.moved && !g.long) {
+          const now = performance.now();
+          if (ringLast && ringLast.id === g.id && now - ringLast.t < 450 && Math.hypot(e.clientX - ringLast.x, e.clientY - ringLast.y) < 36) {      // double appui : verrou (le premier appui n'a pas lieu d'être : on rétablit l'affichage d'avant)
+            if (ringLast.was) gzShown.add(g.id); else gzShown.delete(g.id);
+            ringLast = null; ringLock(g.id); render();
+          } else { ringLast = { id: g.id, t: now, x: e.clientX, y: e.clientY, was: gzShown.has(g.id) }; ringTap(g.id); }
+        } else { if (g.moved) ringLast = null; render(); }
         return;
       }
       if (!tap || tap.moved || pinching) { tap = null; lastTap = null; return; }
@@ -1261,7 +1272,7 @@
     const rot = S.rot || G.autoAim(S), L = [], deg1 = a => fm(a, 1) + '°', pc = a => fm((a || 0) * 100, 0) + ' %';
     let row = 0;
     if (v === 'face' && d.pos) {      // y et d (x et z sont sur leurs lignes) : une seule ligne centrée, une couleur par valeur
-      val(svg, F.W / 2, 48, [[`y ${fm(S.y)} m`, pcol('y', AXC.y), 'y'], ['\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0', DIM], [`d ${fm(Math.hypot(S.x, S.y))} m`, '#ff9f43']], 'middle', DIM, 12); row = 1;
+      val(svg, F.W / 2, 48, [[`y ${fm(S.y)} m`, pcol('y', AXC.y), 'y'], ['\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0', DIM], [`d ${fm(Math.hypot(S.x, S.y))} m`, pcol('d', '#ff9f43'), 'd']], 'middle', DIM, 12); row = 1;
     }
     const sp = [['   ', '#9cc9ff']], C1 = '#9cc9ff', C2 = '#0fbcd6';      // chaque valeur est une plage à part : un appui d'1 s la verrouille
     if (d.ori) L.push([v === 'side' ? [[`tilt ${deg1(rot.tilt)}`, pcol('tilt', C1), 'tilt']] : v === 'top' ? [[`pan ${deg1(rot.pan)}`, pcol('pan', C1), 'pan']] : [[`pan ${deg1(rot.pan)}`, pcol('pan', C1), 'pan'], ...sp, [`tilt ${deg1(rot.tilt)}`, pcol('tilt', C1), 'tilt'], ...sp, [`roll ${deg1(rot.roll || 0)}`, pcol('roll', C1), 'roll']], C1]);
@@ -1270,7 +1281,7 @@
   }
   /* valeur posée dans le graphique (sans trait de cote), avec un liseré sombre pour rester lisible sur la grille */
   /* Valeur verrouillable : un appui d'1 s dessus la verrouille (ou la libère). Clé d'après le texte (« x 2,00 m », « z = 1,50 m »), ou donnée explicitement. */
-  const lkOfText = t => typeof t === 'string' ? (/^([xyz]) (?:= )?\S/.exec(t) || [])[1] : undefined;
+  const lkOfText = t => typeof t === 'string' ? (/^([xyzd]) (?:= )?\S/.exec(t) || [])[1] : undefined;
   const lkAttr = k => k ? { class: 'lkVal', 'data-lk': k } : {};
   function val(svg, x, y, text, anchor = 'middle', color = DIM, size = 13) {
     const t = el('text', { x, y, 'text-anchor': anchor, fill: color, 'font-size': size, 'font-weight': 700, stroke: '#0f1216', 'stroke-width': 3.5, 'paint-order': 'stroke', ...lkAttr(lkOfText(text)) }, Array.isArray(text) ? null : text);
@@ -1288,7 +1299,7 @@
   function posTop(svg, F, S) {      // vue de dessus (x, y) : y, x et la distance d
     const d = Math.hypot(S.x, S.y);
     posLines(svg, F, [[[0, 0], [0, S.y], pcol('y', AXC.y)], [[0, S.y], [S.x, S.y], pcol('x', AXC.x)], [[0, 0], [S.x, S.y], '#ff9f43']]);
-    if (Math.abs(S.x) >= 0.02) val(svg, F.X(S.x / 2), F.Y(S.y / 2) - 8, `d ${fm(d)} m`, 'middle', '#ff9f43', 11);
+    if (Math.abs(S.x) >= 0.02) val(svg, F.X(S.x / 2), F.Y(S.y / 2) - 8, `d ${fm(d)} m`, 'middle', pcol('d', '#ff9f43'), 11);
   }
   /* carré du VP pivoté de l'angle donné (degrés) quand l'orientation est manuelle (B ou C) ; droit en visée automatique */
   const vpTilt = (cx, cy, deg) => S.rot || (lastR && lastR.frame) ? { transform: `rotate(${deg} ${cx} ${cy})` } : {};
@@ -1528,7 +1539,92 @@
   }
   const histUndo = () => histGo(H.past, H.fut), histRedo = () => histGo(H.fut, H.past);
 
+  /* ---------- Verrous de distance : d (au sol, √(x²+y²)) et c (VP → écran) ----------
+     La valeur figée est celle qui était affichée à l'instant du verrouillage. x et y (et z pour c) peuvent toujours bouger, mais ensemble : le VP reste sur le cercle (d)
+     ou sur la sphère (c) de cette distance. Un réglage individuellement verrouillé ne bouge pas : les autres compensent. Appliqué au début de chaque rendu, donc pour tous les gestes
+     (curseurs, glisser dans les vues, scène 3D, Auto). */
+  const lockRef = { d: null, c: null }; let prevPos = null;
+  const cNow = () => { const r = G.compute(vpOf(), S); return r && r.valid ? r.B.dist : null; };
+  function fitRing(keys, ctr, r0, prev, extra = []) {      // les paramètres libres de `keys` se déplacent pour garder la distance r0 au point ctr
+    const fix = k => locks[k] || extra.includes(k), fr = keys.filter(k => !fix(k)); if (!fr.length || !(r0 > 0)) return;
+    const w = k => S[k] - ctr[k], fixed2 = keys.filter(fix).reduce((a, k) => a + w(k) * w(k), 0), R2 = r0 * r0 - fixed2; if (R2 < 0) return;
+    const R = Math.sqrt(R2), chg = prev ? fr.filter(k => Math.abs(S[k] - prev[k]) > 1e-6) : [];
+    const keep = chg.length === 1 && fr.length > 1 ? chg[0] : null;      // un seul réglage a bougé : on le garde (tant que c'est possible), les autres suivent
+    let rest = fr, rem = R;
+    if (keep) { const v = Math.max(-R, Math.min(R, w(keep))); S[keep] = ctr[keep] + v; rest = fr.filter(k => k !== keep); rem = Math.sqrt(Math.max(0, R2 - v * v)); }
+    const n = Math.hypot(...rest.map(w));
+    if (n < 1e-9) { const k0 = rest[0], sg = prev && prev[k0] - ctr[k0] < 0 ? -1 : 1; rest.forEach(k => { S[k] = ctr[k]; }); S[k0] = ctr[k0] + sg * rem; }
+    else rest.forEach(k => { S[k] = ctr[k] + w(k) * rem / n; });
+    keys.forEach(k => { S[k] = clampP(k, S[k]); });
+  }
+  function enforceDist() {
+    if (!locks.d) lockRef.d = null;
+    if (!locks.c) lockRef.c = null;
+    if (!locks.d && !locks.c) { prevPos = null; return; }
+    if (locks.d && lockRef.d == null) lockRef.d = Math.hypot(S.x, S.y);
+    if (locks.c && lockRef.c == null) lockRef.c = cNow();
+    if (locks.d && lockRef.d != null && Math.abs(Math.hypot(S.x, S.y) - lockRef.d) > 1e-4) fitRing(['x', 'y'], { x: 0, y: 0 }, lockRef.d, prevPos);
+    if (locks.c && lockRef.c != null) {
+      const f = G.makeScreen(S.sw, S.sh, S.scr), ctr = { x: f.origin[0] + f.up[0] * S.sh / 2, y: f.origin[1] + f.up[1] * S.sh / 2, z: f.origin[2] + f.up[2] * S.sh / 2 };
+      for (let i = 0; i < 6; i++) {
+        const c = cNow(); if (c == null || Math.abs(c - lockRef.c) < 0.004) break;
+        const cur = Math.hypot(S.x - ctr.x, S.y - ctr.y, S.z - ctr.z);      // en orientation manuelle c n'est pas exactement |VP − centre| : on corrige de l'écart mesuré et on recommence
+        fitRing(['x', 'y', 'z'], ctr, cur + (lockRef.c - c), i ? null : prevPos, locks.d ? ['x', 'y'] : []);
+      }
+    }
+    prevPos = { x: S.x, y: S.y, z: S.z };
+  }
+  /* ---------- Valeur de calcul (jaune, bouton π) verrouillable : on fige sa valeur affichée, les réglages libres se corrigent pour la tenir ---------- */
+  const calcRef = { k: null, target: null, dec: 2, prev: null };
+  const CALC_FREE = ['zoom', 'z', 'oy', 'sx', 'sy', 'x', 'y'];
+  function calcVal(k) {
+    const r = G.compute(vpOf(), S); if (!r || !r.valid) return null;
+    const T = buildDetails(r)[String(k).split('|')[0]], row = T && T.rows.find(x => x.sk === k); if (!row) return null;
+    const m = /-?\d+(?:[.,]\d+)?/.exec(String(row.val).replace(/<[^>]*>/g, '').replace(/\u00a0/g, ' ')); if (!m) return null;
+    return { v: parseFloat(m[0].replace(',', '.')), dec: (/[.,](\d+)/.exec(m[0]) || [, ''])[1].length };
+  }
+  const calcFree = () => CALC_FREE.filter(k => !locks[k] && typeof S[k] === 'number' && !((k === 'x' || k === 'y') && (locks.d || locks.c)));
+  function enforceCalc() {
+    if (!locks.calc) { calcRef.prev = null; return; }
+    if (simHl !== calcRef.k) { locks.calc = false; return; }
+    const free = calcFree(), snap = Object.fromEntries(free.map(k => [k, S[k]]));
+    if (!calcRef.prev) { calcRef.prev = snap; return; }      // premier rendu après le verrouillage : on mémorise seulement
+    const moved = free.filter(k => !(Math.abs(S[k] - calcRef.prev[k]) < 1e-9));
+    const still = free.filter(k => !moved.includes(k));      // un réglage que l'utilisateur vient de bouger n'est pas touché : les autres compensent
+    calcRef.prev = snap; if (!moved.length || !still.length) return;
+    const t0 = performance.now(), tol = 0.5 * Math.pow(10, -calcRef.dec), save = { ...S };
+    let cur = calcVal(calcRef.k); if (!cur) return;
+    for (let it = 0; it < 6 && Math.abs(cur.v - calcRef.target) > tol && performance.now() - t0 < 600; it++) {
+      let best = null;
+      for (const k of still) {
+        const h = 1e-3 * Math.max(1, Math.abs(S[k])), o = S[k]; S[k] = o + h; const c2 = calcVal(calcRef.k); S[k] = o;
+        if (c2) { const sens = (c2.v - cur.v) / h; if (!best || Math.abs(sens) > Math.abs(best.sens)) best = { k, sens }; }
+      }
+      if (!best || Math.abs(best.sens) < 1e-9) break;
+      S[best.k] = clampP(best.k, S[best.k] + (calcRef.target - cur.v) / best.sens);
+      const c3 = calcVal(calcRef.k); if (!c3) break; cur = c3;
+    }
+    if (Math.abs(cur.v - calcRef.target) > tol * 2) { Object.assign(S, save); document.dispatchEvent(new CustomEvent('vp:toast', { detail: { t: 'Valeur figée impossible à tenir avec ce réglage', lock: true } })); }
+    free.forEach(k => { calcRef.prev[k] = S[k]; });
+  }
+  function calcDialog(ms, ok) {
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center';
+    d.innerHTML = `<div style="background:#171c22;color:#e8edf2;border:1px solid #2a333d;border-radius:14px;padding:18px;max-width:300px;font:15px -apple-system,system-ui,sans-serif"><b>Temps de calcul nécessaire</b><p style="margin:8px 0 14px;color:#8b98a6">Figer cette valeur demande environ ${Math.max(1, Math.round(ms / 100) / 10)} s de calcul à chaque modification.</p><div style="display:flex;gap:10px;justify-content:flex-end"><button data-a="n" style="padding:8px 14px;border-radius:9px;border:1px solid #2a333d;background:#1e252d;color:#e8edf2">Annuler</button><button data-a="y" style="padding:8px 14px;border-radius:9px;border:0;background:#4da3ff;color:#06121f;font-weight:700">Calculer</button></div></div>`;
+    d.addEventListener('click', e => { const b = e.target.closest('button'); if (!b && e.target !== d) return; d.remove(); if (b && b.dataset.a === 'y') ok(); });
+    document.body.append(d);
+  }
+  function calcLockToggle(on) {
+    if (!on) { locks.calc = false; render(); return; }
+    const k = simHl, c = k && calcVal(k);
+    if (!c) { document.dispatchEvent(new CustomEvent('vp:toast', { detail: { t: 'Valeur non verrouillable', lock: false } })); return; }
+    const go = () => { calcRef.k = k; calcRef.target = c.v; calcRef.dec = c.dec; calcRef.prev = null; locks.calc = true; render(); };
+    const t0 = performance.now(); calcVal(k); const est = (performance.now() - t0) * (1 + calcFree().length) * 3;
+    if (est > 250) calcDialog(est, go); else go();
+  }
   function render() {
+    enforceCalc();
+    enforceDist();
     PERF.t = []; PERF.m('début');
     trackChanges(); syncAdv(); PERF.m('trackChanges+syncAdv');
     const r = G.compute(vpOf(), S), v = vpOf(); PERF.m('G.compute');
@@ -1707,7 +1803,7 @@
       const dd = dsp(kd), lab = dd && dd.calc && simHl3 && simHl3.label;      // « Calcul config » : la valeur du paramètre touché, écrite à l'endroit surligné
       if (lab) {
         const one = simHlPrims.find(x => x.kind === kd && !x.p.ghost && x.p.k !== 'rt'), q = one && (one.p.k === 'seg' ? [one.p.a, one.p.b] : one.p.k === 'pt' ? [one.p.p] : one.p.p || (one.p.c ? [one.p.c] : null));
-        if (q && q.length) { const m = q.reduce((a, b) => [a[0] + b[0], a[1] + b[1]], [0, 0]).map(v => v / q.length); val(g, F.X(m[0]), F.Y(m[1]) - 14, lab, 'middle', '#ffe433', 15); }
+        if (q && q.length) { const m = q.reduce((a, b) => [a[0] + b[0], a[1] + b[1]], [0, 0]).map(v => v / q.length); val(g, F.X(m[0]), F.Y(m[1]) - 14, [[lab, locks.calc ? LOCKC : '#ffe433', 'calc']], 'middle', '#ffe433', 15); }
       }
       if (g.childNodes.length) svg.append(g);
     });
@@ -3388,7 +3484,7 @@
       if (simCfg.on) simPaintVals(); simHlUpdate();
     },      // hl : surbrillance jaune des valeurs vertes / favoris cliquées
     isLocked: k => !!locks[k],
-    setLock(k, on) { if (on && (k === 'pan' || k === 'tilt' || k === 'roll')) ensureRotManual(); locks[k] = !!on; render(); },      // verrouiller pan / tilt / roll fige l'orientation actuelle (orientation manuelle)
+    setLock(k, on) { if (k === 'calc') { calcLockToggle(!!on); return; } if (on && (k === 'pan' || k === 'tilt' || k === 'roll')) ensureRotManual(); locks[k] = !!on; render(); },      // verrouiller pan / tilt / roll fige l'orientation actuelle (orientation manuelle)
     moveVP(p) {                                                    // p = {x, y, z} (absolus) ; renvoie les paramètres verrouillés qu'on a voulu changer
       const lk = [];
       for (const k of ['x', 'y', 'z']) if (k in p) {
@@ -3453,11 +3549,11 @@
   /* Appui d'1 s sur une valeur affichée dans une vue 2D (x, y, z, largeur, hauteur, pan, tilt, roll, lens shift) : le paramètre se verrouille (ou se libère, s'il l'était).
      La valeur vire au violet pendant l'appui. Un glisser (> 8 px), un relâchement avant 1 s ou un second doigt annule. Les poignées (VP, faisceau, cercles) gardent la priorité.
      Un double appui (ou double clic) sur la même valeur, en moins de 450 ms, fait la même chose que l'appui long. */
-  { const LKN = { x: 'Centrage (x)', y: 'Recul (y)', z: 'Hauteur (z)', sw: 'Largeur de l’écran', sh: 'Hauteur de l’écran', pan: 'Pan', tilt: 'Tilt', roll: 'Roll', sx: 'Lens shift H', sy: 'Lens shift V' };
+  { const LKN = { calc: 'Valeur calculée', x: 'Centrage (x)', y: 'Recul (y)', z: 'Hauteur (z)', d: 'Distance au sol (d)', c: 'Distance VP–écran (c)', sw: 'Largeur de l’écran', sh: 'Hauteur de l’écran', pan: 'Pan', tilt: 'Tilt', roll: 'Roll', sx: 'Lens shift H', sy: 'Lens shift V' };
     let lh = null, lhDone = 0, lastTap = null;      // lastTap : dernier appui court sur une valeur {k, t, x, y}, pour le double appui
     const lhToggle = k => {
       lhDone = performance.now();
-      const on = !locks[k]; setLockKeys([k], on);
+      const on = !locks[k]; if (k === 'calc') calcLockToggle(on); else setLockKeys([k], on);
       document.dispatchEvent(new CustomEvent('vp:toast', { detail: { t: `${LKN[k] || k} : ${on ? 'verrouillé' : 'libéré'}`, lock: on } }));
       try { navigator.vibrate && navigator.vibrate(40); } catch (_) { /* pas de vibration */ }
     };

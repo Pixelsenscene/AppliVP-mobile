@@ -25,9 +25,10 @@ const wrapPi = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI)
 
 const COL = { x: '#ff6b6b', y: '#3ecf8e', z: '#4da3ff', lock: '#b58cff', acc: '#4da3ff', ok: '#3ecf8e', bad: '#fc0522', grey: '#8b98a6', amber: '#f2c94c' };
 const NEAR = 0.05;
-const LOCK_NAMES = { x: 'Centrage (x)', y: 'Recul (y)', z: 'Hauteur (z)', pan: 'Pan', tilt: 'Tilt', roll: 'Roll', sx: 'Lens shift H', sy: 'Lens shift V',
+const LOCK_NAMES = { calc: 'Valeur calculée', x: 'Centrage (x)', y: 'Recul (y)', z: 'Hauteur (z)', d: 'Distance au sol (d)', c: 'Distance VP–écran (c)', sw: 'Largeur de l\'écran', sh: 'Hauteur de l\'écran', pan: 'Pan', tilt: 'Tilt', roll: 'Roll', sx: 'Lens shift H', sy: 'Lens shift V',
   sdx: 'Décalage x de l\'écran', sdy: 'Décalage y de l\'écran', sdz: 'Décalage z de l\'écran', syaw: 'Lacet de l\'écran', spitch: 'Tangage de l\'écran', sroll: 'Roulis de l\'écran' };
-const shown = new Set();                                         // poignées dont la valeur est affichée (« objet:poignée ») : 1er clic ; le 2e verrouille, le 3e libère et retire la valeur
+let lastH = null, lastVal = null;      // dernier appui court sur une poignée {id, t, p, was} / sur une valeur {k, t, p} : deux appuis rapprochés = verrou
+const shown = new Set();                                         // poignées dont la valeur est affichée (« objet:poignée ») : 1er clic = la valeur et son nom s'affichent, le clic suivant les masque
 const PRESETS = { persp: { az: 30, el: 22 }, face: { az: 0, el: 1 }, side: { az: -90, el: 1 }, top: { az: 0, el: 89 } };       // côté : l'écran à gauche, le public à droite, comme la vue de côté 2D ; dessus : l'écran en haut, comme la vue de dessus 2D
 
 let api = null, on = false, inited = false, stage, cv, ctx, W = 0, H = 0, dpr = 1;
@@ -212,6 +213,11 @@ function drawScene(g) {
 
 /* « Position VP » : cotes en pointillés depuis l'origine (centre de l'écran, à sa base) :
    recul y (au sol, dans l'axe de l'écran) -> centrage x (au sol, sous le VP, parallèle à l'écran) -> hauteur z (verticale jusqu'au VP) ; d = distance au sol entre l'origine et l'aplomb du VP (diagonale) */
+function textRuns(runs, cx, y, size = 12) {      // plusieurs morceaux de texte sur une ligne centrée ; ceux qui portent une clé de verrou sont verrouillables
+  ctx.font = `600 ${size}px -apple-system, BlinkMacSystemFont, system-ui, sans-serif`;
+  const wd = t => ctx.measureText ? ctx.measureText(t).width : t.length * size * .55, tot = runs.reduce((a, r) => a + wd(r[0]), 0); let x = cx - tot / 2;
+  for (const [t, c, k] of runs) { const w = wd(t); text(t, x, y, c, size, 'left', 600, k); x += w; }
+}
 function drawPosition(g) {
   const S = g.S, O = [0, 0, 0], A = [0, S.y, 0], B = [S.x, S.y, 0], C = [S.x, S.y, S.z], sameXY = Math.abs(S.x) < 0.02;
   const d = Math.hypot(S.x, S.y), ok = (a, b) => len(sub(a, b)) > 0.02;
@@ -227,7 +233,7 @@ function drawPosition(g) {
   items.forEach(([a, b, col, t, off, al], i) => {
     if (!ok(a, b) || (i === 3 && sameXY)) return;                      // x = 0 : d se confond avec y (libellé « y = d »)
     const s = seg3(a, b); if (!s) return;
-    text(t, (s[0][0] + s[1][0]) / 2 + off[0], (s[0][1] + s[1][1]) / 2 + off[1], col, 12, al, 600, i < 3 ? 'xyz'[i] : null);
+    text(t, (s[0][0] + s[1][0]) / 2 + off[0], (s[0][1] + s[1][1]) / 2 + off[1], col, 12, al, 600, 'xyzd'[i]);
   });
 }
 /* valeurs affichées sur le graphique (boutons « afficher : »), sous le VP : une ligne par groupe, chaque valeur dans la couleur de son axe / cercle */
@@ -293,7 +299,8 @@ function drawHighlightValue() {                                  // la valeur se
   if (!hlValue) return;
   ctx.save(); ctx.font = '800 17px -apple-system, BlinkMacSystemFont, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(8,12,16,.9)'; ctx.strokeText(hlValue.t, hlValue.x, hlValue.y);
-  ctx.shadowColor = 'rgba(255,225,60,.85)'; ctx.shadowBlur = 10; ctx.fillStyle = '#ffe433'; ctx.fillText(hlValue.t, hlValue.x, hlValue.y);
+  { const w = ctx.measureText(hlValue.t).width; lkBoxes.push({ k: 'calc', x0: hlValue.x - w / 2, x1: hlValue.x + w / 2, y0: hlValue.y - 12, y1: hlValue.y + 12 }); }
+  ctx.shadowColor = 'rgba(255,225,60,.85)'; ctx.shadowBlur = 10; ctx.fillStyle = api && api.isLocked('calc') ? COL.lock : '#ffe433'; ctx.fillText(hlValue.t, hlValue.x, hlValue.y);
   ctx.restore();
 }
 
@@ -301,10 +308,10 @@ function drawLabels(g) {
   const S = g.S, v = cc(add(g.bc, mul(g.v, 0.2)));
   if (v[2] > NEAR) { const p = proj(v); text(S.vp || 'VP', p[0], p[1] - 6, '#9cc9ff', 12); }
   const b = cc(add(avg([g.sc[2], g.sc[3]]), mul(g.fr.up, -0.12)));
-  if (b[2] > NEAR) { const p = proj(b); text(`Écran ${fm(S.sw)} × ${fm(S.sh)} m`, p[0], p[1] + 4, '#cfd8e2', 12); }
+  if (b[2] > NEAR) { const p = proj(b), C = '#cfd8e2'; textRuns([['Écran ', C], [fm(S.sw), C, 'sw'], [' × ', C], [fm(S.sh), C, 'sh'], [' m', C]], p[0], p[1] + 4); }
   if (shw().pos) drawPosition(g);
   { const c = cc(g.bc); drawValues(g, c[2] > NEAR ? proj(c) : null); }
-  if (g.T) { const m = cc(avg([g.P, g.T])); if (m[2] > NEAR) { const p = proj(m); text(`c ${fm(g.dist)} m`, p[0], p[1] - 10, '#ffd166', 12); } }
+  if (g.T) { const m = cc(avg([g.P, g.T])); if (m[2] > NEAR) { const p = proj(m); text(`c ${fm(g.dist)} m`, p[0], p[1] - 10, '#ffd166', 12, 'center', 600, 'c'); } }
 }
 
 function bottomTop() {                                              // haut de la pile d'éléments posés en bas de la scène (indications, indicateurs, valeurs vertes), dans le repère du canvas
@@ -482,28 +489,27 @@ function closestParam(o, a, ray) {                                 // paramètre
 }
 function planeHit(o, n, ray) { const k = dot(ray.d, n); if (Math.abs(k) < 0.04) return null; const t = dot(sub(o, ray.o), n) / k; return t > 0 ? add(ray.o, mul(ray.d, t)) : null; }
 
-/* appui long et fixe (2 s) sur une flèche ou un cercle : le paramètre revient à sa valeur d'avant l'apparition des poignées (`home`) */
-const HOLD_MS = 2000;
+/* appui long (1 s, sans bouger) sur une flèche ou un cercle : le paramètre se verrouille (ou se libère) · double clic : pareil */
+const HOLD_MS = 1000;
 function cancelHold() { clearTimeout(holdT); holdT = 0; }
+function toggleHandleLock(h) {
+  const on = !api.isLocked(h.lockKey); api.setLock(h.lockKey, on); flash(`${h.label} : ${on ? 'verrouillé' : 'libéré'}`, on);
+  try { navigator.vibrate && navigator.vibrate(40); } catch (_) { /* pas de vibration */ }
+  draw(); if (api) api.render();
+}
 function armHold(h, p) {
   cancelHold();
   holdT = setTimeout(() => {
     holdT = 0;
-    if (!drag || drag.h !== h || moved || !home) return;
-    const lk = h.kind === 'move'
-      ? (sel === 'vp' ? api.moveVP({ [h.key]: home[h.key] }) : api.moveScr({ ['d' + h.key]: home['d' + h.key] }))
-      : (sel === 'vp' ? api.rotVP({ [h.rid]: home.rot[h.rid] }) : api.rotScr({ [h.rid]: home[h.rid] }));
+    if (!drag || drag.h !== h || moved) return;
     drag = { type: 'hclick', h, p0: p, long: true };            // la suite du geste ne déplace plus rien et ne compte pas comme un clic
-    if (lk && lk.length) flash(`${h.label} : verrouillé`, true);
-    else { flash(`${h.label} : valeur initiale rétablie (${valueText(h)})`); }
-    try { navigator.vibrate && navigator.vibrate(40); } catch (_) { /* pas de vibration */ }
-    draw(); if (api) api.render();
+    lastH = null; toggleHandleLock(h);
   }, HOLD_MS);
 }
 function startHandle(h, p) {
   active = h.id;
   armHold(h, p);
-  if (h.locked) { drag = { type: 'hclick', h, p0: p }; draw(); return; }      // verrouillée : on ne peut que la libérer d'un simple clic
+  if (h.locked) { drag = { type: 'hclick', h, p0: p }; draw(); return; }      // verrouillée : elle ne bouge plus ; double clic ou appui long pour la libérer
   const ray = rayAt(p[0], p[1]);
   if (h.kind === 'move') {
     const s0 = closestParam(h.o, h.axis, ray); if (s0 == null) { drag = { type: 'hclick', h, p0: p }; return; }
@@ -515,12 +521,15 @@ function startHandle(h, p) {
   }
   draw();
 }
-/* simple clic (sans glisser) sur une flèche ou un cercle : 1er = la valeur s'affiche · 2e = le paramètre se verrouille (poignée violette, valeur conservée) · 3e = libère et retire la valeur */
-function cycleHandle(h) {
-  const id = sel + ':' + h.id;
-  if (api.isLocked(h.lockKey)) { api.setLock(h.lockKey, false); shown.delete(id); flash(`${h.label} : libéré`); }
-  else if (shown.has(id)) { api.setLock(h.lockKey, true); flash(`${h.label} : verrouillé`, true); }
-  else { shown.add(id); flash(`${h.label} : ${valueText(h)} (cliquer de nouveau pour verrouiller)`); }
+/* simple clic (sans glisser) sur une flèche ou un cercle : la valeur s'affiche avec son nom · clic suivant : elle disparaît · double clic : verrouille / libère le paramètre */
+function handleTap(h, q) {
+  const id = sel + ':' + h.id, now = performance.now();
+  if (lastH && lastH.id === id && now - lastH.t < 450 && d2(lastH.p, q) < 36) {      // double clic : le premier clic n'a pas lieu d'être, on rétablit l'affichage d'avant
+    if (lastH.was) shown.add(id); else shown.delete(id);
+    lastH = null; toggleHandleLock(h); return;
+  }
+  lastH = { id, t: now, p: q, was: shown.has(id) };
+  if (shown.has(id)) { shown.delete(id); flash(`${h.label} : valeur masquée`); } else { shown.add(id); flash(valueText(h)); }
   draw();
 }
 /* Glisser le corps : le mouvement reste dans l'espace des axes LIBRES (x, y, z non verrouillés).
@@ -605,12 +614,14 @@ function onDown(e) {
   const inBox = (b, m) => p[0] >= b.x0 - m && p[0] <= b.x1 + m && p[1] >= b.y0 - m && p[1] <= b.y1 + m, cd = b => Math.hypot(p[0] - (b.x0 + b.x1) / 2, p[1] - (b.y0 + b.y1) / 2);
   const lb = [0, 8].map(m => lkBoxes.filter(b => inBox(b, m)).sort((a, b) => cd(a) - cd(b))[0]).find(Boolean);      // valeur affichée (dans sa case d'abord, puis avec une marge ; la plus proche l'emporte) : un appui d'1 s sans bouger la verrouille (ou la libère)
   if (lb) {
-    drag = { type: 'idle', p0: p }; cancelHold();
-    holdT = setTimeout(() => {
+    cancelHold();
+    const toggleVal = k => { const on = !api.isLocked(k); api.setLock(k, on); flash(`${LOCK_NAMES[k] || k} : ${on ? 'verrouillé' : 'libéré'}`, on); try { navigator.vibrate && navigator.vibrate(40); } catch (_) { /* pas de vibration */ } draw(); };
+    const now = performance.now();
+    if (lastVal && lastVal.k === lb.k && now - lastVal.t < 450 && d2(lastVal.p, p) < 36) { lastVal = null; drag = { type: 'idle', p0: p }; toggleVal(lb.k); return; }      // double clic (ou double appui) sur la valeur
+    drag = { type: 'idle', p0: p, lk: lb.k };
+    holdT = setTimeout(() => {      // appui d'1 s sans bouger
       holdT = 0; if (moved || !drag || drag.type !== 'idle') return;
-      const on = !api.isLocked(lb.k); api.setLock(lb.k, on); flash(`${LOCK_NAMES[lb.k] || lb.k} : ${on ? 'verrouillé' : 'libéré'}`, on);
-      try { navigator.vibrate && navigator.vibrate(40); } catch (_) { /* pas de vibration */ }
-      draw();
+      lastVal = null; toggleVal(lb.k);
     }, 1000);
     return;
   }
@@ -637,7 +648,7 @@ function onMove(e) {
   }
   if (d2(p, down0) > mvTol) moved = true;
   if (moved) cancelHold();
-  if (drag.type === 'hclick') { if (moved && !drag.warned && !drag.long) { drag.warned = true; flash(drag.edge ? 'Tournez la caméra : ce cercle est vu de côté' : `${drag.h.label} est verrouillé : cliquer pour le libérer`, !drag.edge); } return; }
+  if (drag.type === 'hclick') { if (moved && !drag.warned && !drag.long) { drag.warned = true; flash(drag.edge ? 'Tournez la caméra : ce cercle est vu de côté' : `${drag.h.label} est verrouillé : double clic pour le libérer`, !drag.edge); } return; }
   if (!moved && (drag.type === 'move' || drag.type === 'rot' || drag.type === 'body')) return;      // un simple clic ne déplace rien
   later(() => applyDrag(p));
 }
@@ -650,8 +661,11 @@ function onUp(e) {
     if (lastTap && lastTap.o === downObj && now - lastTap.t < 450 && d2(lastTap.p, q) < 24) { sel = sel === downObj ? null : downObj; home = sel ? startState(sel) : null; lastTap = null; } else lastTap = { o: downObj, t: now, p: q };
   } else if (moved) lastTap = null;
   downObj = ptrs.size === 0 ? null : downObj;
+  if (drag && drag.type === 'idle' && drag.lk && !moved && holdT && ptrs.size === 0) lastVal = { k: drag.lk, t: performance.now(), p: local(e) };      // appui court sur une valeur : premier temps d'un éventuel double clic
+  else if (moved) lastVal = null;
   cancelHold();
-  if (drag && drag.h && !drag.long && !moved && ptrs.size === 0) cycleHandle(drag.h);
+  if (moved) lastH = null;
+  if (drag && drag.h && !drag.long && !moved && ptrs.size === 0) handleTap(drag.h, local(e));
   if (drag && (drag.type === 'orbit' || drag.type === 'pan') && !moved && ptrs.size === 0 && camMode) setCamMode(false);      // simple toucher du vide en mode caméra : on en sort
   if (ptrs.size === 0) { drag = null; active = null; dragLabel = null; draw(); if (api) api.render(); }
   else if (drag && drag.type === 'pinch') { drag = null; }
@@ -667,7 +681,7 @@ function flash(t, lock) { const m = $('msg3d'); m.textContent = t; m.classList.a
 function updateHint() {
   const h = $('hint3d'); if (!h) return;
   h.textContent = camMode ? ''                                      // mode caméra : aucune indication
-    : sel ? 'Glisser une flèche (déplacer) ou un cercle (orienter) · simple clic : valeur, puis verrou, puis libération · appui long 2 s : valeur initiale · double clic sur l\'objet ou clic en dehors = fermer'
+    : sel ? 'Glisser une flèche (déplacer) ou un cercle (orienter) · simple clic : affiche ou masque la valeur · double clic ou appui long : verrouille ou libère · double clic sur l\'objet ou clic en dehors = fermer'
       : 'Glisser le VP ou l\'écran pour le déplacer · double clic : flèches et cercles';
 }
 function setCamMode(v) {                                           // mode caméra : activé par un glisser dans le vide ; toucher le VP ou l'écran, toucher le vide sans glisser ou Échap en sort
