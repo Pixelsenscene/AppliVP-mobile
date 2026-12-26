@@ -104,8 +104,8 @@ body.mob.pgOther .drawer,body.mob.pgOther .dScrim{display:none}
 body.mob #mBand{order:2;display:flex;flex-direction:column;background:var(--panel);border-top:1px solid var(--line);position:relative;z-index:5;min-width:0}
 body.mob .bandDots{flex:none;display:flex;gap:4px;justify-content:safe center;width:80%;margin:0 auto;padding:2px 0 6px;touch-action:none;overflow-x:auto;scrollbar-width:none}
 body.mob .bandDots::-webkit-scrollbar{display:none}
-body.mob .bandDots button{flex:1 1 0;min-width:0;height:31px;padding:0 2px;overflow:hidden;white-space:nowrap;border-radius:999px;border:1px solid var(--line);background:none;color:var(--mut);font-size:10px;font-weight:600}
-body.mob .bandDots button.on{background:var(--panel2);color:var(--acc);border-color:var(--acc)}
+body.mob .bandDots button{flex:1 1 0;min-width:0;height:31px;padding:0 2px;overflow:hidden;white-space:nowrap;border-radius:999px;border:1px solid rgba(62,207,142,.45);background:none;color:var(--ok);font-size:11.5px;font-weight:800}
+body.mob .bandDots button.on{background:rgba(62,207,142,.16);color:var(--ok);border-color:var(--ok)}
 body.mob .bandDots button{position:relative}
 body.mob .bandDots button.holding{animation:pinHold 1s linear forwards}
 body.mob .bandDots button.pin{border-color:var(--lock);color:var(--lock);box-shadow:inset 0 0 0 1px var(--lock)}      /* page maintenue */
