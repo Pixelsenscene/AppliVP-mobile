@@ -274,33 +274,35 @@ function buildOptions() {
   /* appui long (1 s) sur le bouton d'affichage des valeurs : fenêtre pour choisir les valeurs montrées */
   { const eye = $('oEye'); let et = 0, eheld = false;
     const KEYS = ['x', 'y', 'z', 'd', 'c', 'ecran'];
-    const hiddenNow = () => store.vm === 'solo' ? KEYS.filter(k => k !== (store.vs || 'd')) : (store.vh || []);
+    const vst = { vm: 'all', vs: 'd', vh: [], ...(store.vmem || {}) };      // le choix du moment ; il n'est conservé pour les prochaines fois que par le bouton « mémoriser »
+    const hiddenNow = () => vst.vm === 'solo' ? KEYS.filter(k => k !== (vst.vs || 'd')) : (vst.vh || []);
     const apply = () => { if (root.VPVals) root.VPVals.set(hiddenNow()); };
     setTimeout(apply, 0);
     const open = () => {
       const L = [['x', 'Centrage (x)'], ['y', 'Recul (y)'], ['z', 'Hauteur (z)'], ['d', 'Distance au sol (d)'], ['c', 'Distance VP–écran (c)'], ['ecran', 'Dimensions de l’écran']];
       const d = document.createElement('div'); d.className = 'valDlg';
       const draw = () => {
-        const solo = store.vm === 'solo', on = k => solo ? k === (store.vs || 'd') : !(store.vh || []).includes(k);
+        const solo = vst.vm === 'solo', on = k => solo ? k === (vst.vs || 'd') : !(vst.vh || []).includes(k);
         d.innerHTML = `<div class="valCard${solo ? ' solo' : ''}" role="dialog" aria-label="Valeurs affichées"><b>Valeurs affichées</b>
           <div class="valMode"><button type="button" data-m="all" class="${solo ? '' : 'on'}">Tous (réglage par défaut)</button><button type="button" data-m="solo" class="${solo ? 'on' : ''}">Solo</button></div>
-          ${L.map(([k, n]) => `<label><input type="checkbox" data-k="${k}"${on(k) ? ' checked' : ''}> ${n}</label>`).join('')}<button type="button" class="valOk">Fermer</button></div>`;
+          ${L.map(([k, n]) => `<label><input type="checkbox" data-k="${k}"${on(k) ? ' checked' : ''}> ${n}</label>`).join('')}<button type="button" class="valMem">${store.vmem && JSON.stringify(store.vmem) === JSON.stringify(vst) ? 'Choix mémorisé ✓' : 'Mémoriser mon choix pour les prochaines fois'}</button><button type="button" class="valOk">Fermer</button></div>`;
       };
       draw();
       d.addEventListener('click', e => {
+        if (e.target.closest('.valMem')) { store.vmem = JSON.parse(JSON.stringify(vst)); save(); draw(); return; }
         const mb = e.target.closest('[data-m]');
-        if (mb) { store.vm = mb.dataset.m === 'solo' ? 'solo' : 'all'; save(); apply(); draw(); return; }
+        if (mb) { vst.vm = mb.dataset.m === 'solo' ? 'solo' : 'all'; apply(); draw(); return; }
         if (e.target === d || e.target.closest('.valOk')) d.remove();
       });
       d.addEventListener('change', e => {
         const c = e.target.closest('input[data-k]'); if (!c) return; const k = c.dataset.k;
-        if (store.vm === 'solo') store.vs = k;      // solo : le nouveau paramètre remplace le précédent (au moins un reste toujours choisi)
+        if (vst.vm === 'solo') vst.vs = k;      // solo : le nouveau paramètre remplace le précédent (au moins un reste toujours choisi)
         else {
-          const h = new Set(store.vh || []);
+          const h = new Set(vst.vh || []);
           if (c.checked) h.delete(k); else if (h.size >= KEYS.length - 1) { c.checked = true; return; } else h.add(k);      // au moins un paramètre doit rester sélectionné
-          store.vh = [...h];
+          vst.vh = [...h];
         }
-        save(); apply(); draw();
+        apply(); draw();
       });
       document.body.append(d);
     };

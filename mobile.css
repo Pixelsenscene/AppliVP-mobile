@@ -379,3 +379,4 @@ body.mob .dispSel button[data-d=follow].foll{border-color:var(--eye);color:#d3cc
 .valMode button.on{background:var(--panel2);color:var(--acc);border-color:var(--acc)}
 .valCard.solo .valMode button.on{color:#3ecf8e;border-color:#3ecf8e}
 .valCard.solo input{accent-color:#3ecf8e}
+.valMem{padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-size:13px;font-weight:600}
