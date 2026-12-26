@@ -165,6 +165,14 @@ function buildShell() {
   /* pages hors graphique (Vidéo-projecteurs, Écrans, Préférences) : une barre de titre avec la croix de retour */
   const bar = mk('pgBar'); bar.id = 'pgBar'; bar.innerHTML = '<b id="pgTitle"></b><button type="button" id="pgBack" aria-label="Retour au graphique"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
   bar.querySelector('#pgBack').onclick = () => app().navTo(lastGfx); main.prepend(bar);
+  { const lk = document.createElement('span'); lk.id = 'pgWithGfx'; lk.setAttribute('role', 'link'); lk.tabIndex = 0; lk.textContent = 'afficher avec la vue graphique'; lk.hidden = true;      // page Réglages complets : passe en 3D avec les réglages dans la fenêtre inférieure
+    bar.insertBefore(lk, bar.querySelector('#pgBack'));
+    const go = () => {
+      if (store.band === false) { store.band = true; save(); applyBand(); }
+      app().navTo('3d');
+      setTimeout(() => { const t = $('bandTrack'); if (t) t.scrollTo({ left: t.clientWidth * 2, behavior: 'auto' }); }, 120);      // page « Réglages » de la fenêtre inférieure
+    };
+    lk.onclick = go; lk.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); }
   { let t = 0; const stop = () => clearTimeout(t);      // appui d'1 s sur la barre « Réglages » : affichage par défaut
     bar.addEventListener('pointerdown', e => { if (e.target.closest('#pgBack') || page !== 'reg') return; stop(); t = setTimeout(() => resetRight(true), 1000); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => bar.addEventListener(n, stop)); }
@@ -210,6 +218,7 @@ document.addEventListener('vp:nav', e => {
   document.body.dataset.page = page;
   document.body.classList.toggle('pgOther', !gfx);
   { const t = $('pgTitle'); if (t) t.textContent = { vp: 'Vidéo-projecteurs', ecran: 'Écrans', set: 'Préférences', reg: 'Réglages', data: 'Données et calculs' }[key] || ''; }
+  { const w = $('pgWithGfx'); if (w) w.hidden = key !== 'reg'; }
   qa('#nav [data-p]').forEach(b => b.classList.toggle('on', b.dataset.p === key));
   closeMenu(); $('mMenuBtn').classList.toggle('act', ['vp', 'ecran', 'set'].includes(key));      // Menu allumé tant qu'une de ses pages est chargée
   syncMode();
