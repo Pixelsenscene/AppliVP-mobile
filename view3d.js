@@ -523,6 +523,7 @@ function startHandle(h, p) {
 }
 /* simple clic (sans glisser) sur une flèche ou un cercle : la valeur s'affiche avec son nom · clic suivant : elle disparaît · double clic : verrouille / libère le paramètre */
 function handleTap(h, q) {
+  if (document.body.classList.contains('lkShow')) { lastH = null; toggleHandleLock(h); return; }      // bouton cadenas actif : un seul clic verrouille / libère
   const id = sel + ':' + h.id, now = performance.now();
   if (lastH && lastH.id === id && now - lastH.t < 450 && d2(lastH.p, q) < 36) {      // double clic : le premier clic n'a pas lieu d'être, on rétablit l'affichage d'avant
     if (lastH.was) shown.add(id); else shown.delete(id);
@@ -617,6 +618,7 @@ function onDown(e) {
     cancelHold();
     const toggleVal = k => { if (k === 'calc') { flash('Cette valeur ne peut être verrouillée', false); return; } const on = !api.isLocked(k); api.setLock(k, on); flash(`${LOCK_NAMES[k] || k} : ${on ? 'verrouillé' : 'libéré'}`, on); try { navigator.vibrate && navigator.vibrate(40); } catch (_) { /* pas de vibration */ } draw(); };
     const now = performance.now();
+    if (document.body.classList.contains('lkShow')) { lastVal = null; drag = { type: 'idle', p0: p }; toggleVal(lb.k); return; }      // bouton cadenas actif : un seul clic suffit
     if (lastVal && lastVal.k === lb.k && now - lastVal.t < 450 && d2(lastVal.p, p) < 36) { lastVal = null; drag = { type: 'idle', p0: p }; toggleVal(lb.k); return; }      // double clic (ou double appui) sur la valeur
     drag = { type: 'idle', p0: p, lk: lb.k };
     holdT = setTimeout(() => {      // appui d'1 s sans bouger

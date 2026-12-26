@@ -1007,7 +1007,8 @@
     const up = e => {
       if (rg) {
         stopHold(); const g = rg; rg = null; gzDrag = null; delete frozen[svgId];
-        if (!g.moved && !g.long) {
+        if (!g.moved && !g.long && document.body.classList.contains('lkShow')) { ringLast = null; ringLock(g.id); render(); }      // bouton cadenas actif : un seul clic verrouille / libère
+        else if (!g.moved && !g.long) {
           const now = performance.now();
           if (ringLast && ringLast.id === g.id && now - ringLast.t < 450 && Math.hypot(e.clientX - ringLast.x, e.clientY - ringLast.y) < 36) {      // double appui : verrou (le premier appui n'a pas lieu d'être : on rétablit l'affichage d'avant)
             if (ringLast.was) gzShown.add(g.id); else gzShown.delete(g.id);
@@ -3525,6 +3526,7 @@
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       const n = hitVal(e); if (!n) return;
       const k = n.dataset.lk, now = performance.now();
+      if (document.body.classList.contains('lkShow')) { lastTap = null; lhToggle(k); e.preventDefault(); return; }      // bouton cadenas actif : un seul clic suffit
       if (lastTap && lastTap.k === k && now - lastTap.t < 450 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 36) { lastTap = null; lhToggle(k); e.preventDefault(); return; }      // double appui : verrouille / libère
       const els = [...n.closest('svg').querySelectorAll(`[data-lk="${k}"]`)];
       els.forEach(q => q.classList.add('lkHold'));
