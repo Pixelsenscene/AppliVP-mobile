@@ -218,6 +218,7 @@ function textRuns(runs, cx, y, size = 12) {      // plusieurs morceaux de texte 
   const wd = t => ctx.measureText ? ctx.measureText(t).width : t.length * size * .55, tot = runs.reduce((a, r) => a + wd(r[0]), 0); let x = cx - tot / 2;
   for (const [t, c, k] of runs) { const w = wd(t); text(t, x, y, c, size, 'left', 600, k); x += w; }
 }
+const valOn = k => !root.VPVals || root.VPVals.isOn(k);
 function drawPosition(g) {
   const S = g.S, O = [0, 0, 0], A = [0, S.y, 0], B = [S.x, S.y, 0], C = [S.x, S.y, S.z], sameXY = Math.abs(S.x) < 0.02;
   const d = Math.hypot(S.x, S.y), ok = (a, b) => len(sub(a, b)) > 0.02;
@@ -231,7 +232,7 @@ function drawPosition(g) {
   ctx.globalAlpha = 1;
   const foot = cc(B); if (foot[2] > NEAR) { const q = proj(foot); ctx.beginPath(); ctx.arc(q[0], q[1], 3, 0, 2 * Math.PI); ctx.fillStyle = '#ff9f43'; ctx.fill(); }
   items.forEach(([a, b, col, t, off, al], i) => {
-    if (!ok(a, b) || (i === 3 && sameXY)) return;                      // x = 0 : d se confond avec y (libellé « y = d »)
+    if (!ok(a, b) || (i === 3 && sameXY) || !valOn('xyzd'[i])) return;                      // x = 0 : d se confond avec y (libellé « y = d »)
     const s = seg3(a, b); if (!s) return;
     text(t, (s[0][0] + s[1][0]) / 2 + off[0], (s[0][1] + s[1][1]) / 2 + off[1], col, 12, al, 600, 'xyzd'[i]);
   });
@@ -308,10 +309,10 @@ function drawLabels(g) {
   const S = g.S, v = cc(add(g.bc, mul(g.v, 0.2)));
   if (v[2] > NEAR) { const p = proj(v); text(S.vp || 'VP', p[0], p[1] - 6, '#9cc9ff', 12); }
   const b = cc(add(avg([g.sc[2], g.sc[3]]), mul(g.fr.up, -0.12)));
-  if (b[2] > NEAR && shw().pos) { const p = proj(b), C = '#cfd8e2'; textRuns([['Écran ', C], [fm(S.sw), C, 'sw'], [' × ', C], [fm(S.sh), C, 'sh'], [' m', C]], p[0], p[1] + 4); }
+  if (b[2] > NEAR && shw().pos && valOn('ecran')) { const p = proj(b), C = '#cfd8e2'; textRuns([['Écran ', C], [fm(S.sw), C, 'sw'], [' × ', C], [fm(S.sh), C, 'sh'], [' m', C]], p[0], p[1] + 4); }
   if (shw().pos) drawPosition(g);
   { const c = cc(g.bc); drawValues(g, c[2] > NEAR ? proj(c) : null); }
-  if (g.T && shw().pos) { const m = cc(avg([g.P, g.T])); if (m[2] > NEAR) { const p = proj(m); text(`c ${fm(g.dist)} m`, p[0], p[1] - 10, '#ffd166', 12, 'center', 600, 'c'); } }
+  if (g.T && shw().pos && valOn('c')) { const m = cc(avg([g.P, g.T])); if (m[2] > NEAR) { const p = proj(m); text(`c ${fm(g.dist)} m`, p[0], p[1] - 10, '#ffd166', 12, 'center', 600, 'c'); } }
 }
 
 function bottomTop() {                                              // haut de la pile d'éléments posés en bas de la scène (indications, indicateurs, valeurs vertes), dans le repère du canvas

@@ -271,6 +271,22 @@ function buildOptions() {
     const b = e.target.closest('button'), v = root.View3D; if (!b || !v) return;
     if (b.dataset.pre) v.preset(b.dataset.pre); else if (b.dataset.fit) v.fitAll();
   };
+  /* appui long (1 s) sur le bouton d'affichage des valeurs : fenêtre pour choisir les valeurs montrées */
+  { const eye = $('oEye'); let et = 0, eheld = false;
+    const apply = () => { if (root.VPVals) root.VPVals.set(store.vh || []); };
+    setTimeout(apply, 0);
+    const open = () => {
+      const L = [['x', 'Centrage (x)'], ['y', 'Recul (y)'], ['z', 'Hauteur (z)'], ['d', 'Distance au sol (d)'], ['c', 'Distance VP–écran (c)'], ['ecran', 'Dimensions de l’écran']];
+      const d = document.createElement('div'); d.className = 'valDlg';
+      d.innerHTML = `<div class="valCard" role="dialog" aria-label="Valeurs affichées"><b>Valeurs affichées</b>${L.map(([k, n]) => `<label><input type="checkbox" data-k="${k}"${(store.vh || []).includes(k) ? '' : ' checked'}> ${n}</label>`).join('')}<button type="button" class="valOk">Fermer</button></div>`;
+      d.addEventListener('change', e => { const c = e.target.closest('input[data-k]'); if (!c) return; const h = new Set(store.vh || []); if (c.checked) h.delete(c.dataset.k); else h.add(c.dataset.k); store.vh = [...h]; save(); apply(); });
+      d.addEventListener('click', e => { if (e.target === d || e.target.closest('.valOk')) d.remove(); });
+      document.body.append(d);
+    };
+    eye.addEventListener('pointerdown', () => { eheld = false; clearTimeout(et); et = setTimeout(() => { eheld = true; open(); try { navigator.vibrate && navigator.vibrate(30); } catch (_) { /* pas de vibration */ } const eat = ev => { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => document.removeEventListener('click', eat, true), 1500); }, 1000); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => eye.addEventListener(n, () => clearTimeout(et)));
+    eye.addEventListener('contextmenu', e => e.preventDefault());
+  }
   $('oEye').onclick = () => { const sh = showV(); setAll('pos', !sh.get('face', 'pos')); syncOptions(); };
   /* π : calculs en surbrillance. Activé = « Calcul config » coché sur toutes les vues (la valeur choisie s'écrit dans le graphique) ; on déploie la fenêtre inférieure sur la page Calculs. Réappui : désactivé. */
   $('oPi').onclick = () => {

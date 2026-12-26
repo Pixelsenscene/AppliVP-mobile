@@ -9,6 +9,25 @@
   const fi = v => Math.round(v).toLocaleString('fr-FR');
 
   /* ---------- État ---------- */
+  /* Valeurs affichées sur les graphiques (x, y, z, d, c, dimensions de l'écran) : la fenêtre du bouton d'affichage (appui long) choisit celles qu'on montre ; par défaut toutes */
+  const VALKEYS = { x: ['x'], y: ['y'], z: ['z'], d: ['d'], c: ['c'], ecran: ['sw', 'sh'] };
+  const valHidden = new Set();
+  window.VPVals = {
+    isOn: k => !valHidden.has(k),
+    hidden: () => [...valHidden],
+    set(list) { valHidden.clear(); (list || []).forEach(k => valHidden.add(k)); sweepVals(); if (window.View3D && View3D.draw) View3D.draw(); },
+  };
+  function sweepVals() {
+    ['svgFace', 'svgSide', 'svgTop'].forEach(id => {
+      const svg = document.getElementById(id); if (!svg) return;
+      for (const [k, keys] of Object.entries(VALKEYS)) {
+        if (!valHidden.has(k)) continue;
+        for (const q of keys) svg.querySelectorAll(`[data-lk="${q}"]`).forEach(n => { const t = k === 'ecran' ? n.closest('text') : n; (t || n).remove(); });
+      }
+    });
+  }
+  { const mo = new MutationObserver(() => { if (valHidden.size) sweepVals(); });
+    ['svgFace', 'svgSide', 'svgTop'].forEach(id => { const svg = document.getElementById(id); if (svg) mo.observe(svg, { childList: true }); }); }
   const S = { vp: 'VP1', sw: 4, sh: 2.25, x: 0, y: 9, z: 1.5, zoom: 50, sx: 0, sy: 0, oy: 0, rot: null, aim: null };   // sx, sy : lens shift · oy : throw offset · rot : orientation manuelle {pan, tilt, roll} · aim : point visé sur l'écran [x, z] (null = centre)
   const st = { chain: true, aspect: 16 / 9 };
   const in3d = () => !!(window.View3D && window.View3D.active);      // page 3D affichée (vue de face simplifiée, pas de défilement automatique des réglages)
