@@ -272,6 +272,19 @@ function buildOptions() {
   const applyAff = () => { const off = !!store.aff; $('affBar').classList.toggle('off', off); document.body.classList.toggle('affOff', off); const t = $('affTab'); t.setAttribute('aria-expanded', String(!off)); t.setAttribute('aria-label', off ? 'Déployer les boutons d\u2019affichage' : 'Rétracter les boutons d\u2019affichage'); };
   $('affTab').onclick = () => { store.aff = !store.aff; save(); applyAff(); };
   applyAff();
+
+  /* gestes : glisser vers le bas ferme la fenêtre inférieure (si son contenu est en haut) ; glisser de droite à gauche rétracte la ligne des boutons d'affichage */
+  const swipe = (node, test, fn) => {
+    let t0 = null;
+    node.addEventListener('touchstart', e => { const t = e.touches[0]; t0 = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, n: e.target } : null; }, { passive: true });
+    node.addEventListener('touchend', e => {
+      if (!t0) return; const t = e.changedTouches[0], dx = t.clientX - t0.x, dy = t.clientY - t0.y, n = t0.n; t0 = null;
+      if (test(dx, dy, n)) fn();
+    }, { passive: true });
+  };
+  const scrolledDown = n => { for (let q = n; q && q !== $('mBand'); q = q.parentElement) if (q.scrollTop > 2) return true; return false; };
+  swipe($('mBand'), (dx, dy, n) => dy > 70 && dy > 1.5 * Math.abs(dx) && !scrolledDown(n) && !n.closest('input[type=range]'), () => { store.band = false; save(); applyBand(); });
+  swipe($('affBtns'), (dx, dy, n) => dx < -50 && -dx > 1.5 * Math.abs(dy) && !n.closest('input[type=range]'), () => { store.aff = true; save(); applyAff(); });
 }
 const viewOn = () => on3d ? !!store.ev3 : ev2;      // œil : en 2D actif par défaut, en 3D éteint par défaut
 function syncOptions() {

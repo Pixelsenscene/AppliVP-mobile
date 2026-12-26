@@ -300,7 +300,7 @@ function drawHighlightValue() {                                  // la valeur se
   ctx.save(); ctx.font = '800 17px -apple-system, BlinkMacSystemFont, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(8,12,16,.9)'; ctx.strokeText(hlValue.t, hlValue.x, hlValue.y);
   { const w = ctx.measureText(hlValue.t).width; lkBoxes.push({ k: 'calc', x0: hlValue.x - w / 2, x1: hlValue.x + w / 2, y0: hlValue.y - 12, y1: hlValue.y + 12 }); }
-  ctx.shadowColor = 'rgba(255,225,60,.85)'; ctx.shadowBlur = 10; ctx.fillStyle = api && api.isLocked('calc') ? COL.lock : '#ffe433'; ctx.fillText(hlValue.t, hlValue.x, hlValue.y);
+  ctx.shadowColor = 'rgba(255,225,60,.85)'; ctx.shadowBlur = 10; ctx.fillStyle = '#ffe433'; ctx.fillText(hlValue.t, hlValue.x, hlValue.y);
   ctx.restore();
 }
 
@@ -615,7 +615,7 @@ function onDown(e) {
   const lb = [0, 8].map(m => lkBoxes.filter(b => inBox(b, m)).sort((a, b) => cd(a) - cd(b))[0]).find(Boolean);      // valeur affichée (dans sa case d'abord, puis avec une marge ; la plus proche l'emporte) : un appui d'1 s sans bouger la verrouille (ou la libère)
   if (lb) {
     cancelHold();
-    const toggleVal = k => { const on = !api.isLocked(k); api.setLock(k, on); flash(`${LOCK_NAMES[k] || k} : ${on ? 'verrouillé' : 'libéré'}`, on); try { navigator.vibrate && navigator.vibrate(40); } catch (_) { /* pas de vibration */ } draw(); };
+    const toggleVal = k => { if (k === 'calc') { flash('Cette valeur ne peut être verrouillée', false); return; } const on = !api.isLocked(k); api.setLock(k, on); flash(`${LOCK_NAMES[k] || k} : ${on ? 'verrouillé' : 'libéré'}`, on); try { navigator.vibrate && navigator.vibrate(40); } catch (_) { /* pas de vibration */ } draw(); };
     const now = performance.now();
     if (lastVal && lastVal.k === lb.k && now - lastVal.t < 450 && d2(lastVal.p, p) < 36) { lastVal = null; drag = { type: 'idle', p0: p }; toggleVal(lb.k); return; }      // double clic (ou double appui) sur la valeur
     drag = { type: 'idle', p0: p, lk: lb.k };

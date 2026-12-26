@@ -13,7 +13,7 @@
   const st = { chain: true, aspect: 16 / 9 };
   const in3d = () => !!(window.View3D && window.View3D.active);      // page 3D affichée (vue de face simplifiée, pas de défilement automatique des réglages)
   // verrouillé = true. Par défaut : projecteur et écran figés, position + zoom libres.
-  const locks = { calc: false, vp: true, sw: true, sh: true, x: false, y: false, z: false, d: false, c: false, zoom: false,
+  const locks = { vp: true, sw: true, sh: true, x: false, y: false, z: false, d: false, c: false, zoom: false,
     sx: false, sy: false, oy: false, pan: false, tilt: false, roll: false, sdx: false, sdy: false, sdz: false, syaw: false, spitch: false, sroll: false };      // optique avancée : lens shift (sx, sy), throw offset (oy), orientation du VP ; position / orientation de l'écran (aussi verrouillables par les poignées de la page 3D et la fenêtre Verrous)
   const ADV_LOCKABLE = ['sx', 'sy', 'oy', 'pan', 'tilt', 'roll', 'sdx', 'sdy', 'sdz', 'syaw', 'spitch', 'sroll'];
 
@@ -1574,56 +1574,9 @@
     }
     prevPos = { x: S.x, y: S.y, z: S.z };
   }
-  /* ---------- Valeur de calcul (jaune, bouton π) verrouillable : on fige sa valeur affichée, les réglages libres se corrigent pour la tenir ---------- */
-  const calcRef = { k: null, target: null, dec: 2, prev: null };
-  const CALC_FREE = ['zoom', 'z', 'oy', 'sx', 'sy', 'x', 'y'];
-  function calcVal(k) {
-    const r = G.compute(vpOf(), S); if (!r || !r.valid) return null;
-    const T = buildDetails(r)[String(k).split('|')[0]], row = T && T.rows.find(x => x.sk === k); if (!row) return null;
-    const m = /-?\d+(?:[.,]\d+)?/.exec(String(row.val).replace(/<[^>]*>/g, '').replace(/\u00a0/g, ' ')); if (!m) return null;
-    return { v: parseFloat(m[0].replace(',', '.')), dec: (/[.,](\d+)/.exec(m[0]) || [, ''])[1].length };
-  }
-  const calcFree = () => CALC_FREE.filter(k => !locks[k] && typeof S[k] === 'number' && !((k === 'x' || k === 'y') && (locks.d || locks.c)));
-  function enforceCalc() {
-    if (!locks.calc) { calcRef.prev = null; return; }
-    if (simHl !== calcRef.k) { locks.calc = false; return; }
-    const free = calcFree(), snap = Object.fromEntries(free.map(k => [k, S[k]]));
-    if (!calcRef.prev) { calcRef.prev = snap; return; }      // premier rendu après le verrouillage : on mémorise seulement
-    const moved = free.filter(k => !(Math.abs(S[k] - calcRef.prev[k]) < 1e-9));
-    const still = free.filter(k => !moved.includes(k));      // un réglage que l'utilisateur vient de bouger n'est pas touché : les autres compensent
-    calcRef.prev = snap; if (!moved.length || !still.length) return;
-    const t0 = performance.now(), tol = 0.5 * Math.pow(10, -calcRef.dec), save = { ...S };
-    let cur = calcVal(calcRef.k); if (!cur) return;
-    for (let it = 0; it < 6 && Math.abs(cur.v - calcRef.target) > tol && performance.now() - t0 < 600; it++) {
-      let best = null;
-      for (const k of still) {
-        const h = 1e-3 * Math.max(1, Math.abs(S[k])), o = S[k]; S[k] = o + h; const c2 = calcVal(calcRef.k); S[k] = o;
-        if (c2) { const sens = (c2.v - cur.v) / h; if (!best || Math.abs(sens) > Math.abs(best.sens)) best = { k, sens }; }
-      }
-      if (!best || Math.abs(best.sens) < 1e-9) break;
-      S[best.k] = clampP(best.k, S[best.k] + (calcRef.target - cur.v) / best.sens);
-      const c3 = calcVal(calcRef.k); if (!c3) break; cur = c3;
-    }
-    if (Math.abs(cur.v - calcRef.target) > tol * 2) { Object.assign(S, save); document.dispatchEvent(new CustomEvent('vp:toast', { detail: { t: 'Valeur figée impossible à tenir avec ce réglage', lock: true } })); }
-    free.forEach(k => { calcRef.prev[k] = S[k]; });
-  }
-  function calcDialog(ms, ok) {
-    const d = document.createElement('div');
-    d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center';
-    d.innerHTML = `<div style="background:#171c22;color:#e8edf2;border:1px solid #2a333d;border-radius:14px;padding:18px;max-width:300px;font:15px -apple-system,system-ui,sans-serif"><b>Temps de calcul nécessaire</b><p style="margin:8px 0 14px;color:#8b98a6">Figer cette valeur demande environ ${Math.max(1, Math.round(ms / 100) / 10)} s de calcul à chaque modification.</p><div style="display:flex;gap:10px;justify-content:flex-end"><button data-a="n" style="padding:8px 14px;border-radius:9px;border:1px solid #2a333d;background:#1e252d;color:#e8edf2">Annuler</button><button data-a="y" style="padding:8px 14px;border-radius:9px;border:0;background:#4da3ff;color:#06121f;font-weight:700">Calculer</button></div></div>`;
-    d.addEventListener('click', e => { const b = e.target.closest('button'); if (!b && e.target !== d) return; d.remove(); if (b && b.dataset.a === 'y') ok(); });
-    document.body.append(d);
-  }
-  function calcLockToggle(on) {
-    if (!on) { locks.calc = false; render(); return; }
-    const k = simHl, c = k && calcVal(k);
-    if (!c) { document.dispatchEvent(new CustomEvent('vp:toast', { detail: { t: 'Valeur non verrouillable', lock: false } })); return; }
-    const go = () => { calcRef.k = k; calcRef.target = c.v; calcRef.dec = c.dec; calcRef.prev = null; locks.calc = true; render(); };
-    const t0 = performance.now(); calcVal(k); const est = (performance.now() - t0) * (1 + calcFree().length) * 3;
-    if (est > 250) calcDialog(est, go); else go();
-  }
+  /* Valeur de calcul (jaune, bouton π) : non verrouillable */
+  function calcLockToggle(on) { if (on) document.dispatchEvent(new CustomEvent('vp:toast', { detail: { t: 'Cette valeur ne peut être verrouillée', lock: false } })); }
   function render() {
-    enforceCalc();
     enforceDist();
     PERF.t = []; PERF.m('début');
     trackChanges(); syncAdv(); PERF.m('trackChanges+syncAdv');
@@ -1803,7 +1756,7 @@
       const dd = dsp(kd), lab = dd && dd.calc && simHl3 && simHl3.label;      // « Calcul config » : la valeur du paramètre touché, écrite à l'endroit surligné
       if (lab) {
         const one = simHlPrims.find(x => x.kind === kd && !x.p.ghost && x.p.k !== 'rt'), q = one && (one.p.k === 'seg' ? [one.p.a, one.p.b] : one.p.k === 'pt' ? [one.p.p] : one.p.p || (one.p.c ? [one.p.c] : null));
-        if (q && q.length) { const m = q.reduce((a, b) => [a[0] + b[0], a[1] + b[1]], [0, 0]).map(v => v / q.length); val(g, F.X(m[0]), F.Y(m[1]) - 14, [[lab, locks.calc ? LOCKC : '#ffe433', 'calc']], 'middle', '#ffe433', 15); }
+        if (q && q.length) { const m = q.reduce((a, b) => [a[0] + b[0], a[1] + b[1]], [0, 0]).map(v => v / q.length); val(g, F.X(m[0]), F.Y(m[1]) - 14, [[lab, '#ffe433', 'calc']], 'middle', '#ffe433', 15); }
       }
       if (g.childNodes.length) svg.append(g);
     });
@@ -3553,6 +3506,7 @@
     let lh = null, lhDone = 0, lastTap = null;      // lastTap : dernier appui court sur une valeur {k, t, x, y}, pour le double appui
     const lhToggle = k => {
       lhDone = performance.now();
+      if (k === 'calc') { calcLockToggle(true); return; }
       const on = !locks[k]; if (k === 'calc') calcLockToggle(on); else setLockKeys([k], on);
       document.dispatchEvent(new CustomEvent('vp:toast', { detail: { t: `${LKN[k] || k} : ${on ? 'verrouillé' : 'libéré'}`, lock: on } }));
       try { navigator.vibrate && navigator.vibrate(40); } catch (_) { /* pas de vibration */ }
