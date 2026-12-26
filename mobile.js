@@ -273,14 +273,35 @@ function buildOptions() {
   };
   /* appui long (1 s) sur le bouton d'affichage des valeurs : fenêtre pour choisir les valeurs montrées */
   { const eye = $('oEye'); let et = 0, eheld = false;
-    const apply = () => { if (root.VPVals) root.VPVals.set(store.vh || []); };
+    const KEYS = ['x', 'y', 'z', 'd', 'c', 'ecran'];
+    const hiddenNow = () => store.vm === 'solo' ? KEYS.filter(k => k !== (store.vs || 'd')) : (store.vh || []);
+    const apply = () => { if (root.VPVals) root.VPVals.set(hiddenNow()); };
     setTimeout(apply, 0);
     const open = () => {
       const L = [['x', 'Centrage (x)'], ['y', 'Recul (y)'], ['z', 'Hauteur (z)'], ['d', 'Distance au sol (d)'], ['c', 'Distance VP–écran (c)'], ['ecran', 'Dimensions de l’écran']];
       const d = document.createElement('div'); d.className = 'valDlg';
-      d.innerHTML = `<div class="valCard" role="dialog" aria-label="Valeurs affichées"><b>Valeurs affichées</b>${L.map(([k, n]) => `<label><input type="checkbox" data-k="${k}"${(store.vh || []).includes(k) ? '' : ' checked'}> ${n}</label>`).join('')}<button type="button" class="valOk">Fermer</button></div>`;
-      d.addEventListener('change', e => { const c = e.target.closest('input[data-k]'); if (!c) return; const h = new Set(store.vh || []); if (c.checked) h.delete(c.dataset.k); else h.add(c.dataset.k); store.vh = [...h]; save(); apply(); });
-      d.addEventListener('click', e => { if (e.target === d || e.target.closest('.valOk')) d.remove(); });
+      const draw = () => {
+        const solo = store.vm === 'solo', on = k => solo ? k === (store.vs || 'd') : !(store.vh || []).includes(k);
+        d.innerHTML = `<div class="valCard${solo ? ' solo' : ''}" role="dialog" aria-label="Valeurs affichées"><b>Valeurs affichées</b>
+          <div class="valMode"><button type="button" data-m="all" class="${solo ? '' : 'on'}">Tous (réglage par défaut)</button><button type="button" data-m="solo" class="${solo ? 'on' : ''}">Solo</button></div>
+          ${L.map(([k, n]) => `<label><input type="checkbox" data-k="${k}"${on(k) ? ' checked' : ''}> ${n}</label>`).join('')}<button type="button" class="valOk">Fermer</button></div>`;
+      };
+      draw();
+      d.addEventListener('click', e => {
+        const mb = e.target.closest('[data-m]');
+        if (mb) { store.vm = mb.dataset.m === 'solo' ? 'solo' : 'all'; save(); apply(); draw(); return; }
+        if (e.target === d || e.target.closest('.valOk')) d.remove();
+      });
+      d.addEventListener('change', e => {
+        const c = e.target.closest('input[data-k]'); if (!c) return; const k = c.dataset.k;
+        if (store.vm === 'solo') store.vs = k;      // solo : le nouveau paramètre remplace le précédent (au moins un reste toujours choisi)
+        else {
+          const h = new Set(store.vh || []);
+          if (c.checked) h.delete(k); else if (h.size >= KEYS.length - 1) { c.checked = true; return; } else h.add(k);      // au moins un paramètre doit rester sélectionné
+          store.vh = [...h];
+        }
+        save(); apply(); draw();
+      });
       document.body.append(d);
     };
     eye.addEventListener('pointerdown', () => { eheld = false; clearTimeout(et); et = setTimeout(() => { eheld = true; open(); try { navigator.vibrate && navigator.vibrate(30); } catch (_) { /* pas de vibration */ } const eat = ev => { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => document.removeEventListener('click', eat, true), 1500); }, 1000); });
