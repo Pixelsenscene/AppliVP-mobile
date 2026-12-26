@@ -3450,9 +3450,16 @@
   attachDrag('svgSide', ['y', 'z']); attachDrag('svgTop', ['x', 'y']); attachDrag('svgFace', ['x', 'z'], '.vpHandle'); renderSimHead(); renderSimSettings(); renderIoBoxes(); attachFaceDrag(); attachDisp(); attachDispView('dispSelSide', 'svgSide', false); attachDispView('dispSelTop', 'svgTop', true); attachFollow(); attachGizmo('svgFace', 'face', '.vpHandle'); attachGizmo('svgSide', 'side', '.handle'); attachGizmo('svgTop', 'top', '.handle'); attachPinch('svgFace', () => fv, false); attachPinch('svgSide', () => dv.svgSide, false); attachPinch('svgTop', () => dv.svgTop, true);
   document.addEventListener('click', e => { const c = e.target.closest('.hud .chip'); if (c) { locks[c.dataset.k] = !locks[c.dataset.k]; render(); } });
   /* Appui d'1 s sur une valeur affichée dans une vue 2D (x, y, z, largeur, hauteur, pan, tilt, roll, lens shift) : le paramètre se verrouille (ou se libère, s'il l'était).
-     La valeur vire au violet pendant l'appui. Un glisser (> 8 px), un relâchement avant 1 s ou un second doigt annule. Les poignées (VP, faisceau, cercles) gardent la priorité. */
+     La valeur vire au violet pendant l'appui. Un glisser (> 8 px), un relâchement avant 1 s ou un second doigt annule. Les poignées (VP, faisceau, cercles) gardent la priorité.
+     Un double appui (ou double clic) sur la même valeur, en moins de 350 ms, fait la même chose que l'appui long. */
   { const LKN = { x: 'Centrage (x)', y: 'Recul (y)', z: 'Hauteur (z)', sw: 'Largeur de l’écran', sh: 'Hauteur de l’écran', pan: 'Pan', tilt: 'Tilt', roll: 'Roll', sx: 'Lens shift H', sy: 'Lens shift V' };
-    let lh = null, lhDone = 0;
+    let lh = null, lhDone = 0, lastTap = null;      // lastTap : dernier appui court sur une valeur {k, t, x, y}, pour le double appui
+    const lhToggle = k => {
+      lhDone = performance.now();
+      const on = !locks[k]; setLockKeys([k], on);
+      document.dispatchEvent(new CustomEvent('vp:toast', { detail: { t: `${LKN[k] || k} : ${on ? 'verrouillé' : 'libéré'}`, lock: on } }));
+      try { navigator.vibrate && navigator.vibrate(40); } catch (_) { /* pas de vibration */ }
+    };
     const lhStop = () => { if (!lh) return; clearTimeout(lh.t); lh.els.forEach(n => n.classList.remove('lkHold')); lh = null; };
     const hitVal = e => {
       const svg = e.target.closest && e.target.closest('#svgFace, #svgSide, #svgTop'); if (!svg) return null;
@@ -3466,17 +3473,15 @@
       if (lh) { lhStop(); return; }      // second doigt : on annule
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       const n = hitVal(e); if (!n) return;
-      const k = n.dataset.lk, els = [...n.closest('svg').querySelectorAll(`[data-lk="${k}"]`)];
+      const k = n.dataset.lk, now = performance.now();
+      if (lastTap && lastTap.k === k && now - lastTap.t < 350 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 24) { lastTap = null; lhToggle(k); e.preventDefault(); return; }      // double appui : verrouille / libère
+      const els = [...n.closest('svg').querySelectorAll(`[data-lk="${k}"]`)];
       els.forEach(q => q.classList.add('lkHold'));
-      lh = { els, x: e.clientX, y: e.clientY, t: setTimeout(() => {
-        lhStop(); lhDone = performance.now();
-        const on = !locks[k]; setLockKeys([k], on);
-        document.dispatchEvent(new CustomEvent('vp:toast', { detail: { t: `${LKN[k] || k} : ${on ? 'verrouillé' : 'libéré'}`, lock: on } }));
-        try { navigator.vibrate && navigator.vibrate(40); } catch (_) { /* pas de vibration */ }
-      }, 1000) };
+      lh = { k, els, x: e.clientX, y: e.clientY, t: setTimeout(() => { lhStop(); lastTap = null; lhToggle(k); }, 1000) };
     }, true);
     document.addEventListener('pointermove', e => { if (lh && Math.hypot(e.clientX - lh.x, e.clientY - lh.y) > 8) lhStop(); }, true);
-    ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, lhStop, true));
+    document.addEventListener('pointerup', () => { if (lh) lastTap = { k: lh.k, t: performance.now(), x: lh.x, y: lh.y }; lhStop(); }, true);      // appui court (ni glissé ni long) : candidat au double appui
+    document.addEventListener('pointercancel', () => { lastTap = null; lhStop(); }, true);
     document.addEventListener('click', e => { if (performance.now() - lhDone < 700 && e.target.closest && e.target.closest('#svgFace, #svgSide, #svgTop')) { e.stopPropagation(); e.preventDefault(); } }, true);      // le relâchement qui suit l'appui long n'est pas un clic
     document.addEventListener('contextmenu', e => { if (lh || performance.now() - lhDone < 700) e.preventDefault(); }, true); }
   const zlAct = t => { const z = t.closest('.zlk [data-zl]'), p = t.closest('.zlk [data-zlp]'); if (z) toggleKeys(ZL.find(q => q[0] === z.dataset.zl)[2]); else if (p) toggleLockSide(); return !!(z || p); };      // barre d'une vue agrandie : x, y, z, Zoom ; cadenas = volet Verrous
