@@ -325,12 +325,31 @@ function buildOptions() {
   }
   $('oEye').onclick = () => { const sh = showV(); setAll('pos', !sh.get('face', 'pos')); syncOptions(); };
   /* π : calculs en surbrillance. Activé = « Calcul config » coché sur toutes les vues (la valeur choisie s'écrit dans le graphique) ; on déploie la fenêtre inférieure sur la page Calculs. Réappui : désactivé. */
+  const piAuto = { v: store.pimem ? store.pimem.auto !== false : true }; let piHeld = false;
   $('oPi').onclick = () => {
+    if (piHeld) return;
     const sh = showV(), a = app(), on = sh.get('3d', 'calc') && a.simHl() != null;
     setAll('calc', !on);
-    if (!on) { store.band = true; save(); applyBand(); const tr = $('bandTrack'); tr.scrollTo({ left: tr.clientWidth * 1, behavior: 'smooth' }); }
+    if (!on && piAuto.v) { store.band = true; save(); applyBand(); const tr = $('bandTrack'); tr.scrollTo({ left: tr.clientWidth * 1, behavior: 'smooth' }); }      // renvoi automatique vers l'affichage des calculs (case de la fenêtre d'appui long)
     syncOptions();
   };
+  /* appui long (1 s) sur π : fenêtre du renvoi automatique ; le choix du moment n'est conservé pour les prochaines fois que par le bouton « mémoriser » */
+  { const pi = $('oPi'); let pt = 0;
+    const open = () => {
+      const d = document.createElement('div'); d.className = 'valDlg';
+      const draw = () => { const same = store.pimem && store.pimem.auto === piAuto.v;
+        d.innerHTML = `<div class="valCard" role="dialog" aria-label="Calculs en surbrillance"><b>Calculs en surbrillance (π)</b><label><input type="checkbox" data-pa${piAuto.v ? ' checked' : ''}> renvoi automatique vers l’affichage des calculs</label><button type="button" class="valMem">${same ? 'Choix mémorisé ✓' : 'Mémoriser ce choix pour les prochaines fois'}</button><button type="button" class="valOk">Fermer</button></div>`; };
+      draw();
+      d.addEventListener('change', e => { if (e.target.closest('[data-pa]')) { piAuto.v = e.target.checked; draw(); } });
+      d.addEventListener('click', e => {
+        if (e.target.closest('.valMem')) { store.pimem = { auto: piAuto.v }; save(); draw(); return; }
+        if (e.target === d || e.target.closest('.valOk')) d.remove();
+      });
+      document.body.append(d);
+    };
+    pi.addEventListener('pointerdown', () => { clearTimeout(pt); pt = setTimeout(() => { piHeld = true; open(); try { navigator.vibrate && navigator.vibrate(30); } catch (_) { /* pas de vibration */ } const eat = ev => { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => { document.removeEventListener('click', eat, true); piHeld = false; }, 1500); }, 1000); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => pi.addEventListener(n, () => clearTimeout(pt)));
+    pi.addEventListener('contextmenu', e => e.preventDefault()); }
   /* languette de gauche : rétracte (ou déploie) la ligne des cinq boutons d'affichage */
   const applyAff = () => { const off = !!store.aff; $('affBar').classList.toggle('off', off); document.body.classList.toggle('affOff', off); const t = $('affTab'); t.setAttribute('aria-expanded', String(!off)); t.setAttribute('aria-label', off ? 'Déployer les boutons d\u2019affichage' : 'Rétracter les boutons d\u2019affichage'); };
   $('affTab').onclick = () => { store.aff = !store.aff; save(); applyAff(); };
