@@ -388,5 +388,5 @@ body.mob #v3bar{position:absolute;z-index:6;left:8px;top:40%;transform:translate
 body.mob #v3bar button,body.mob #v3bar button[data-fit]{flex:none;width:38px;height:38px;min-width:0;padding:0;border-radius:50%;font-size:9.5px;letter-spacing:-.2px;font-weight:700;border-width:1.5px;background-color:var(--panel2)}
 /* bandeau des boutons d'affichage : contour jaune (comme le contour vert de la fenêtre inférieure) ; languette deux fois plus longue */
 body.mob .affBar:not(.off){margin:0 6px 6px;padding:4px 6px 4px 4px;border:1.5px solid #ffd23f;border-radius:14px}
-body.mob .affTab{height:80px}
-body.mob .affBar.off .affTab{height:80px}
+body.mob .affTab{width:52px;height:40px}
+body.mob .affBar.off .affTab{width:52px;height:40px}
