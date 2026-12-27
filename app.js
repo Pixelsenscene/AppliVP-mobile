@@ -635,7 +635,7 @@
     if (ab) {
       const NM = { lens: 'Lens', trans: 'Trans.', rot: 'Rot.', zoom: 'Zoom' }, CL = Object.fromEntries(DRAG_OPTS.map(o => [o[0], o[3]]));
       const rows = Object.keys(DV).filter(k => (k === cur || adv[k]) && (k !== 'zoom' || vpOf().zoomable));
-      ab.innerHTML = rows.map(k => `<div><b style="color:${CL[k]}">${NM[k]}</b><br>${DV[k]().join('\u2002')}</div>`).join('');
+      ab.innerHTML = rows.map(k => `<div><b style="color:${CL[k]}">${NM[k]}</b> ${DV[k]().join('\u2002')}</div>`).join('');
       ab.classList.toggle('empty', !rows.length);
     }
     box.querySelectorAll('button[data-m]').forEach(b => {

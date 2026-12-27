@@ -275,7 +275,7 @@ body.mob .mInfo{margin:0 4px;font-size:12.5px;color:var(--mut);line-height:1.35}
 
 /* ---------- Fenêtre inférieure : page Optique avancée (Lens shift, Translation, Rotation, Zoom, mire) ---------- */
 body.mob .mAdv{position:relative;display:flex;justify-content:center;align-items:center;min-height:100%;padding:34px 2px 30px}
-body.mob #bpAdv .dragSel{display:none;position:relative;left:auto;top:auto;transform:none;margin:0 0 0 70px;gap:20px;z-index:2}
+body.mob #bpAdv .dragSel{display:none;position:relative;left:auto;top:auto;transform:none;margin:0 0 0 70px;gap:22px;z-index:2}
 body.mob.is2d #bpAdv #dragSel,body.mob.is3d #bpAdv #dragSel3d{display:flex}      /* un exemplaire par mode : vue de face (2D) ou scène (3D) */
 body.mob #bpAdv #dragSel3d button.aimBtn.idle{pointer-events:auto}
 
@@ -392,8 +392,16 @@ body.mob .affTab{width:52px;height:40px}
 body.mob .affBar.off .affTab{width:52px;height:40px}
 body.mob .affTab{border-color:var(--acc);color:var(--acc)}
 /* Optique + : encadré des valeurs (icônes activées uniquement) tout à gauche de la fenêtre ; permanent (case cochée) ou seulement le temps d'une modification */
-body.mob .advBox{display:none;position:absolute;left:8px;top:50%;transform:translateY(-50%);width:94px;padding:5px 6px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-size:9.5px;line-height:1.25;color:var(--txt);white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}
-body.mob.dvConst .advBox:not(.empty){display:block}
+body.mob .advLeft{display:none;flex:1 1 0;min-width:0;justify-content:center;align-items:center;padding:0 4px}      /* zone entre le bord gauche de la fenêtre et la mire (1re icône) : l'encadré y est centré */
+body.mob.dvConst .advLeft:has(.advBox:not(.empty)){display:flex}
+body.mob .advBox{flex:none;width:113px;padding:6px 7px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-size:11.4px;line-height:1.25;color:var(--txt);white-space:normal;font-variant-numeric:tabular-nums;text-align:left;pointer-events:none}
 body.mob.dvConst .advVals{display:none}
-body.mob.dvConst .mAdv:has(.advBox:not(.empty)) #bpAdv .dragSel,body.mob.dvConst #bpAdv .mAdv:has(.advBox:not(.empty)) .dragSel{margin-left:122px;gap:11px}
 body.mob .advBox div+div{margin-top:3px}
+body.mob.dvConst .mAdv:has(.advBox:not(.empty)){padding-top:8px;padding-bottom:36px}
+body.mob.dvConst .mAdv:has(.advBox:not(.empty)){justify-content:flex-start}
+body.mob.dvConst #bpAdv .mAdv:has(.advBox:not(.empty)) .dragSel{gap:18px;flex:none}
+/* nom de chaque icône, discret, sous l'icône */
+body.mob #bpAdv .dragSel button[data-m]::after{content:attr(data-t);position:absolute;top:calc(100% + 3px);left:50%;transform:translateX(-50%);font-size:9px;font-weight:500;color:var(--mut);opacity:.85;white-space:nowrap;pointer-events:none}
+body.mob #bpAdv .dragSel button.aimBtn::after{content:"Viser";position:absolute;top:calc(100% + 3px);left:50%;transform:translateX(-50%);font-size:9px;font-weight:500;color:var(--mut);opacity:.85;pointer-events:none}
+body.mob #bpAdv .dragSel .dmsg{top:calc(100% + 24px)}
+body.mob.dvConst #bpAdv .mAdv:has(.advBox:not(.empty)) .dragSel button.rstBtn{left:auto;right:0;top:-44px;margin:0}      /* remise à zéro : au-dessus des icônes, à droite */
