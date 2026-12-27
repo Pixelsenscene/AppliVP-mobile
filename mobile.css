@@ -405,3 +405,11 @@ body.mob #bpAdv .dragSel button[data-m]::after{content:attr(data-t);position:abs
 body.mob #bpAdv .dragSel button.aimBtn::after{content:"Viser";position:absolute;top:calc(100% + 3px);left:50%;transform:translateX(-50%);font-size:9px;font-weight:500;color:var(--mut);opacity:.85;pointer-events:none}
 body.mob #bpAdv .dragSel .dmsg{top:calc(100% + 24px)}
 body.mob.dvConst #bpAdv .mAdv:has(.advBox:not(.empty)) .dragSel button.rstBtn{left:auto;right:0;top:-44px;margin:0}      /* remise à zéro : au-dessus des icônes, à droite */
+/* tablette (largeur >= 600 px) : le groupe d'icônes reste au centre de la fenêtre, l'encadré est centré entre le bord gauche et la mire. Sur téléphone, la place manque : l'encadré pousse les icônes (règles plus haut). */
+@media (min-width:600px){
+  body.mob.dvConst .mAdv:has(.advBox:not(.empty)){display:grid;grid-template-columns:1fr auto 1fr;justify-content:stretch}
+  body.mob.dvConst .mAdv:has(.advBox:not(.empty)) .advLeft{grid-column:1;flex:none}
+  body.mob.dvConst .mAdv:has(.advBox:not(.empty)) .dragSel{grid-column:2;margin-left:70px}
+  body.mob.dvConst #bpAdv .mAdv:has(.advBox:not(.empty)) .dragSel{gap:22px}
+  body.mob.dvConst #bpAdv .mAdv:has(.advBox:not(.empty)) .dragSel button.rstBtn{left:100%;right:auto;top:4px;margin-left:36px}
+}
