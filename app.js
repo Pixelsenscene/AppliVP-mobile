@@ -741,7 +741,6 @@
     for (const box of boxes) {      // les deux exemplaires des boutons (vue de face, scène 3D) se comportent à l'identique
       box.addEventListener('click', e => {      /* mire : la visée revient au centre de l'écran (comme « Viser le centre de l'écran » de l'option C) */
         const aim = e.target.closest('.aimBtn'); if (!aim) return;
-        if (in3d()) dragMsg(aim.dataset.t, false, 2000);                // page VP : l'appui affiche toujours le nom du bouton (2 s), même grisé
         if (aim.classList.contains('idle')) return;
         S.aim = null; if (adv.trans || adv.rot) S.rot = G.autoAim(S); render();
       });
@@ -767,7 +766,6 @@
         const b = e.target.closest('button[data-m]'); if (!b) return;
         e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) { /* pointeur synthétique */ }
         const k = b.dataset.m;
-        if (in3d()) dragMsg((DRAG_OPTS.find(o => o[0] === k) || [])[1] || k, false, 2000);      // page VP : l'appui affiche toujours le nom du bouton (2 s), actif ou non
         rollMode = false;                                           // depuis l'icône : pan / tilt (ou le mouvement de l'icône)
         if (k === 'zoom' && !vpOf().zoomable) { dragMsg('Focale fixe : zoom indisponible pour ce VP'); return; }
         setOpt(k, true); adv.drag = k; render();
