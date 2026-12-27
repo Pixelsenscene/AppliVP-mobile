@@ -383,3 +383,6 @@ body.mob .dispSel button[data-d=follow].foll{border-color:var(--eye);color:#d3cc
 .valNone{align-self:flex-start;color:var(--acc);font-size:13px;text-decoration:underline;cursor:pointer}
 .valWarn{color:#ff5d5d;font-size:13px}
 #pgWithGfx{margin-left:auto;margin-right:10px;color:var(--acc);font-size:13px;text-decoration:underline;cursor:pointer;white-space:nowrap}
+/* 3D : les vues préconfigurées (3D, Face, Côté, Dessus, Fit) en colonne, à gauche du graphique, à la taille des boutons ronds des vues 2D */
+body.mob #v3bar{position:absolute;z-index:6;left:8px;top:40%;transform:translateY(-50%);flex-direction:column;gap:6px;padding:0;width:38px;touch-action:auto}
+body.mob #v3bar button,body.mob #v3bar button[data-fit]{flex:none;width:38px;height:38px;min-width:0;padding:0;border-radius:50%;font-size:9.5px;letter-spacing:-.2px;font-weight:700;border-width:1.5px;background-color:var(--panel2)}
