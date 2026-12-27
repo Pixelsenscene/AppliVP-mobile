@@ -105,11 +105,28 @@ function buildShell() {
   const setPin = i => { bandPin = i; qa('button', dots).forEach((b, k) => b.classList.toggle('pin', k === i)); };
   let pinT = 0, pinFired = false, pinX = 0, pinY = 0, settleT = 0;
   const pinStop = () => { clearTimeout(pinT); qa('.holding', dots).forEach(b => b.classList.remove('holding')); };
+  /* appui long (1 s) sur l'onglet « Optique + » : fenêtre « afficher constamment les valeurs » (au-dessus des icônes) ; le choix du moment n'est conservé que par « mémoriser ce choix » */
+  const dvc = { v: store.dvmem ? store.dvmem.on !== false : true };
+  const applyDv = () => document.body.classList.toggle('dvConst', dvc.v); applyDv();
+  const openDv = () => {
+    const d = document.createElement('div'); d.className = 'valDlg';
+    const draw = () => { const same = store.dvmem && store.dvmem.on === dvc.v;
+      d.innerHTML = `<div class="valCard" role="dialog" aria-label="Optique +"><b>Optique +</b><label><input type="checkbox" data-dv${dvc.v ? ' checked' : ''}> afficher constamment les valeurs</label><button type="button" class="valMem">${same ? 'Choix mémorisé ✓' : 'Mémoriser ce choix'}</button><button type="button" class="valOk">Fermer</button></div>`; };
+    draw();
+    d.addEventListener('change', e => { if (e.target.closest('[data-dv]')) { dvc.v = e.target.checked; applyDv(); draw(); } });
+    d.addEventListener('click', e => {
+      if (e.target.closest('.valMem')) { store.dvmem = { on: dvc.v }; save(); draw(); return; }
+      if (e.target === d || e.target.closest('.valOk')) d.remove();
+    });
+    document.body.append(d);
+  };
   dots.addEventListener('pointerdown', e => {
     const b = e.target.closest('[data-i]'); if (!b) return;
     pinFired = false; pinX = e.clientX; pinY = e.clientY; pinStop(); b.classList.add('holding');
     pinT = setTimeout(() => {
-      pinFired = true; pinStop(); const i = +b.dataset.i; setPin(i);
+      pinFired = true; pinStop(); const i = +b.dataset.i;
+      if (i === 3) { try { navigator.vibrate && navigator.vibrate(30); } catch (_) { /* pas de vibration */ } openDv(); return; }      // Optique + : la fenêtre remplace le maintien de page
+      setPin(i);
       tr.scrollTo({ left: tr.clientWidth * i, behavior: 'smooth' }); try { navigator.vibrate && navigator.vibrate(30); } catch (_) { /* pas de vibration */ }
     }, 1000);
   });

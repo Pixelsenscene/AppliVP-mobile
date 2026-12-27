@@ -628,8 +628,12 @@
     box.querySelector('.rstBtn').classList.toggle('show', !!cur && rstModified(cur));      // visible quand l'icône active a un paramètre modifié
     box.querySelector('.aimBtn').classList.toggle('idle', !!centered);
     box.querySelector('.rollDot')?.classList.toggle('on', rollMode);
+    const f1 = v => (Math.round(v * 10) / 10).toString().replace('.', ',');
+    const DV = { lens: () => [`${f1(S.sx * 100)} %`, `${f1(S.sy * 100)} %`], trans: () => [`x ${f1(S.x)}`, `y ${f1(S.y)}`, `z ${f1(S.z)}`],
+      rot: () => { const q = S.rot || rstAimed(); return [`${f1(q.pan)}°`, `${f1(q.tilt)}°`, `${f1((q.roll) || 0)}°`]; }, zoom: () => [`${f1(S.zoom)} %`] };
     box.querySelectorAll('button[data-m]').forEach(b => {
       const k = b.dataset.m;
+      if (DV[k]) { let v = b.querySelector('.dval'); if (!v) { v = document.createElement('span'); v.className = 'dval'; b.append(v); } const t = DV[k]().join('\n'); if (v.textContent !== t) v.textContent = t; }      // valeurs au-dessus des icônes (page Optique +)
       b.className = (k === cur ? 'on' : adv[k] && (k !== 'zoom' || vpOf().zoomable) ? 'chk' : 'off')
         ;
       if (k === 'rot' && rollMode) b.classList.add('roll');
