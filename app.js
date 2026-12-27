@@ -631,9 +631,15 @@
     const f1 = v => (Math.round(v * 10) / 10).toString().replace('.', ',');
     const DV = { lens: () => [`${f1(S.sx * 100)} %`, `${f1(S.sy * 100)} %`], trans: () => [`x ${f1(S.x)}`, `y ${f1(S.y)}`, `z ${f1(S.z)}`],
       rot: () => { const q = S.rot || rstAimed(); return [`${f1(q.pan)}°`, `${f1(q.tilt)}°`, `${f1((q.roll) || 0)}°`]; }, zoom: () => [`${f1(S.zoom)} %`] };
+    const ab = $('advBox');      // encadré à gauche de la page Optique + : valeurs des seules icônes activées
+    if (ab) {
+      const NM = { lens: 'Lens', trans: 'Trans.', rot: 'Rot.', zoom: 'Zoom' }, CL = Object.fromEntries(DRAG_OPTS.map(o => [o[0], o[3]]));
+      const rows = Object.keys(DV).filter(k => (k === cur || adv[k]) && (k !== 'zoom' || vpOf().zoomable));
+      ab.innerHTML = rows.map(k => `<div><b style="color:${CL[k]}">${NM[k]}</b><br>${DV[k]().join('\u2002')}</div>`).join('');
+      ab.classList.toggle('empty', !rows.length);
+    }
     box.querySelectorAll('button[data-m]').forEach(b => {
       const k = b.dataset.m;
-      if (DV[k]) { let v = b.querySelector('.dval'); if (!v) { v = document.createElement('span'); v.className = 'dval'; b.append(v); } const t = DV[k]().join('\n'); if (v.textContent !== t) v.textContent = t; }      // valeurs au-dessus des icônes (page Optique +)
       b.className = (k === cur ? 'on' : adv[k] && (k !== 'zoom' || vpOf().zoomable) ? 'chk' : 'off')
         ;
       if (k === 'rot' && rollMode) b.classList.add('roll');

@@ -391,10 +391,9 @@ body.mob .affBar:not(.off){margin:0 6px 6px;padding:4px 6px 4px 4px;border:1.5px
 body.mob .affTab{width:52px;height:40px}
 body.mob .affBar.off .affTab{width:52px;height:40px}
 body.mob .affTab{border-color:var(--acc);color:var(--acc)}
-/* Optique + : valeurs au-dessus des icônes ; permanentes (case cochée) ou seulement le temps d'une modification */
-body.mob.dvConst .mAdv{padding-top:46px}
-body.mob.dvConst .advVals{display:none}      /* valeurs permanentes au-dessus des icônes : la ligne temporaire du haut devient inutile */
-body.mob #bpAdv .dragSel button{position:relative}
-body.mob .dragSel .dval{display:none}
-body.mob #bpAdv .dragSel .dval{display:block;position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);white-space:pre;text-align:center;font-size:9.5px;line-height:1.15;font-weight:700;color:var(--c,#cfd8e3);opacity:0;transition:opacity .2s;pointer-events:none}
-body.mob.dvConst #bpAdv .dragSel .dval{opacity:1}
+/* Optique + : encadré des valeurs (icônes activées uniquement) tout à gauche de la fenêtre ; permanent (case cochée) ou seulement le temps d'une modification */
+body.mob .advBox{display:none;position:absolute;left:8px;top:50%;transform:translateY(-50%);width:94px;padding:5px 6px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-size:9.5px;line-height:1.25;color:var(--txt);white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}
+body.mob.dvConst .advBox:not(.empty){display:block}
+body.mob.dvConst .advVals{display:none}
+body.mob.dvConst .mAdv:has(.advBox:not(.empty)) #bpAdv .dragSel,body.mob.dvConst #bpAdv .mAdv:has(.advBox:not(.empty)) .dragSel{margin-left:122px;gap:11px}
+body.mob .advBox div+div{margin-top:3px}
