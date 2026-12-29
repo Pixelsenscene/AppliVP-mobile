@@ -612,7 +612,8 @@
     else if (m === 'rot' && S.rot) h = rollMode ? f('Roll', S.rot.roll || 0, 1, '°') : f('Pan', S.rot.pan, 1, '°') + f('Tilt', S.rot.tilt, 1, '°');
     if (!h) return;
     e.innerHTML = h; e.classList.add('show');
-    clearTimeout(dvT); dvT = setTimeout(() => e.classList.remove('show'), 3000);
+    const g = $('advGfx'); if (g) { g.innerHTML = h; g.classList.add('show'); }      // iPhone : même texte, en bas à gauche de la fenêtre du graphique
+    clearTimeout(dvT); dvT = setTimeout(() => { e.classList.remove('show'); if (g) g.classList.remove('show'); }, 3000);
   }
   function drawDragSel(r) {
     const cur = dragMode(), centered = r && r.valid && Math.abs(r.B.T[0]) < 0.01 && Math.abs(r.B.T[2] - S.sh / 2) < 0.01;      /* mire : grisée quand l'axe du faisceau tombe déjà sur le centre de l'écran */
