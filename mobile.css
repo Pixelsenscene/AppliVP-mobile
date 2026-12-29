@@ -427,6 +427,6 @@ body.mob .advGfx{display:none}
   body.mob .advGfx{display:flex;flex-direction:column;gap:2px;position:absolute;left:12px;bottom:34px;z-index:5;font-size:14px;font-weight:700;color:var(--txt);text-shadow:0 1px 3px #000,0 0 6px #000;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}
   body.mob .advGfx.show{opacity:1}
   body.mob .advGfx span{display:block}
-  body.mob .advGfx i{font-style:normal;color:var(--mut);font-weight:500;margin-right:3px}
+  body.mob .advGfx i{font-style:normal;font-weight:700;margin-right:3px}
   body.mob .advVals{display:none}
 }

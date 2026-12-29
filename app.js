@@ -604,7 +604,8 @@
   let dvT = 0;
   function dragVals(m, withY) {
     const e = $('advVals'); if (!e) return;
-    const f = (l, v, n, u) => `<span><i>${l}</i> <b>${fm(v, n)}${u}</b></span>`;
+    const col = (DRAG_OPTS.find(o => o[0] === m) || [])[3] || 'inherit';      // couleur de l'icône, comme l'encadré de l'iPad
+    const f = (l, v, n, u) => `<span><i style="color:${col}">${l}</i> <b>${fm(v, n)}${u}</b></span>`;
     let h = '';
     if (m === 'lens') h = f('Lens shift H', S.sx * 100, 0, ' %') + f('V', S.sy * 100, 0, ' %');
     else if (m === 'zoom') h = f('Zoom', S.zoom, 0, ' %');
@@ -612,8 +613,8 @@
     else if (m === 'rot' && S.rot) h = rollMode ? f('Roll', S.rot.roll || 0, 1, '°') : f('Pan', S.rot.pan, 1, '°') + f('Tilt', S.rot.tilt, 1, '°');
     if (!h) return;
     e.innerHTML = h; e.classList.add('show');
-    const g = $('advGfx'); if (g) { g.innerHTML = h; g.classList.add('show'); }      // iPhone : même texte, en bas à gauche de la fenêtre du graphique
-    clearTimeout(dvT); dvT = setTimeout(() => { e.classList.remove('show'); if (g) g.classList.remove('show'); }, 3000);
+    const gs = [...document.querySelectorAll('.advGfx')]; gs.forEach(g => { g.innerHTML = h; g.classList.add('show'); });      // iPhone : même texte, en bas à gauche de la fenêtre du graphique
+    clearTimeout(dvT); dvT = setTimeout(() => { e.classList.remove('show'); gs.forEach(g => g.classList.remove('show')); }, 3000);
   }
   function drawDragSel(r) {
     const cur = dragMode(), centered = r && r.valid && Math.abs(r.B.T[0]) < 0.01 && Math.abs(r.B.T[2] - S.sh / 2) < 0.01;      /* mire : grisée quand l'axe du faisceau tombe déjà sur le centre de l'écran */

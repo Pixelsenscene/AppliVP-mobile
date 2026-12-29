@@ -714,7 +714,7 @@ function init(a) {
   api = a; stage = $('stage3d');
   stage.innerHTML = `<canvas id="cv3d"></canvas>
     <button type="button" class="vpFind" id="vpFind" hidden aria-label="Ramener le VP dans la vue" title="Le VP est hors de la vue : élargir pour voir l’écran et le VP">VP</button>
-    `;
+    <div class="advGfx"></div>`;
   cv = $('cv3d'); ctx = cv.getContext('2d'); inited = true;
   cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointermove', onMove); cv.addEventListener('pointerup', onUp); cv.addEventListener('pointercancel', onUp);
   cv.addEventListener('wheel', onWheel, { passive: false }); cv.addEventListener('contextmenu', e => e.preventDefault());
