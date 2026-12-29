@@ -414,3 +414,10 @@ body.mob.dvConst #bpAdv .mAdv:has(.advBox:not(.empty)) .dragSel button.rstBtn{le
 }
 body.mob #bpAdv{overflow:hidden}
 body.mob #bpAdv .mAdv{height:100%;min-height:0}      /* pas de défilement : les icônes ne bougent pas verticalement */
+/* test : sur téléphone (< 600 px) pas d'encadré de valeurs, seulement les icônes (centrées, espacées comme sur tablette) */
+@media (max-width:599px){
+  body.mob .advLeft,body.mob.dvConst .advLeft:has(.advBox:not(.empty)){display:none}
+  body.mob.dvConst .mAdv:has(.advBox:not(.empty)){justify-content:center}
+  body.mob.dvConst #bpAdv .mAdv:has(.advBox:not(.empty)) .dragSel{gap:22px;flex:initial}
+  body.mob.dvConst #bpAdv .mAdv:has(.advBox:not(.empty)) .dragSel button.rstBtn{left:100%;right:auto;top:4px;margin-left:36px}
+}
