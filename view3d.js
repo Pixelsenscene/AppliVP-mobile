@@ -183,7 +183,7 @@ function drawScene(g) {
     fillPoly(p, null, frontVisible ? col : COL.grey, 3);
     if (frontVisible && g.q) {
       const q = poly3(g.q); if (q) fillPoly(q, null, COL.acc, 1.8);
-      for (const c3 of g.q) { const c = cc(c3); if (c[2] > NEAR) { const q = proj(c); ctx.beginPath(); ctx.arc(q[0], q[1], 5, 0, 6.2832); ctx.strokeStyle = 'rgba(156,201,255,.85)'; ctx.lineWidth = 1.2; ctx.stroke(); } }      // coins : glisser = zoom
+      if (drag && drag.type === 'zoom') for (const c3 of g.q) { const c = cc(c3); if (c[2] > NEAR) { const q = proj(c); ctx.beginPath(); ctx.arc(q[0], q[1], 5, 0, 6.2832); ctx.strokeStyle = 'rgba(156,201,255,.85)'; ctx.lineWidth = 1.2; ctx.stroke(); } }      // coins : glisser = zoom
       if (g.T) { const a = g.T, r = .12; strokeSeg(seg3(sub(a, mul(g.fr.right, r)), add(a, mul(g.fr.right, r))), 'rgba(255,255,255,.8)', 1.3); strokeSeg(seg3(sub(a, mul(g.fr.up, r)), add(a, mul(g.fr.up, r))), 'rgba(255,255,255,.8)', 1.3); }
     }
   } });

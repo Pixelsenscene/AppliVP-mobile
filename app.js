@@ -1327,7 +1327,7 @@
       if (free) svg.append(el('circle', { class: 'handle beamHandle', cx: hx, cy: hy, r: 30, fill: 'transparent' }));
     }
     if (r.valid && !isThumb(svg) && (!simple || (dd && dd.adv))) Q.forEach((c, i) => {      // coins du faisceau : glisser = zoom
-      svg.append(el('circle', { cx: F.X(c[0]), cy: F.Y(c[1]), r: 5, fill: 'none', stroke: '#9cc9ff', 'stroke-width': 1.2, opacity: .8, 'pointer-events': 'none' }));
+      if (zd) svg.append(el('circle', { cx: F.X(c[0]), cy: F.Y(c[1]), r: 5, fill: 'none', stroke: '#9cc9ff', 'stroke-width': 1.2, opacity: .8, 'pointer-events': 'none' }));      // visible seulement pendant le glisser
       svg.append(el('circle', { class: 'handle cornerHandle', cx: F.X(c[0]), cy: F.Y(c[1]), r: 22, fill: 'transparent' }));
     });
     const vpHandle = VPp && (simple || (!isThumb(svg) && !$('p-calc').classList.contains('cfg')));      // le VP se déplace au doigt en x et z (les axes verrouillés ne bougent pas)
@@ -1456,7 +1456,7 @@
   function cornerHandles(svg, pts) {      // extrémités du faisceau sur la ligne de l'écran (vues de côté et de dessus) : glisser = zoom
     if (isThumb(svg)) return;
     pts.forEach(([x, y]) => {
-      svg.append(el('circle', { cx: x, cy: y, r: 5, fill: 'none', stroke: '#9cc9ff', 'stroke-width': 1.2, opacity: .8, 'pointer-events': 'none' }));
+      if (zd) svg.append(el('circle', { cx: x, cy: y, r: 5, fill: 'none', stroke: '#9cc9ff', 'stroke-width': 1.2, opacity: .8, 'pointer-events': 'none' }));
       svg.append(el('circle', { class: 'handle cornerHandle', cx: x, cy: y, r: 20, fill: 'transparent' }));
     });
   }
