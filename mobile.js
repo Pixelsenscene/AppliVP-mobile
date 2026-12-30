@@ -261,9 +261,27 @@ function buildPager() {
   ['pointerup', 'pointercancel'].forEach(t => bar.addEventListener(t, () => { down = false; cur = null; lastPtr = Date.now(); }));
   bar.addEventListener('click', e => { if (e.isTrusted && Date.now() - lastPtr < 800) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);      // le clic « réel » est déjà pris en compte à l'appui
   bar.onclick = e => { const b = e.target.closest('[data-v]'); if (b) setV2(b.dataset.v); };      // clavier, ou clic sans appui préalable
+  /* balayage horizontal d'un doigt sur le fond d'une vue 2D : vue suivante / précédente, en boucle (Face → Côté → Dessus → Face). Un appui qui a saisi le VP, le faisceau, un cercle ou une valeur n'est pas concerné. */
+  { let sw = null, multi = 0;
+    const viz = $('viz');
+    viz.addEventListener('pointerdown', e => {
+      multi++; if (multi > 1) { sw = null; return; }
+      if (on3d || e.pointerType === 'mouse' || e.defaultPrevented || e.target.closest('[data-lk],button,.advGfx')) { sw = null; return; }
+      sw = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId };
+    });
+    const fin = e => {
+      multi = Math.max(0, multi - 1); const s = sw; sw = null;
+      if (!s || e.type === 'pointercancel' || e.pointerId !== s.id) return;
+      const dx = e.clientX - s.x, dy = e.clientY - s.y;
+      if (Math.abs(dx) < 70 || Math.abs(dx) < 1.8 * Math.abs(dy) || Date.now() - s.t > 800) return;
+      const i = V2.indexOf(v2), n = dx < 0 ? 1 : -1;
+      setV2(V2[(i + n + V2.length) % V2.length], n);
+    };
+    viz.addEventListener('pointerup', fin); viz.addEventListener('pointercancel', fin);
+  }
   setV2(v2, 0, true);
 }
-function setV2(v, dir = 0, init) {      // seuls les trois boutons Face / Côté / Dessus changent de vue (pas de balayage : on risquerait de déplacer le VP par mégarde)
+function setV2(v, dir = 0, init) {      // les boutons Face / Côté / Dessus, ou un balayage sur le fond d'une vue, changent de vue
   if (!V2.includes(v)) v = 'face';      // une seule vue à la fois (face, côté ou dessus)
   v2 = v; store.v2 = v; save();
   vizEl.dataset.v = v; vizEl.dataset.dir = dir > 0 ? 'l' : dir < 0 ? 'r' : '';
