@@ -636,8 +636,14 @@
     const ab = $('advBox');      // encadré à gauche de la page Optique + : valeurs des seules icônes activées
     if (ab) {
       const NM = { lens: 'Lens', trans: 'Trans.', rot: 'Rot.', zoom: 'Zoom' }, CL = Object.fromEntries(DRAG_OPTS.map(o => [o[0], o[3]]));
-      const rows = Object.keys(DV).filter(k => (k === cur || adv[k]) && (k !== 'zoom' || vpOf().zoomable));
-      ab.innerHTML = rows.map(k => `<div><b style="color:${CL[k]}">${NM[k]}</b> ${DV[k]().join('\u2002')}</div>`).join('');
+      const rows = Object.keys(DV).filter(k => k !== 'zoom' || vpOf().zoomable);      // toutes les valeurs dès le départ
+      ab._last = ab._last || {}; ab._mv = ab._mv || {};
+      for (const k of rows) {      // une valeur qui bouge passe en plus grand et en gras, jusqu'à 2 s après le dernier changement (donc après le relâchement)
+        const t = DV[k]().join('|');
+        if (ab._last[k] !== undefined && ab._last[k] !== t) { ab._mv[k] = true; clearTimeout(ab['_t' + k]); ab['_t' + k] = setTimeout(() => { ab._mv[k] = false; const d = ab.querySelector(`[data-k="${k}"]`); if (d) d.classList.remove('mv'); }, 2000); }
+        ab._last[k] = t;
+      }
+      ab.innerHTML = rows.map(k => `<div data-k="${k}"${ab._mv[k] ? ' class="mv"' : ''}><b style="color:${CL[k]}">${NM[k]}</b> ${DV[k]().join('\u2002')}</div>`).join('');
       ab.classList.toggle('empty', !rows.length);
     }
     box.querySelectorAll('button[data-m]').forEach(b => {

@@ -430,3 +430,4 @@ body.mob .advGfx{display:none}
   body.mob .advGfx i{font-style:normal;font-weight:700;margin-right:3px}
   body.mob .advVals{display:none}
 }
+body.mob .advBox div.mv{font-size:13.7px;font-weight:700}      /* valeur en mouvement : +20 % et gras */
