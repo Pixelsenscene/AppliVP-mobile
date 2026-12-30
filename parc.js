@@ -121,7 +121,41 @@ function usable() {
   if (!Object.keys(out).length) out['Projecteur standard'] = toVP({ name: 'Projecteur standard' });
   return out;
 }
-window.Parc = { usable, openIO: tab => window.VPIO.open(ioSpec(), tab), resLabel, aspectOf };
+/* ---------- Nouveau VP (page Choix VP de l'iPhone / iPad) : fenêtre centrale pour compléter la fiche, puis ajout au parc ---------- */
+function addDialog(init) {
+  return new Promise(resolve => {
+    const d = Object.assign(blank(), init || {}); d.selected = true;
+    let n = 1, base = d.name || 'Nouveau VP'; d.name = base;
+    while (recs.some(r => r.name.trim().toLowerCase() === d.name.toLowerCase())) d.name = `${base} ${++n}`;
+    if (!d.fw || !d.fh) { const a = aspectOf(d); d.fw = a[0]; d.fh = a[1]; }
+    fillStd(d);
+    const secs = [...new Set(FIELDS.map(f => f.sec))];
+    const back = document.createElement('div'); back.className = 'nvBack';
+    back.innerHTML = `<div class="nvCard" role="dialog" aria-label="Nouveau VP"><h3>Nouveau VP</h3><div class="serr hidden" id="nvErr"></div>
+      <div class="nvBody">${secs.map(s => `<section class="fsec"><h4>${s}</h4><div class="fgrid">${FIELDS.filter(f => f.sec === s).map(f =>
+        `<div class="f ${f.wide ? 'wide' : ''}"><label for="nv_${f.k}">${f.label}</label>${inputHtml(f, d).replace(/id="f_/g, 'id="nv_')}${f.hint ? `<small>${f.hint}</small>` : ''}</div>`).join('')}</div></section>`).join('')}
+        <label class="schk"><input type="checkbox" id="nv_selected" checked> Utilisable dans la page Calcul</label></div>
+      <div class="nvBtns"><button type="button" class="hbtn" id="nvCancel">Annuler</button><button type="button" class="hbtn primary" id="nvOk">Ajouter au parc</button></div></div>`;
+    document.body.append(back);
+    const close = v => { back.remove(); resolve(v); };
+    back.addEventListener('input', e => {
+      const el = e.target, f = FBY[el.dataset.k]; if (!f) return;
+      d[f.k] = f.type === 'num' ? parseNum(el.value) : f.type === 'tri' ? (el.value === '' ? null : el.value === '1') : (el.value === '' ? null : el.value);
+      if (d.std) d.std = d.std.filter(k => k !== f.k);
+    });
+    back.addEventListener('change', e => { if (e.target.id === 'nv_selected') d.selected = e.target.checked; });
+    $('nvCancel').onclick = () => close(null);
+    back.addEventListener('pointerdown', e => { if (e.target === back) close(null); });
+    $('nvOk').onclick = () => {
+      d.name = (d.name || '').trim();
+      const e = validate(d), box = $('nvErr');
+      box.classList.toggle('hidden', !e.length); box.innerHTML = e.map(x => `<div>${esc(x)}</div>`).join('');
+      if (e.length) { back.querySelector('.nvBody').scrollTop = 0; return; }
+      const rec = { ...d, std: [...(d.std || [])] }; recs.push(rec); persist(); renderList(); close(rec.name);
+    };
+  });
+}
+window.Parc = { usable, openIO: tab => window.VPIO.open(ioSpec(), tab), addDialog };
 
 /* ---------- Fenêtre modale, message ---------- */
 function modal(title, html, buttons) {
@@ -283,8 +317,8 @@ async function guard() {                              // modifications non enreg
   if (!draft || !dirty) return true;
   return (await modal('Modifications non enregistrées', '<p>La fiche en cours a été modifiée.</p>', [['Rester', false], ['Abandonner les modifications', true, 'danger']]));
 }
-function validate() {
-  const d = draft, e = [];
+function validate(d = draft) {
+  const e = [];
   if (!d.name || !d.name.trim()) e.push('Le nom est obligatoire.');
   else if (recs.some(r => r.id !== d.id && r.name.trim().toLowerCase() === d.name.trim().toLowerCase())) e.push('Un projecteur porte déjà ce nom.');
   ['resW', 'resH', 'fw', 'fh', 'lm', 'rmin', 'rmax'].forEach(k => { if (!empty(d[k]) && !(d[k] > 0)) e.push(`${FBY[k].label} : valeur positive attendue.`); });

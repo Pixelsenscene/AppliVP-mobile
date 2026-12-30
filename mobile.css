@@ -438,32 +438,54 @@ body.mob .dragSel button.blk2{animation:blk2 1s ease-in-out 1}
 /* « Zoom = … % » (glisser d'un coin du faisceau) : visible aussi sur iPad */
 body.mob .advGfx.zd{display:flex;flex-direction:column;gap:2px;position:absolute;left:12px;bottom:34px;z-index:5;font-size:14px;font-weight:700;color:var(--txt);text-shadow:0 1px 3px #000,0 0 6px #000;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}
 body.mob .advGfx.zd.show{opacity:1}
-/* Choix VP en deux parties : à gauche le choix dans le parc, à droite le VP rapide (ratio / résolution saisis à la main) */
-body.mob #bpVp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:0 10px;align-items:start}
-body.mob #bpVp .mVpBox{gap:6px;padding:4px 2px;min-width:0}
+/* Choix VP : menu du parc à gauche + bouton vert « Nouveau VP » à droite ; en mode nouveau VP, le menu laisse la place à ratio / résolution / lumens */
+body.mob #bpVp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center}
+body.mob #bpVp .mVpBox{min-width:0;gap:6px;padding:4px 2px}
 body.mob #bpVp .mVpBox .mvp{flex-wrap:wrap;gap:6px}
-body.mob #bpVp .mVpBox .mvp select{flex:1 1 100%;height:38px;font-size:14px}
+body.mob #bpVp .mVpBox .mvp select{order:-1;flex:1 1 100%;height:38px;font-size:14px}
 body.mob #bpVp .mVpBox .mvp .sq,body.mob #bpVp .mVpBox .mvp .mvLk{width:36px;height:34px;border-radius:10px}
-body.mob #bpVp .mInfo{font-size:11px;margin:0 2px}
-body.mob .mVpQuick{min-width:0;display:flex;flex-direction:column;gap:5px;padding:4px 0 4px 10px;border-left:1px solid var(--line);font-size:12px}
-body.mob .mVpQuick .qh{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
-body.mob .mVpQuick .qh b{font-size:11.5px;font-weight:700;color:var(--ok)}
-body.mob .mVpQuick .qfix{display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--txt)}
-body.mob .mVpQuick .qfix input{width:16px;height:16px;margin:0;accent-color:var(--ok)}
-body.mob .mVpQuick .qr{display:flex;align-items:center;gap:5px;color:var(--mut)}
-body.mob .mVpQuick .qin{flex:1 1 0;min-width:0;width:0;height:32px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);padding:0 6px;font-size:14px;text-align:center;font-variant-numeric:tabular-nums}
-body.mob .mVpQuick.on .qin{border-color:var(--ok)}
-body.mob .mVpQuick .qin:disabled{opacity:.45}
-body.mob .mVpQuick .qu{flex:none;font-size:11px;white-space:nowrap}
-body.mob .mVpQuick [hidden]{display:none}
-body.mob .mVpQuick .qback{font-size:11.5px;color:var(--acc);text-decoration:underline;cursor:pointer;align-self:flex-start}
-body.mob #bpVp .mVpBox .mvp select{order:-1}
-body.mob #bpVp .mVpBox{gap:4px;padding:0 2px}
-body.mob #bpVp .mVpBox .mvp .sq,body.mob #bpVp .mVpBox .mvp .mvLk{height:32px}
-body.mob #bpVp .mVpBox .mvp select{height:34px}
-body.mob #bpVp .mInfo{line-height:1.25}
-body.mob .mVpQuick{gap:3px;padding-top:0}
-body.mob .mVpQuick .qin{height:28px;font-size:13.5px}
-body.mob .mVpQuick .qh b{font-size:11px}
-body.mob .mVpQuick .qfix{font-size:11px}
-body.mob .mVpQuick .qback{font-size:11px}
+body.mob #bpVp .mInfo{font-size:11px;line-height:1.25;margin:0 2px}
+body.mob #bpVp [hidden]{display:none!important}
+body.mob .nvSide{display:flex;flex-direction:column;gap:8px;align-items:stretch;justify-content:center}
+body.mob .nvBtn{min-height:40px;padding:6px 14px;border-radius:12px;border:1.5px solid var(--ok);background:var(--ok);color:#06210f;font-weight:800;font-size:13.5px;line-height:1.15}
+body.mob .nvBtn.ghost{background:transparent;color:var(--ok)}
+body.mob .nvForm{display:flex;flex-direction:column;gap:6px;min-width:0;padding:2px}
+body.mob .nvRow{display:flex;align-items:center;gap:6px;color:var(--mut)}
+body.mob .nvRow b{flex:0 0 78px;font-size:12.5px;font-weight:700;color:var(--ok)}
+body.mob .nvRow .qin{flex:1 1 0;min-width:0;width:0;height:32px;border-radius:9px;border:1px solid var(--ok);background:var(--panel2);color:var(--txt);padding:0 6px;font-size:14px;text-align:center;font-variant-numeric:tabular-nums;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+body.mob .nvRow .qu{flex:none;font-size:11px;white-space:nowrap;width:22px}
+/* roue déroulante (appui 1 s sur un champ) */
+.whBack{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center}
+.whCard{background:var(--panel);border:1.5px solid var(--ok);border-radius:16px;padding:12px 16px;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:190px;color:var(--txt)}
+.whCard b{font-size:13px;color:var(--ok)}
+.whBox{position:relative;height:190px;width:100%}
+.whSel{position:absolute;left:0;right:0;top:76px;height:38px;border-top:1px solid var(--ok);border-bottom:1px solid var(--ok);pointer-events:none;background:rgba(80,200,120,.08)}
+.whList{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;padding:76px 0;box-sizing:border-box;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.whList::-webkit-scrollbar{display:none}
+.whIt{display:flex;align-items:center;justify-content:center;scroll-snap-align:center;font-size:17px;color:var(--mut);font-variant-numeric:tabular-nums}
+.whIt.c{color:var(--txt);font-weight:800;font-size:20px}
+.whCard .nvBtn{align-self:stretch;min-height:36px;border-radius:12px;border:1.5px solid var(--ok);background:var(--ok);color:#06210f;font-weight:800}
+/* fenêtre « Nouveau VP » (fiche du parc) : au centre, arrière-plan flouté */
+.nvBack{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:14px}
+.nvCard{background:var(--panel);border:1.5px solid var(--ok);border-radius:18px;width:min(560px,100%);max-height:88vh;display:flex;flex-direction:column;padding:14px;gap:10px;color:var(--txt)}
+.nvCard h3{margin:0;font-size:16px;color:var(--ok)}
+.nvBody{overflow-y:auto;flex:1 1 auto;-webkit-overflow-scrolling:touch;padding-right:2px}
+.nvCard .fsec h4{margin:10px 0 6px;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.nvCard .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.nvCard .f.wide{grid-column:1 / -1}
+.nvCard .f label{display:block;font-size:11.5px;color:var(--mut);margin-bottom:2px}
+.nvCard .f small{display:block;font-size:10.5px;color:var(--mut);opacity:.8}
+.nvCard input[type=text],.nvCard select,.nvCard textarea{width:100%;box-sizing:border-box;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);padding:0 8px;font-size:14px}
+.nvCard textarea{height:auto;padding:6px 8px}
+.nvCard .iw{display:flex;align-items:center;gap:6px}.nvCard .iw em{font-style:normal;font-size:11px;color:var(--mut)}
+.nvCard .schk{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px}
+.nvCard .serr{background:rgba(255,90,90,.12);border:1px solid #ff5a5a;color:#ff9a9a;border-radius:10px;padding:6px 10px;font-size:12.5px}
+.nvCard .serr.hidden{display:none}
+.nvBtns{display:flex;gap:10px;justify-content:flex-end}
+.nvBtns .hbtn{min-height:40px;padding:6px 16px;border-radius:12px;border:1.5px solid var(--ok);background:transparent;color:var(--ok);font-weight:700}
+.nvBtns .hbtn.primary{background:var(--ok);color:#06210f;font-weight:800}
+body.mob #bpVp{grid-template-columns:minmax(0,1fr) 138px}
+body.mob .nvRow b{flex:0 0 68px;font-size:12px}
+body.mob .nvRow .qin{min-width:54px}
+body.mob .nvRow .qu{width:auto}
+body.mob .nvBtn{font-size:12.5px;padding:6px 8px}

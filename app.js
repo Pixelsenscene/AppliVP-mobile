@@ -119,36 +119,7 @@
   const ICON_L = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   const ICON_U = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.6-1.7"/></svg>';
 
-  /* VP rapide (page « Choix VP ») : ratio et / ou résolution modifiés à la main sur le VP choisi ; le parc n'est pas touché, et le choix d'un autre VP l'annule */
-  let qvp = null;      // { base, o : champs remplacés, vp : VP calculé }
-  const vpOf = () => {
-    const b = VPS[S.vp];
-    if (qvp && (qvp.base !== S.vp || !b)) qvp = null;
-    if (!qvp) return b;
-    if (qvp.src !== b) { qvp.src = b; qvp.vp = Object.assign({}, b, qvp.o); }
-    return qvp.vp;
-  };
-  const quickInfo = () => ({ active: !!qvp, vp: vpOf(), base: VPS[S.vp] });
-  function quickSet(o) {      // o : { fixed, rmin, rmax, resW, resH } (champs facultatifs)
-    const b = VPS[S.vp]; if (!b) return;
-    const cur = vpOf(), n = { ...(qvp ? qvp.o : {}) }, pos = v => isFinite(v) && v > 0;
-    if ('rmin' in o || 'rmax' in o || 'fixed' in o) {
-      let rmin = pos(o.rmin) ? o.rmin : cur.rmin, rmax = pos(o.rmax) ? o.rmax : cur.rmax, fixed = 'fixed' in o ? !!o.fixed : !cur.zoomable;
-      if (fixed) rmax = rmin; else { if (rmax <= rmin) rmax = Math.round(rmin * 1.3 * 100) / 100; }
-      if (!fixed && rmax < rmin) [rmin, rmax] = [rmax, rmin];
-      Object.assign(n, { rmin, rmax, zoomable: !fixed });
-    }
-    if ('resW' in o || 'resH' in o) {
-      const w = Math.round(pos(o.resW) ? o.resW : cur.resW), h = Math.round(pos(o.resH) ? o.resH : cur.resH);
-      if (w >= 16 && h >= 16) {
-        const [fw, fh] = window.Parc.aspectOf({ resW: w, resH: h });      // le format de l'image suit la résolution (16:9, 16:10, 4:3…)
-        Object.assign(n, { resW: w, resH: h, fw, fh, res: window.Parc.resLabel(w, h) });
-      }
-    }
-    qvp = { base: S.vp, o: n, src: null, vp: null };
-    render();
-  }
-  function quickClear() { qvp = null; render(); }
+  const vpOf = () => VPS[S.vp];
   const effChain = () => st.chain && !locks.sw && !locks.sh;
   const clampP = (k, v) => Math.max(PARAMS[k].min, Math.min(PARAMS[k].max, v));
   /* aimants : en déplaçant le VP au curseur ou au doigt, la hauteur se colle à z = 0 (VP posé au ras du sol) et le centrage à x = 0 (VP dans l'axe de
@@ -3625,7 +3596,8 @@
     dismissWarn(i) { const act = warns.filter(w => !ignoredW.has(w.text)); if (act[i]) { ignoredW.add(act[i].text); render(); } },      // appui sur un message d'alerte : il disparaît
     restoreWarns() { ignoredW.clear(); render(); },
     histUndo, histRedo, histState: () => ({ u: H.past.length, r: H.fut.length }),
-    setParam: (k, v) => setParam(k, v), vpNames: () => Object.keys(VPS), quickInfo, quickSet, quickClear, setVP(n) { if (VPS[n]) { S.vp = n; render(); } },
+    setParam: (k, v) => setParam(k, v), vpNames: () => Object.keys(VPS), vpAdded(n) { refreshVps(); if (VPS[n]) S.vp = n; render(); },      // un VP vient d'être ajouté au parc (page Choix VP) : on le choisit
+     setVP(n) { if (VPS[n]) { S.vp = n; render(); } },
     openLockPanel: () => openLockPanel(),
     lockedItems: () => LOCK_SECTIONS.flatMap(sec => sec.keys.filter(k => locks[k] && !(sec.opt && !(sec.opt === 'scr' ? !!S.scr : adv[sec.opt]))).map(k => ({ k, label: lkLabel(k), value: lkValue(k), group: sec.short }))),
     simOn: () => simCfg.on, setSim(on) { if (simCfg.on !== !!on) { simCfg.on = !!on; simChanged(); } },

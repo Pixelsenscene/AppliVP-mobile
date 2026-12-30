@@ -645,32 +645,52 @@ function buildSet() {
     };
   });
 }
-/* Choix VP, partie droite : ratio et / ou résolution modifiés à la main (VP rapide). Les champs montrent les valeurs en cours ; un champ non touché garde sa valeur. */
-function syncQuick() {
-  const a = app(), q = a.quickInfo(), v = q.vp, fm2 = x => String(Math.round(x * 100) / 100).replace('.', ',');
-  const set = (id, val) => { const e = $(id); if (e && document.activeElement !== e && e.value !== val) e.value = val; };
-  const fixed = !v.zoomable;
-  set('qRmin', fm2(v.rmin)); set('qRmax', fm2(v.rmax)); set('qResW', String(v.resW)); set('qResH', String(v.resH));
-  const fx = $('qFixed'); if (fx.checked !== fixed) fx.checked = fixed;
-  $('qRmax').hidden = fixed; $('qSep').hidden = fixed;
-  $('qResN').textContent = v.res && v.res !== v.resW + '×' + v.resH ? v.res : '';
-  const bk = $('qBack'); bk.hidden = !q.active;
-  $('mVpQuick').classList.toggle('on', q.active);
+/* Choix VP : « Nouveau VP » remplace le menu par ratio / résolution / lumens (valeurs par défaut), « Enregistrer nouveau VP » ouvre la fenêtre de la fiche (parc) puis ajoute le VP au parc.
+   Dans chaque champ : saisie à la main, ou appui 1 s = roue pour monter / descendre (0,1 ratio · 10 résolution · 50 lumens). */
+const NV_DEF = { nvRatio: '1,5', nvResW: '1920', nvResH: '1080', nvLm: '5000' };
+const NV_STEP = { nvRatio: [0.1, 0.1, 2, 'Ratio'], nvResW: [10, 16, 0, 'Résolution · largeur'], nvResH: [10, 16, 0, 'Résolution · hauteur'], nvLm: [50, 50, 0, 'Lumens'] };      // pas, mini, décimales, titre
+const numOf = s => parseFloat(String(s).replace(/\s/g, '').replace(',', '.'));
+const numTxt2 = (v, d) => String(+v.toFixed(d)).replace('.', ',');
+function nvMode(on) {
+  $('mVpBox').hidden = on; $('nvForm').hidden = !on; $('nvSave').hidden = !on;
+  $('nvNew').textContent = on ? 'Annuler' : 'Nouveau VP'; $('nvNew').classList.toggle('ghost', on); $('bpVp').classList.toggle('nv', on);
+  if (on) Object.entries(NV_DEF).forEach(([id, v]) => { $(id).value = v; });
 }
-function wireQuick() {
-  const a = () => app(), num = s => parseFloat(String(s).replace(/\s/g, '').replace(',', '.'));
-  const apply = (k, id) => {
-    const e = $(id), v = num(e.value);
-    if (isFinite(v) && v > 0) a().quickSet({ [k]: v }); else a().render();      // valeur invalide : on remet la valeur en cours
+function openWheel(inp) {
+  const [step, min, dec, title] = NV_STEP[inp.id]; let cur = numOf(inp.value); if (!isFinite(cur) || cur < min) cur = numOf(NV_DEF[inp.id]);
+  const vals = []; for (let k = -200; k <= 200; k++) { const v = Math.round((cur + k * step) * 1000) / 1000; if (v >= min) vals.push(v); }
+  let idx = vals.findIndex(v => Math.abs(v - cur) < 1e-9); if (idx < 0) idx = 0;
+  inp.blur();
+  const back = mk('whBack'), H = 38;
+  back.innerHTML = `<div class="whCard"><b>${title}</b><div class="whBox"><div class="whSel"></div><div class="whList">${vals.map(v => `<div class="whIt" style="height:${H}px">${numTxt2(v, dec)}</div>`).join('')}</div></div><button type="button" class="nvBtn">OK</button></div>`;
+  document.body.append(back);
+  const list = back.querySelector('.whList'), its = [...list.children];
+  const cenIdx = () => Math.max(0, Math.min(vals.length - 1, Math.round(list.scrollTop / H)));
+  const mark = () => { const i = cenIdx(); its.forEach((e, j) => e.classList.toggle('c', j === i)); inp.value = numTxt2(vals[i], dec); };
+  list.scrollTop = idx * H; mark();
+  list.addEventListener('scroll', mark);
+  const close = () => { mark(); back.remove(); };
+  back.querySelector('button').onclick = close;
+  back.addEventListener('pointerdown', e => { if (e.target === back) close(); });
+}
+function wireNv() {
+  $('nvNew').onclick = () => nvMode($('nvForm').hidden);
+  $('nvSave').onclick = async () => {
+    const r = numOf($('nvRatio').value), w = numOf($('nvResW').value), h = numOf($('nvResH').value), lm = numOf($('nvLm').value);
+    if (![r, w, h, lm].every(v => isFinite(v) && v > 0)) { toast('Ratio, résolution et lumens : valeurs positives attendues'); return; }
+    const name = await root.Parc.addDialog({ rmin: r, rmax: r, zoomable: false, resW: Math.round(w), resH: Math.round(h), lm: Math.round(lm) });
+    if (name) { app().vpAdded(name); nvMode(false); toast(`« ${name} » ajouté au parc`); }
   };
-  [['rmin', 'qRmin'], ['rmax', 'qRmax'], ['resW', 'qResW'], ['resH', 'qResH']].forEach(([k, id]) => {
-    const e = $(id);
-    e.onkeydown = ev => { if (ev.key === 'Enter') e.blur(); if (ev.key === 'Escape') { e.value = ''; e.blur(); } };
-    e.onfocus = () => setTimeout(() => e.select(), 0);
-    e.onblur = () => { if (e.value === '') { a().render(); syncQuick(); return; } apply(k, id); };
+  Object.keys(NV_STEP).forEach(id => {
+    const e = $(id); let t = 0, x = 0, y = 0;
+    e.addEventListener('pointerdown', ev => { x = ev.clientX; y = ev.clientY; clearTimeout(t); t = setTimeout(() => { t = 0; openWheel(e); }, 1000); });
+    const stop = () => { clearTimeout(t); t = 0; };
+    e.addEventListener('pointermove', ev => { if (t && Math.hypot(ev.clientX - x, ev.clientY - y) > 8) stop(); });
+    e.addEventListener('pointerup', stop); e.addEventListener('pointercancel', stop); e.addEventListener('pointerleave', stop);
+    e.addEventListener('contextmenu', ev => ev.preventDefault());
+    e.onkeydown = ev => { if (ev.key === 'Enter') e.blur(); };
+    e.onblur = () => { const v = numOf(e.value), [, min, dec] = NV_STEP[id]; e.value = isFinite(v) && v >= min ? numTxt2(v, dec) : NV_DEF[id]; };
   });
-  $('qFixed').onchange = ev => a().quickSet({ fixed: ev.target.checked });
-  $('qBack').onclick = () => a().quickClear();
 }
 function syncSet() {
   const a = app(), S = a.S, L = a.locks;
@@ -678,7 +698,6 @@ function syncSet() {
   if (sel._n !== names.join('|')) { sel._n = names.join('|'); sel.innerHTML = names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join(''); }
   if (sel.value !== S.vp) sel.value = S.vp;
   sel.disabled = !!L.vp;
-  syncQuick();
   { const i = $('mInfo'), t = $('vpinfo') ? $('vpinfo').textContent : ''; if (i && i.textContent !== t) i.textContent = t; }      // ratio, format, résolution, luminosité du VP choisi
   qa('#bpVp .mvp').forEach(e => e.classList.toggle('locked', !!L.vp));
   const vl = $('bpVp').querySelector('.mvLk'); vl.innerHTML = L.vp ? ICON_L : ICON_U; vl.classList.toggle('on', !!L.vp);
@@ -734,7 +753,7 @@ function start() {
   dom();
   const a = app(); if (!a) return;
   document.body.classList.add('is2d');
-  buildShell(); buildOptions(); buildSet(); buildUpdate(); wireQuick();
+  buildShell(); buildOptions(); buildSet(); buildUpdate(); wireNv();
   /* Réglages : les blocs restent toujours déployés (plus de repli par appui sur le titre) */
   const par = $('params');
   par.addEventListener('click', e => { if (e.target.closest('.card > h2') && !e.target.closest('button')) { e.stopPropagation(); } }, true);
