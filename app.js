@@ -666,14 +666,14 @@
   /* Mouvement du faisceau : on appuie sur une icône (ou sur le cercle clignotant) et on glisse. Appui sur une icône = l'active et coche l'option ; double clic = la désélectionne et décoche l'option. */
   /* Appui d'1 s sans glisser sur l'icône Lens shift, Rotation ou Translation : verrouille (ou libère) ses paramètres ; l'icône passe en violet (drawDragBox). */
   const HOLD_KEYS = { lens: ['sx', 'sy'], rot: ['pan', 'tilt', 'roll'], trans: ['x', 'y', 'z'] };
-  let hold = null;
+  let hold = null, tapHeld = false;
   function holdStart(b, k, e) {
     holdStop(); if (!HOLD_KEYS[k]) return;
     b.classList.add('holding');
-    hold = { b, x: e.clientX, y: e.clientY, t: setTimeout(() => {
-      const ks = HOLD_KEYS[k], lock = !ks.every(q => locks[q]), name = (DRAG_OPTS.find(o => o[0] === k) || [])[1] || k;
-      holdStop(); setLockKeys(ks, lock);
-      dragMsg(`${name} ${lock ? (k === 'trans' || k === 'rot' ? 'verrouillée' : 'verrouillé') : (k === 'trans' || k === 'rot' ? 'libérée' : 'libéré')}`, lock);
+    hold = { b, x: e.clientX, y: e.clientY, t: setTimeout(() => {      // appui long (1 s) : remet les valeurs de l'icône à leurs valeurs par défaut
+      const name = RST_NAMES[k] || k; holdStop(); tapHeld = true;
+      const lk = rstApply(k); render();
+      if (lk.length) lockMsg(...lk); else dragMsg(`${name} remis${k === 'rot' || k === 'trans' ? 'e' : ''} à zéro`);
     }, 1000) };
   }
   function holdStop() { if (!hold) return; clearTimeout(hold.t); hold.b.classList.remove('holding'); hold = null; }
@@ -764,7 +764,7 @@
         box.addEventListener('contextmenu', e => { if (e.target.closest('.rstBtn')) e.preventDefault(); });
         box.addEventListener('click', e => { if (!e.target.closest('.rstBtn')) return; if (rHeld) { rHeld = false; return; } rstOne(); });
       }
-      box.ondblclick = e => { if (e.target.closest('.rollDot')) return; const b = e.target.closest('button[data-m]'); if (b) { setOpt(b.dataset.m, false); render(); } };
+      let tapInfo = null, lastTapI = null, pendT = 0;      // clic simple sur une icône activée : elle se désactive ; double clic : verrouille / libère ses valeurs
       box.addEventListener('pointerdown', e => {
         const dot = e.target.closest('.rollDot');
         if (dot) {                                                  // depuis le point : glisser = roll seul ; simple appui = bascule roll ↔ pan / tilt
@@ -776,12 +776,26 @@
         const k = b.dataset.m;
         rollMode = false;                                           // depuis l'icône : pan / tilt (ou le mouvement de l'icône)
         if (k === 'zoom' && !vpOf().zoomable) { dragMsg('Focale fixe : zoom indisponible pour ce VP'); return; }
+        tapInfo = { k, was: !!adv[k] }; tapHeld = false;
         setOpt(k, true); adv.drag = k; render();
         begin(e, k, false, box);
         holdStart(b, k, e);
       });
       box.addEventListener('pointermove', e => { if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 6) holdStop(); });      // on glisse : ce n'est plus un appui long
       ['pointerup', 'pointercancel'].forEach(t => box.addEventListener(t, holdStop));
+      box.addEventListener('pointerup', () => {
+        const t = tapInfo; tapInfo = null; if (!t || moved || tapHeld) return;
+        const now = performance.now();
+        if (lastTapI && lastTapI.k === t.k && now - lastTapI.t < 350) {      // double clic : verrouille / libère les valeurs de l'icône
+          clearTimeout(pendT); lastTapI = null;
+          const ks = HOLD_KEYS[t.k]; if (!ks) return; const lock = !ks.every(q => locks[q]), name = (DRAG_OPTS.find(o => o[0] === t.k) || [])[1] || t.k;
+          setLockKeys(ks, lock);
+          dragMsg(`${name} ${lock ? (t.k === 'trans' || t.k === 'rot' ? 'verrouillée' : 'verrouillé') : (t.k === 'trans' || t.k === 'rot' ? 'libérée' : 'libéré')}`, lock);
+        } else {
+          lastTapI = { k: t.k, t: now };
+          if (t.was) pendT = setTimeout(() => { lastTapI = null; setOpt(t.k, false); render(); }, 350);      // clic simple sur une icône déjà activée : elle se désactive
+        }
+      });
     }
     fsvg.addEventListener('pointerdown', e => {
       const k = dragMode();
