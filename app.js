@@ -754,11 +754,12 @@
         S.aim = null; if (adv.trans || adv.rot) S.rot = G.autoAim(S); render();
       });
       { let rT = 0, rHeld = false;      // bouton de remise à zéro : appui = l'icône active ; appui long (1 s) = tout l'Optique +
-        const rStop = () => { clearTimeout(rT); box.querySelectorAll('.rstBtn.holding').forEach(x => x.classList.remove('holding')); };
+        const rStop = () => { clearTimeout(rT); if (rHeld) { clearTimeout(dmT); document.querySelectorAll('.dmsg.show').forEach(m => m.classList.remove('show')); }      // relâché : le message disparaît
+           box.querySelectorAll('.rstBtn.holding').forEach(x => x.classList.remove('holding')); };
         box.addEventListener('pointerdown', e => {
           const rb = e.target.closest('.rstBtn'); if (!rb) return;
           e.preventDefault(); rHeld = false; rStop(); rb.classList.add('holding');
-          rT = setTimeout(() => { rHeld = true; rStop(); dragMsg('cliquer 1s un paramètre pour le remettre à sa valeur par défaut', false, 4500); }, 1000);
+          rT = setTimeout(() => { rHeld = true; rStop(); dragMsg('cliquer 1s un paramètre pour le remettre à sa valeur par défaut', false, 600000); }, 1000);      // maintenu tant que le bouton reste appuyé
         });
         ['pointerup', 'pointercancel'].forEach(t => box.addEventListener(t, rStop));
         box.addEventListener('pointerout', e => { if (e.target.closest('.rstBtn') && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.rstBtn'))) rStop(); });
