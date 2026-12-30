@@ -649,7 +649,7 @@
     }
     box.querySelectorAll('button[data-m]').forEach(b => {
       const k = b.dataset.m;
-      b.className = (k === cur ? 'on' : adv[k] && (k !== 'zoom' || vpOf().zoomable) ? 'chk' : 'off')
+      b.className = (k === cur ? 'on' : 'off')      // deux états seulement : colorée (une seule à la fois, avec ses flèches) ou gris-blanc
         ;
       if (k === 'rot' && rollMode) b.classList.add('roll');
       const lk = DRAG_LOCKS[k]; if (lk) { const n = lk.filter(q => locks[q]).length; b.classList.toggle('lkd', n === lk.length); b.classList.toggle('lkp', n > 0 && n < lk.length); }      // verrouillé : violet (contour violet si une partie seulement)
@@ -777,7 +777,7 @@
         const k = b.dataset.m;
         rollMode = false;                                           // depuis l'icône : pan / tilt (ou le mouvement de l'icône)
         if (k === 'zoom' && !vpOf().zoomable) { dragMsg('Focale fixe : zoom indisponible pour ce VP'); return; }
-        tapInfo = { k, was: !!adv[k] }; tapHeld = false;
+        tapInfo = { k, was: dragMode() === k }; tapHeld = false;
         setOpt(k, true); adv.drag = k; render();
         begin(e, k, false, box);
         holdStart(b, k, e);
@@ -794,7 +794,7 @@
           dragMsg(`${name} ${lock ? (t.k === 'trans' || t.k === 'rot' ? 'verrouillée' : 'verrouillé') : (t.k === 'trans' || t.k === 'rot' ? 'libérée' : 'libéré')}`, lock);
         } else {
           lastTapI = { k: t.k, t: now };
-          if (t.was) pendT = setTimeout(() => { lastTapI = null; setOpt(t.k, false); render(); }, 350);      // clic simple sur une icône déjà activée : elle se désactive
+          if (t.was) pendT = setTimeout(() => { lastTapI = null; adv.drag = null; render(); }, 350);      // clic simple sur l'icône colorée : elle redevient gris-blanc (ses valeurs sont conservées)
         }
       });
     }
