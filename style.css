@@ -1643,3 +1643,4 @@ body.wzSwitch .dataBand.wzBand,body.wzSwitch .pnl{animation:none}
 .lkVal{cursor:pointer}
 .lkHold{animation:lkHold 1s linear forwards}
 @keyframes lkHold{to{fill:#b58cff}}
+.dragSel,.dragSel button{touch-action:none}      /* Optique + : un doigt posé sur une icône ne fait jamais défiler la fenêtre verte (seulement hors des icônes) */
