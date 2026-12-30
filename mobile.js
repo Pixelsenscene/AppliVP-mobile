@@ -308,7 +308,7 @@ function buildOptions() {
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => lk.addEventListener(n, () => clearTimeout(t)));
   lk.addEventListener('contextmenu', e => e.preventDefault());
   lk.onclick = () => { if (held) { held = false; return; } store.lk = !store.lk; save(); syncOptions(); };
-  $('oBeam').onclick = () => { const sh = showV(); setAll('beam', !sh.get('3d', 'beam')); syncOptions(); };      // faisceau : vue 3D, vue de côté et vue de dessus (la vue de face montre toujours pixels utiles / perdus)
+  $('oBeam').onclick = () => { const sh = showV(); setAll('beam', !sh.get('3d', 'beam')); syncOptions(); };      // faisceau : vue 3D, vue de côté et vue de dessus (la vue de face montre aussi les arêtes du faisceau vers l'image, et toujours pixels utiles / perdus)
   { const sh = showV(); if (sh) for (const w of ['3d', 'face']) if (!sh.get(w, 'adv')) sh.set(w, 'adv', true); }      // les boutons d'optique avancée vivent désormais dans leur page : la poignée du faisceau reste disponible dans la vue
   $('oView').onclick = () => { if (on3d) { store.ev3 = !viewOn(); save(); } else ev2 = !ev2; syncOptions(); relayout(); };      // affiche / masque les options d'affichage du mode courant
   $('v3bar').onclick = e => {      // 3D : vues préconfigurées et Fit

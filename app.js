@@ -1252,6 +1252,13 @@
     });
     const cx = F.X(AIM[0]), cy = F.Y(AIM[1]);                                                                   // point visé par l'axe optique
     svg.append(el('path', { d: `M${cx - 7},${cy}H${cx + 7}M${cx},${cy - 7}V${cy + 7}`, stroke: '#fff', 'stroke-width': 1.5, opacity: .7 }));
+    if (VPp && (!dd || dd.beam)) {      // faisceau vu de face : du VP vers les quatre coins de l'image (même style que dans les vues de côté et de dessus)
+      const P = [VPp, ...Q].map(p => [F.X(p[0]), F.Y(p[1])]).sort((u, v) => u[0] - v[0] || u[1] - v[1]), cr = (o, p, q) => (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0]);
+      const lo = [], up = []; for (const p of P) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); } for (const p of [...P].reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+      const hull = lo.slice(0, -1).concat(up.slice(0, -1));
+      svg.append(el('polygon', { points: hull.map(p => p.join(',')).join(' '), fill: 'rgba(77,163,255,.12)', stroke: 'none' }));
+      for (const p of Q) svg.append(el('line', { x1: F.X(VPp[0]), y1: F.Y(VPp[1]), x2: F.X(p[0]), y2: F.Y(p[1]), stroke: '#4da3ff', 'stroke-width': 1.5, 'stroke-dasharray': '6 4', class: 'bglow' }));
+    }
     if (VPp && dd && dd.pos) {      // x au sol, z à l'aplomb du VP (comme en 3D), chaque valeur posée sur sa ligne
       posLines(svg, F, [[[0, 0], [S.x, 0], pcol('x', AXC.x)], [[S.x, 0], [S.x, S.z], pcol('z', AXC.z)]]);
       val(svg, F.X(S.x / 2), F.Y(0) + 16, `x ${fm(S.x)} m`, 'middle', pcol('x', AXC.x), 12);
