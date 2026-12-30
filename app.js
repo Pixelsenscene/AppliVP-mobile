@@ -588,14 +588,19 @@
     if (!lk.length) delete rstBase[k];      // remis à zéro : les valeurs de départ seront relevées de nouveau au prochain glisser
     return lk;
   }
+  function rstAim() {      // équivaut au bouton « Viser » : la visée revient au centre de l'écran, depuis la position remise (pan / tilt verrouillés conservés)
+    S.aim = null; if (!S.rot) return;
+    const a = rstAimed(); if (!locks.pan) S.rot.pan = a.pan; if (!locks.tilt) S.rot.tilt = a.tilt;
+  }
   function rstOne() {
     const k = dragMode(); if (!k || !rstModified(k)) return;
-    const lk = rstApply(k); render();
+    const lk = rstApply(k); if (k === 'trans') rstAim(); render();
     if (lk.length) lockMsg(...lk); else dragMsg(`${RST_NAMES[k]} remis${k === 'rot' || k === 'trans' ? 'e' : ''} à zéro`);
   }
   function rstAll() {
     const lk = [];
-    for (const k of ['lens', 'rot', 'trans', 'zoom']) lk.push(...rstApply(k));
+    for (const k of ['trans', 'zoom', 'lens', 'rot']) lk.push(...rstApply(k));      // la translation d'abord : la visée se calcule depuis la position retrouvée
+    rstAim();      // + bouton « Viser »
     if (adv.off) { adv.offV = G.throwOffsetOf(vpOf()).value; adv.offEdited = false; }
     render();
     if (lk.length) lockMsg(...lk); else dragMsg('Optique + remis à zéro');
