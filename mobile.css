@@ -438,3 +438,32 @@ body.mob .dragSel button.blk2{animation:blk2 1s ease-in-out 1}
 /* « Zoom = … % » (glisser d'un coin du faisceau) : visible aussi sur iPad */
 body.mob .advGfx.zd{display:flex;flex-direction:column;gap:2px;position:absolute;left:12px;bottom:34px;z-index:5;font-size:14px;font-weight:700;color:var(--txt);text-shadow:0 1px 3px #000,0 0 6px #000;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}
 body.mob .advGfx.zd.show{opacity:1}
+/* Choix VP en deux parties : à gauche le choix dans le parc, à droite le VP rapide (ratio / résolution saisis à la main) */
+body.mob #bpVp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:0 10px;align-items:start}
+body.mob #bpVp .mVpBox{gap:6px;padding:4px 2px;min-width:0}
+body.mob #bpVp .mVpBox .mvp{flex-wrap:wrap;gap:6px}
+body.mob #bpVp .mVpBox .mvp select{flex:1 1 100%;height:38px;font-size:14px}
+body.mob #bpVp .mVpBox .mvp .sq,body.mob #bpVp .mVpBox .mvp .mvLk{width:36px;height:34px;border-radius:10px}
+body.mob #bpVp .mInfo{font-size:11px;margin:0 2px}
+body.mob .mVpQuick{min-width:0;display:flex;flex-direction:column;gap:5px;padding:4px 0 4px 10px;border-left:1px solid var(--line);font-size:12px}
+body.mob .mVpQuick .qh{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+body.mob .mVpQuick .qh b{font-size:11.5px;font-weight:700;color:var(--ok)}
+body.mob .mVpQuick .qfix{display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--txt)}
+body.mob .mVpQuick .qfix input{width:16px;height:16px;margin:0;accent-color:var(--ok)}
+body.mob .mVpQuick .qr{display:flex;align-items:center;gap:5px;color:var(--mut)}
+body.mob .mVpQuick .qin{flex:1 1 0;min-width:0;width:0;height:32px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);padding:0 6px;font-size:14px;text-align:center;font-variant-numeric:tabular-nums}
+body.mob .mVpQuick.on .qin{border-color:var(--ok)}
+body.mob .mVpQuick .qin:disabled{opacity:.45}
+body.mob .mVpQuick .qu{flex:none;font-size:11px;white-space:nowrap}
+body.mob .mVpQuick [hidden]{display:none}
+body.mob .mVpQuick .qback{font-size:11.5px;color:var(--acc);text-decoration:underline;cursor:pointer;align-self:flex-start}
+body.mob #bpVp .mVpBox .mvp select{order:-1}
+body.mob #bpVp .mVpBox{gap:4px;padding:0 2px}
+body.mob #bpVp .mVpBox .mvp .sq,body.mob #bpVp .mVpBox .mvp .mvLk{height:32px}
+body.mob #bpVp .mVpBox .mvp select{height:34px}
+body.mob #bpVp .mInfo{line-height:1.25}
+body.mob .mVpQuick{gap:3px;padding-top:0}
+body.mob .mVpQuick .qin{height:28px;font-size:13.5px}
+body.mob .mVpQuick .qh b{font-size:11px}
+body.mob .mVpQuick .qfix{font-size:11px}
+body.mob .mVpQuick .qback{font-size:11px}

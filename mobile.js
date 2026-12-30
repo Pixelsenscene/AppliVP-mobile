@@ -645,12 +645,40 @@ function buildSet() {
     };
   });
 }
+/* Choix VP, partie droite : ratio et / ou résolution modifiés à la main (VP rapide). Les champs montrent les valeurs en cours ; un champ non touché garde sa valeur. */
+function syncQuick() {
+  const a = app(), q = a.quickInfo(), v = q.vp, fm2 = x => String(Math.round(x * 100) / 100).replace('.', ',');
+  const set = (id, val) => { const e = $(id); if (e && document.activeElement !== e && e.value !== val) e.value = val; };
+  const fixed = !v.zoomable;
+  set('qRmin', fm2(v.rmin)); set('qRmax', fm2(v.rmax)); set('qResW', String(v.resW)); set('qResH', String(v.resH));
+  const fx = $('qFixed'); if (fx.checked !== fixed) fx.checked = fixed;
+  $('qRmax').hidden = fixed; $('qSep').hidden = fixed;
+  $('qResN').textContent = v.res && v.res !== v.resW + '×' + v.resH ? v.res : '';
+  const bk = $('qBack'); bk.hidden = !q.active;
+  $('mVpQuick').classList.toggle('on', q.active);
+}
+function wireQuick() {
+  const a = () => app(), num = s => parseFloat(String(s).replace(/\s/g, '').replace(',', '.'));
+  const apply = (k, id) => {
+    const e = $(id), v = num(e.value);
+    if (isFinite(v) && v > 0) a().quickSet({ [k]: v }); else a().render();      // valeur invalide : on remet la valeur en cours
+  };
+  [['rmin', 'qRmin'], ['rmax', 'qRmax'], ['resW', 'qResW'], ['resH', 'qResH']].forEach(([k, id]) => {
+    const e = $(id);
+    e.onkeydown = ev => { if (ev.key === 'Enter') e.blur(); if (ev.key === 'Escape') { e.value = ''; e.blur(); } };
+    e.onfocus = () => setTimeout(() => e.select(), 0);
+    e.onblur = () => { if (e.value === '') { a().render(); syncQuick(); return; } apply(k, id); };
+  });
+  $('qFixed').onchange = ev => a().quickSet({ fixed: ev.target.checked });
+  $('qBack').onclick = () => a().quickClear();
+}
 function syncSet() {
   const a = app(), S = a.S, L = a.locks;
   const sel = $('mVpSel'), names = a.vpNames();
   if (sel._n !== names.join('|')) { sel._n = names.join('|'); sel.innerHTML = names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join(''); }
   if (sel.value !== S.vp) sel.value = S.vp;
   sel.disabled = !!L.vp;
+  syncQuick();
   { const i = $('mInfo'), t = $('vpinfo') ? $('vpinfo').textContent : ''; if (i && i.textContent !== t) i.textContent = t; }      // ratio, format, résolution, luminosité du VP choisi
   qa('#bpVp .mvp').forEach(e => e.classList.toggle('locked', !!L.vp));
   const vl = $('bpVp').querySelector('.mvLk'); vl.innerHTML = L.vp ? ICON_L : ICON_U; vl.classList.toggle('on', !!L.vp);
@@ -706,7 +734,7 @@ function start() {
   dom();
   const a = app(); if (!a) return;
   document.body.classList.add('is2d');
-  buildShell(); buildOptions(); buildSet(); buildUpdate();
+  buildShell(); buildOptions(); buildSet(); buildUpdate(); wireQuick();
   /* Réglages : les blocs restent toujours déployés (plus de repli par appui sur le titre) */
   const par = $('params');
   par.addEventListener('click', e => { if (e.target.closest('.card > h2') && !e.target.closest('button')) { e.stopPropagation(); } }, true);

@@ -121,7 +121,7 @@ function usable() {
   if (!Object.keys(out).length) out['Projecteur standard'] = toVP({ name: 'Projecteur standard' });
   return out;
 }
-window.Parc = { usable, openIO: tab => window.VPIO.open(ioSpec(), tab) };
+window.Parc = { usable, openIO: tab => window.VPIO.open(ioSpec(), tab), resLabel, aspectOf };
 
 /* ---------- Fenêtre modale, message ---------- */
 function modal(title, html, buttons) {
