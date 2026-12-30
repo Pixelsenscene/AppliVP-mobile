@@ -608,7 +608,11 @@
     const s = Math.max(0.2, Math.min(5, Math.hypot(x - zd.cx, y - zd.cy) / zd.d0)), v = zd.v, span = v.rmax - v.rmin;
     if (span <= 0) return;
     S.zoom = clampP('zoom', Math.round((zd.r0 / s - v.rmin) / span * 100));      // coin vers l'extérieur : faisceau plus grand (zoom % plus faible)
-    dragVals('zoom', false); render();
+    dragVals('zoom', false);
+    const gs = [...document.querySelectorAll('.advGfx')]; clearTimeout(dvT);      // « Zoom = … % » en bas à gauche du graphique (iPhone et iPad), maintenu 3 s après le dernier changement
+    gs.forEach(g => { g.innerHTML = `<span><i style="color:${(DRAG_OPTS.find(o => o[0] === 'zoom') || [])[3] || 'inherit'}">Zoom =</i> <b>${fm(S.zoom, 0)} %</b></span>`; g.classList.add('zd', 'show'); });
+    dvT = setTimeout(() => gs.forEach(g => { g.classList.remove('show'); setTimeout(() => g.classList.remove('zd'), 300); }), 3000);
+    render();
   }
   function zoomDragEnd() { if (zd) { zd = null; render(); } }
   function rstAll() {
@@ -632,7 +636,7 @@
     else if (m === 'rot' && S.rot) h = rollMode ? f('Roll', S.rot.roll || 0, 1, '°') : f('Pan', S.rot.pan, 1, '°') + f('Tilt', S.rot.tilt, 1, '°');
     if (!h) return;
     e.innerHTML = h; e.classList.add('show');
-    const gs = [...document.querySelectorAll('.advGfx')]; gs.forEach(g => { g.innerHTML = h; g.classList.add('show'); });      // iPhone : même texte, en bas à gauche de la fenêtre du graphique
+    const gs = [...document.querySelectorAll('.advGfx')]; gs.forEach(g => { g.innerHTML = h; g.classList.remove('zd'); g.classList.add('show'); });      // iPhone : même texte, en bas à gauche de la fenêtre du graphique
     clearTimeout(dvT); dvT = setTimeout(() => { e.classList.remove('show'); gs.forEach(g => g.classList.remove('show')); }, 3000);
   }
   function drawDragSel(r) {
