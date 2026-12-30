@@ -647,14 +647,18 @@ function buildSet() {
 }
 /* Choix VP : « Nouveau VP » remplace le menu par ratio / résolution / lumens (valeurs par défaut), « Enregistrer nouveau VP » ouvre la fenêtre de la fiche (parc) puis ajoute le VP au parc.
    Dans chaque champ : saisie à la main, ou appui 1 s = roue pour monter / descendre (0,1 ratio · 10 résolution · 50 lumens). */
-const NV_DEF = { nvRatio: '1,5', nvResW: '1920', nvResH: '1080', nvLm: '5000' };
-const NV_STEP = { nvRatio: [0.1, 0.1, 2, 'Ratio'], nvResW: [10, 16, 0, 'Résolution · largeur'], nvResH: [10, 16, 0, 'Résolution · hauteur'], nvLm: [50, 50, 0, 'Lumens'] };      // pas, mini, décimales, titre
+const NV_DEF = { nvRatio: '1,5', nvRatio2: '1,95', nvResW: '1920', nvResH: '1080', nvLm: '5000' };
+const NV_STEP = { nvRatio: [0.1, 0.1, 2, 'Ratio'], nvRatio2: [0.1, 0.1, 2, 'Ratio maxi'], nvResW: [10, 16, 0, 'Résolution · largeur'], nvResH: [10, 16, 0, 'Résolution · hauteur'], nvLm: [50, 50, 0, 'Lumens'] };      // pas, mini, décimales, titre
 const numOf = s => parseFloat(String(s).replace(/\s/g, '').replace(',', '.'));
 const numTxt2 = (v, d) => String(+v.toFixed(d)).replace('.', ',');
 function nvMode(on) {
   $('mVpBox').hidden = on; $('nvForm').hidden = !on; $('nvSave').hidden = !on;
   $('nvNew').textContent = on ? 'Annuler' : 'Nouveau VP'; $('nvNew').classList.toggle('ghost', on); $('bpVp').classList.toggle('nv', on);
-  if (on) Object.entries(NV_DEF).forEach(([id, v]) => { $(id).value = v; });
+  if (on) { Object.entries(NV_DEF).forEach(([id, v]) => { $(id).value = v; }); $('nvFixed').checked = true; nvFix(); }
+}
+function nvFix() {      // focale fixe : une seule valeur de ratio ; sinon deux (mini et maxi)
+  const fx = $('nvFixed').checked; $('nvRatio2').hidden = fx; $('nvSep').hidden = fx;
+  if (!fx) { const a = numOf($('nvRatio').value), b = numOf($('nvRatio2').value); if (!(b > a)) $('nvRatio2').value = numTxt2(Math.round(a * 1.3 * 100) / 100, 2); }
 }
 function openWheel(inp) {
   const [step, min, dec, title] = NV_STEP[inp.id]; let cur = numOf(inp.value); if (!isFinite(cur) || cur < min) cur = numOf(NV_DEF[inp.id]);
@@ -675,10 +679,12 @@ function openWheel(inp) {
 }
 function wireNv() {
   $('nvNew').onclick = () => nvMode($('nvForm').hidden);
+  $('nvFixed').onchange = nvFix;
   $('nvSave').onclick = async () => {
-    const r = numOf($('nvRatio').value), w = numOf($('nvResW').value), h = numOf($('nvResH').value), lm = numOf($('nvLm').value);
-    if (![r, w, h, lm].every(v => isFinite(v) && v > 0)) { toast('Ratio, résolution et lumens : valeurs positives attendues'); return; }
-    const name = await root.Parc.addDialog({ rmin: r, rmax: r, zoomable: false, resW: Math.round(w), resH: Math.round(h), lm: Math.round(lm) });
+    const fixed = $('nvFixed').checked, r = numOf($('nvRatio').value), r2 = fixed ? r : numOf($('nvRatio2').value), w = numOf($('nvResW').value), h = numOf($('nvResH').value), lm = numOf($('nvLm').value);
+    if (![r, r2, w, h, lm].every(v => isFinite(v) && v > 0)) { toast('Ratio, résolution et lumens : valeurs positives attendues'); return; }
+    if (r2 < r) { toast('Le ratio maxi doit dépasser le ratio mini'); return; }
+    const name = await root.Parc.addDialog({ rmin: r, rmax: r2, zoomable: !fixed, resW: Math.round(w), resH: Math.round(h), lm: Math.round(lm) });
     if (name) { app().vpAdded(name); nvMode(false); toast(`« ${name} » ajouté au parc`); }
   };
   Object.keys(NV_STEP).forEach(id => {

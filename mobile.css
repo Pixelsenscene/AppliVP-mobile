@@ -489,3 +489,12 @@ body.mob .nvRow b{flex:0 0 68px;font-size:12px}
 body.mob .nvRow .qin{min-width:54px}
 body.mob .nvRow .qu{width:auto}
 body.mob .nvBtn{font-size:12.5px;padding:6px 8px}
+/* Nouveau VP : seuls les textes Ratio / Résolution / Lumens / Annuler / Enregistrer sont verts */
+body.mob .nvRow .qin{border-color:var(--line)}
+body.mob .nvBtn.ghost{background:transparent;border-color:var(--line);color:var(--ok)}
+body.mob .nvLb{flex:0 0 78px;display:flex;flex-direction:column;gap:1px}
+body.mob .nvLb b{flex:none}
+body.mob .nvRow>b{flex:0 0 78px}
+body.mob .nvLb .qfix{display:flex;align-items:center;gap:3px;font-size:10.5px;color:var(--txt);font-weight:400}
+body.mob .nvLb .qfix input{width:14px;height:14px;margin:0;accent-color:var(--mut)}
+body.mob .nvRow [hidden]{display:none!important}
