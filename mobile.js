@@ -153,7 +153,7 @@ function buildShell() {
   tr.addEventListener('scroll', () => { clearTimeout(settleT); settleT = setTimeout(() => { if (bandPin >= 0 && Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)) !== bandPin) setPin(-1); }, 200); }, { passive: true });      // défilement à la main vers une autre page : fin du maintien
   let rafB = 0;
   tr.addEventListener('scroll', () => { cancelAnimationFrame(rafB); rafB = requestAnimationFrame(() => { const i = Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)); qa('button', dots).forEach((b, k) => b.classList.toggle('on', k === i)); store.bp = i; const ob = dots.children[i]; if (ob) dots.scrollTo({ left: ob.offsetLeft - (dots.clientWidth - ob.offsetWidth) / 2, behavior: 'smooth' }); }); }, { passive: true });
-  if (store.bp) requestAnimationFrame(() => { tr.scrollLeft = tr.clientWidth * store.bp; });
+  requestAnimationFrame(() => { tr.scrollLeft = tr.clientWidth * 3; });      // la fenêtre verte s'ouvre par défaut sur « Optique + »
 
   /* fenêtre Données et calculs : données / calculs / les deux */
   $('dlSeg').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; setLeft(b.dataset.s); };
