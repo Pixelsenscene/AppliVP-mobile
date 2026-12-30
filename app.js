@@ -560,6 +560,7 @@
   /* Remise à zéro (fenêtre inférieure, page Optique +) : bouton à droite des icônes, visible quand l'icône active a un paramètre modifié.
      Lens shift → 0 · rotation → visée automatique, roll 0 · translation et zoom → valeurs qu'ils avaient avant le premier glisser. Appui long (1 s) : tout l'Optique + (et le throw offset). */
   const rstBase = {};      // valeurs de départ de la translation et du zoom, relevées au premier glisser
+  const RST_KEYS = ['lens', 'rot', 'trans', 'zoom'];
   const RST_NAMES = { lens: 'Lens shift', rot: 'Rotation', trans: 'Translation', zoom: 'Zoom' };
   function rstNote(k) {      // relève les valeurs de départ avant un glisser (si elles ne le sont pas déjà)
     if (k === 'trans' && !rstBase.trans) rstBase.trans = { x: S.x, y: S.y, z: S.z };
@@ -591,11 +592,6 @@
   function rstAim() {      // équivaut au bouton « Viser » : la visée revient au centre de l'écran, depuis la position remise (pan / tilt verrouillés conservés)
     S.aim = null; if (!S.rot) return;
     const a = rstAimed(); if (!locks.pan) S.rot.pan = a.pan; if (!locks.tilt) S.rot.tilt = a.tilt;
-  }
-  function rstOne() {
-    const k = dragMode(); if (!k || !rstModified(k)) return;
-    const lk = rstApply(k); if (k === 'trans') rstAim(); render();
-    if (lk.length) lockMsg(...lk); else dragMsg(`${RST_NAMES[k]} remis${k === 'rot' || k === 'trans' ? 'e' : ''} à zéro`);
   }
   function rstAll() {
     const lk = [];
@@ -631,8 +627,8 @@
   function drawDragBox(box, cur, centered, r) {
     if (box.querySelectorAll('button[data-m]').length !== DRAG_OPTS.length)      /* construit une fois : l'icône active doit survivre aux rafraîchissements pendant le glisser */
       box.innerHTML = '<button class="aimBtn" data-t="Viser le centre de l’écran" aria-label="Viser le centre de l’écran"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></button>' + DRAG_OPTS.map(([k, t, ic, c]) => `<button data-m="${k}" data-t="${t}" style="--c:${c}" aria-label="${t}"><svg viewBox="0 0 24 24">${ic}</svg><span class="arws"><i></i><i></i><i></i><i></i></span>${k === 'rot' ? '<i class="rollDot" title="Roll : faire pivoter l’image autour de l’axe (recliquer : retour à pan / tilt)"></i>' : ''}</button>`).join('') + '<div class="dmsg"></div>';
-    if (!box.querySelector('.rstBtn')) box.insertAdjacentHTML('beforeend', '<button type="button" class="rstBtn" data-t="Remettre à zéro (appui long : tout l’Optique +)" aria-label="Remettre à zéro (appui long : tout l’Optique +)"><svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M4 4v4.5h4.5"/></svg></button>');
-    box.querySelector('.rstBtn').classList.toggle('show', !!cur && rstModified(cur));      // visible quand l'icône active a un paramètre modifié
+    if (!box.querySelector('.rstBtn')) box.insertAdjacentHTML('beforeend', '<button type="button" class="rstBtn" data-t="Tout remettre à la valeur par défaut" aria-label="Tout remettre à la valeur par défaut"><svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M4 4v4.5h4.5"/></svg></button>');
+    box.querySelector('.rstBtn').classList.toggle('show', RST_KEYS.some(rstModified));      // visible dès qu'un paramètre de l'Optique + est modifié
     box.querySelector('.aimBtn').classList.toggle('idle', !!centered);
     box.querySelector('.rollDot')?.classList.toggle('on', rollMode);
     const f1 = v => (Math.round(v * 10) / 10).toString().replace('.', ',');
@@ -762,12 +758,12 @@
         box.addEventListener('pointerdown', e => {
           const rb = e.target.closest('.rstBtn'); if (!rb) return;
           e.preventDefault(); rHeld = false; rStop(); rb.classList.add('holding');
-          rT = setTimeout(() => { rHeld = true; rStop(); rstAll(); }, 1000);
+          rT = setTimeout(() => { rHeld = true; rStop(); dragMsg('cliquer 1s un paramètre pour le remettre à sa valeur par défaut', false, 4500); }, 1000);
         });
         ['pointerup', 'pointercancel'].forEach(t => box.addEventListener(t, rStop));
         box.addEventListener('pointerout', e => { if (e.target.closest('.rstBtn') && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.rstBtn'))) rStop(); });
         box.addEventListener('contextmenu', e => { if (e.target.closest('.rstBtn')) e.preventDefault(); });
-        box.addEventListener('click', e => { if (!e.target.closest('.rstBtn')) return; if (rHeld) { rHeld = false; return; } rstOne(); });
+        box.addEventListener('click', e => { if (!e.target.closest('.rstBtn')) return; if (rHeld) { rHeld = false; return; } rstAll(); });
       }
       let tapInfo = null, lastTapI = null, pendT = 0;      // clic simple sur une icône activée : elle se désactive ; double clic : verrouille / libère ses valeurs
       box.addEventListener('pointerdown', e => {
