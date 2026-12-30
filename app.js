@@ -593,6 +593,24 @@
     S.aim = null; if (!S.rot) return;
     const a = rstAimed(); if (!locks.pan) S.rot.pan = a.pan; if (!locks.tilt) S.rot.tilt = a.tilt;
   }
+  /* Zoom en glissant un coin du faisceau (vue de face et scène 3D) : l'image suit le doigt (sa taille varie comme 1 / ratio de projection) ; l'icône Zoom s'allume en même temps */
+  let zd = null;
+  function zoomDragStart(cx, cy, x, y) {      // (cx, cy) : centre du faisceau ; (x, y) : doigt, dans le même repère en pixels
+    const v = vpOf();
+    if (!v.zoomable) { dragMsg('Focale fixe : zoom indisponible pour ce VP'); return false; }
+    setOpt('zoom', true); adv.drag = 'zoom'; rollMode = false; rstNote('zoom');
+    zd = { cx, cy, d0: Math.max(12, Math.hypot(x - cx, y - cy)), r0: v.rmin + (v.rmax - v.rmin) * S.zoom / 100, v };
+    render(); return true;
+  }
+  function zoomDragMove(x, y) {
+    if (!zd) return;
+    if (locks.zoom) { lockMsg('zoom'); return; }
+    const s = Math.max(0.2, Math.min(5, Math.hypot(x - zd.cx, y - zd.cy) / zd.d0)), v = zd.v, span = v.rmax - v.rmin;
+    if (span <= 0) return;
+    S.zoom = clampP('zoom', Math.round((zd.r0 / s - v.rmin) / span * 100));      // coin vers l'extérieur : faisceau plus grand (zoom % plus faible)
+    dragVals('zoom', false); render();
+  }
+  function zoomDragEnd() { if (zd) { zd = null; render(); } }
   function rstAll() {
     const lk = [];
     for (const k of ['trans', 'zoom', 'lens', 'rot']) lk.push(...rstApply(k));      // la translation d'abord : la visée se calcule depuis la position retrouvée
@@ -808,6 +826,20 @@
       e.preventDefault(); try { fsvg.setPointerCapture(e.pointerId); } catch (_) { /* pointeur synthétique */ }
       begin(e, k, false, $('dragSel'));       /* (l'échelle est celle de la vue de face, aussi en page 3D) le cadrage suit la taille faisceau + écran pendant le glisser : rien ne sort de la vue */
     });
+    for (const sv of [fsvg, $('svgSide'), $('svgTop')]) {      // glisser un coin du faisceau (extrémité sur l'écran en vue de côté / de dessus) : zoom
+      let cz = false;
+      sv.addEventListener('pointerdown', e => {
+        if (!e.target.closest('.cornerHandle') || !lastR || !lastR.valid) return;
+        const cs = [...sv.querySelectorAll('.cornerHandle')].map(n => { const b = n.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; });
+        if (cs.length < 2) return;
+        e.preventDefault(); try { sv.setPointerCapture(e.pointerId); } catch (_) { /* pointeur synthétique */ }
+        frozen[sv.id] = sv._F;      // le repère reste figé sous le doigt
+        cz = zoomDragStart(cs.reduce((s, c) => s + c[0], 0) / cs.length, cs.reduce((s, c) => s + c[1], 0) / cs.length, e.clientX, e.clientY);
+        if (!cz) delete frozen[sv.id];
+      });
+      sv.addEventListener('pointermove', e => { if (cz) zoomDragMove(e.clientX, e.clientY); });
+      for (const t of ['pointerup', 'pointercancel']) sv.addEventListener(t, () => { if (!cz) return; cz = false; delete frozen[sv.id]; zoomDragEnd(); });
+    }
     for (const t of [...boxes, fsvg]) { t.addEventListener('pointermove', move); t.addEventListener('pointerup', end); t.addEventListener('pointercancel', end); }
   }
   const deg = r => r * 180 / Math.PI;
@@ -1290,6 +1322,10 @@
       svg.append(el('circle', { cx: hx, cy: hy, r: 17, fill: 'none', stroke: free ? DRAG_OPTS.find(o => o[0] === dm)[3] : '#b58cff', 'stroke-width': 1.5, 'stroke-dasharray': '3 3', opacity: .85, class: 'blink', 'pointer-events': 'none' }));
       if (free) svg.append(el('circle', { class: 'handle beamHandle', cx: hx, cy: hy, r: 30, fill: 'transparent' }));
     }
+    if (r.valid && !isThumb(svg) && (!simple || (dd && dd.adv))) Q.forEach((c, i) => {      // coins du faisceau : glisser = zoom
+      svg.append(el('circle', { cx: F.X(c[0]), cy: F.Y(c[1]), r: 5, fill: 'none', stroke: '#9cc9ff', 'stroke-width': 1.2, opacity: .8, 'pointer-events': 'none' }));
+      svg.append(el('circle', { class: 'handle cornerHandle', cx: F.X(c[0]), cy: F.Y(c[1]), r: 22, fill: 'transparent' }));
+    });
     const vpHandle = VPp && (simple || (!isThumb(svg) && !$('p-calc').classList.contains('cfg')));      // le VP se déplace au doigt en x et z (les axes verrouillés ne bougent pas)
     if (vpHandle && gzOn.face && !simple) drawGizmo(svg, F, VPp, 'face');                          // double appui sur le VP : cercles de rotation
     if (vpHandle) handle(svg, F, VPp[0], VPp[1], ['x', 'z'], 'vpHandle');
@@ -1413,6 +1449,13 @@
     if (gzOn[topView ? 'top' : 'side']) drawGizmo(svg, F, Pv, topView ? 'top' : 'side');
     handle(svg, F, Pv[0], Pv[1], topView ? ['x', 'y'] : ['y', 'z']);
   }
+  function cornerHandles(svg, pts) {      // extrémités du faisceau sur la ligne de l'écran (vues de côté et de dessus) : glisser = zoom
+    if (isThumb(svg)) return;
+    pts.forEach(([x, y]) => {
+      svg.append(el('circle', { cx: x, cy: y, r: 5, fill: 'none', stroke: '#9cc9ff', 'stroke-width': 1.2, opacity: .8, 'pointer-events': 'none' }));
+      svg.append(el('circle', { class: 'handle cornerHandle', cx: x, cy: y, r: 20, fill: 'transparent' }));
+    });
+  }
   function drawSide(r) {
     const svg = $('svgSide'), dd = dsp('side'); if (!r.valid) { svg.replaceChildren(); return; }
     if (r.frame && faceView === 'room') { drawRoomView(r, 'svgSide', p => [p[1], p[2]], false); return; }
@@ -1444,6 +1487,7 @@
       val(svg, 10, F.H - 10, `x = ${fm(S.x)} m`, 'start', pcol('x', AXC.x), 11);
     }
     if (dd) cornerInfo(svg, F, dd, 'side');
+    cornerHandles(svg, [[x0s, F.Y(zLo)], [x0s, F.Y(zHi)]]);
     if (!r.frame && gzOn.side) drawGizmo(svg, F, [S.y, S.z], 'side');
     if (!r.frame) handle(svg, F, S.y, S.z, ['y', 'z']);      // écran déplacé : pas de poignée (glisser le VP dans la Vue salle uniquement)
   }
@@ -1476,6 +1520,7 @@
       val(svg, 10, F.H - 10, `z = ${fm(S.z)} m`, 'start', pcol('z', AXC.z), 11);
     }
     if (dd) cornerInfo(svg, F, dd, 'top');
+    cornerHandles(svg, [[F.X(xL), y0s], [F.X(xR), y0s]]);
     if (!r.frame && gzOn.top) drawGizmo(svg, F, [S.x, S.y], 'top');
     if (!r.frame) handle(svg, F, S.x, S.y, ['x', 'y']);
   }
@@ -3524,6 +3569,7 @@
       }
       render(); return lk;
     },
+    zoomStart: (cx, cy, x, y) => zoomDragStart(cx, cy, x, y), zoomMove: (x, y) => zoomDragMove(x, y), zoomEnd: () => zoomDragEnd(),      // coin du faisceau glissé dans la scène 3D
     rotScr(o) {                                                    // o = {yaw, pitch, roll} (degrés, partiel)
       ensureScrMoved(); const lk = [];
       for (const [k, f] of [['yaw', v => r2(wrap180(v), 10)], ['pitch', v => lim(r2(v, 10), -90, 90)], ['roll', v => r2(wrap180(v), 10)]]) if (k in o) {
@@ -3576,7 +3622,7 @@
     const hitVal = e => {
       const svg = e.target.closest && e.target.closest('#svgFace, #svgSide, #svgTop'); if (!svg) return null;
       const direct = e.target.closest('[data-lk]'); if (direct) return direct;
-      if (e.target.closest('.handle, .ringHit, .beamHandle, .vpBody, button')) return null;      // une poignée garde la priorité
+      if (e.target.closest('.handle, .ringHit, .beamHandle, .cornerHandle, .vpBody, button')) return null;      // une poignée garde la priorité
       const pad = 10; let best = null, bd = 1e9;      // le doigt couvre mal un texte si petit : on accepte une marge autour de lui
       for (const n of svg.querySelectorAll('[data-lk]')) { const r = n.getBoundingClientRect(); if (e.clientX >= r.left - pad && e.clientX <= r.right + pad && e.clientY >= r.top - pad && e.clientY <= r.bottom + pad) { const d = Math.hypot(e.clientX - (r.left + r.right) / 2, e.clientY - (r.top + r.bottom) / 2); if (d < bd) { bd = d; best = n; } } }
       return best;

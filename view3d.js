@@ -183,6 +183,7 @@ function drawScene(g) {
     fillPoly(p, null, frontVisible ? col : COL.grey, 3);
     if (frontVisible && g.q) {
       const q = poly3(g.q); if (q) fillPoly(q, null, COL.acc, 1.8);
+      for (const c3 of g.q) { const c = cc(c3); if (c[2] > NEAR) { const q = proj(c); ctx.beginPath(); ctx.arc(q[0], q[1], 5, 0, 6.2832); ctx.strokeStyle = 'rgba(156,201,255,.85)'; ctx.lineWidth = 1.2; ctx.stroke(); } }      // coins : glisser = zoom
       if (g.T) { const a = g.T, r = .12; strokeSeg(seg3(sub(a, mul(g.fr.right, r)), add(a, mul(g.fr.right, r))), 'rgba(255,255,255,.8)', 1.3); strokeSeg(seg3(sub(a, mul(g.fr.up, r)), add(a, mul(g.fr.up, r))), 'rgba(255,255,255,.8)', 1.3); }
     }
   } });
@@ -457,6 +458,11 @@ function distSeg(p, s) {
   const [a, b] = s, dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy, t = l2 ? clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2, 0, 1) : 0;
   return Math.hypot(p[0] - (a[0] + dx * t), p[1] - (a[1] + dy * t));
 }
+function beamCorners() {      // coins du faisceau sur l'écran, projetés (null si le faisceau n'est pas visible)
+  if (!lastG || !lastG.q) return null;
+  const cs = lastG.q.map(q => { const c = cc(q); return c[2] > NEAR ? proj(c) : null; });
+  return cs.every(Boolean) ? cs : null;
+}
 function pickHandle(p) {
   let best = null, bd = tol;
   for (const h of handles) {
@@ -628,6 +634,8 @@ function onDown(e) {
     }, 1000);
     return;
   }
+  { const cs = beamCorners(); if (cs) { let bi = -1, bd = tol + 6; cs.forEach((c, i) => { const d = d2(p, c); if (d < bd) { bd = d; bi = i; } });      // coin du faisceau : glisser = zoom
+      if (bi >= 0 && api.zoomStart) { const m = [cs.reduce((s, c) => s + c[0], 0) / 4, cs.reduce((s, c) => s + c[1], 0) / 4]; if (api.zoomStart(m[0], m[1], p[0], p[1])) { drag = { type: 'zoom', p0: p }; moved = false; return; } drag = { type: 'idle', p0: p }; return; } } }
   const o = pickObject(p); if (o) { if (sel && sel !== o) sel = null; downObj = o; startBody(o, p); draw(); return; }      // 1er clic + glisser : déplace l'objet ; le double clic affiche flèches et cercles (voir onUp)
   drag = { type: 'click', p0: p };      // appui dans le vide : un simple toucher désélectionne, un glisser active la caméra (voir onMove)
 }
@@ -645,6 +653,7 @@ function onMove(e) {
     const k = cam.dist / FPX; cam.t = add(drag.c0.t, add(mul(Rr, -(m[0] - drag.m0[0]) * k), mul(Uu, (m[1] - drag.m0[1]) * k)));
     later(draw); return;
   }
+  if (drag.type === 'zoom') { later(() => api.zoomMove(p[0], p[1])); return; }
   if (drag.type === 'click' && d2(p, drag.p0) > 5) {                 // glisser dans le vide (ou après un appui sans prise) : mode caméra, ses raccourcis s'affichent
     drag = { type: ptrs.size === 1 && e.shiftKey ? 'pan' : 'orbit', p0: drag.p0, c0: { az: cam.az, el: cam.el, t: cam.t.slice() } };
     setCamMode(true);
@@ -670,6 +679,7 @@ function onUp(e) {
   if (moved) lastH = null;
   if (drag && drag.h && !drag.long && !moved && ptrs.size === 0) handleTap(drag.h, local(e));
   if (drag && (drag.type === 'orbit' || drag.type === 'pan') && !moved && ptrs.size === 0 && camMode) setCamMode(false);      // simple toucher du vide en mode caméra : on en sort
+  if (drag && drag.type === 'zoom' && api.zoomEnd) api.zoomEnd();
   if (ptrs.size === 0) { drag = null; active = null; dragLabel = null; draw(); if (api) api.render(); }
   else if (drag && drag.type === 'pinch') { drag = null; }
 }
