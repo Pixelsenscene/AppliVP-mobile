@@ -1257,7 +1257,7 @@
       const lo = [], up = []; for (const p of P) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); } for (const p of [...P].reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
       const hull = lo.slice(0, -1).concat(up.slice(0, -1));
       svg.append(el('polygon', { points: hull.map(p => p.join(',')).join(' '), fill: 'rgba(77,163,255,.12)', stroke: 'none' }));
-      for (const p of Q) svg.append(el('line', { x1: F.X(VPp[0]), y1: F.Y(VPp[1]), x2: F.X(p[0]), y2: F.Y(p[1]), stroke: '#4da3ff', 'stroke-width': 1.5, 'stroke-dasharray': '6 4', class: 'bglow' }));
+      for (const p of Q) svg.append(el('line', { x1: F.X(VPp[0]), y1: F.Y(VPp[1]), x2: F.X(p[0]), y2: F.Y(p[1]), stroke: '#4da3ff', 'stroke-width': 0.8, 'stroke-opacity': 0.6, 'stroke-dasharray': '4 4' }));
     }
     if (VPp && dd && dd.pos) {      // x au sol, z à l'aplomb du VP (comme en 3D), chaque valeur posée sur sa ligne
       posLines(svg, F, [[[0, 0], [S.x, 0], pcol('x', AXC.x)], [[S.x, 0], [S.x, S.z], pcol('z', AXC.z)]]);
