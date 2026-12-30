@@ -1435,7 +1435,7 @@
       dim(svg, F, [S.y, 0], [S.y, S.z], `z = ${fm(S.z)} m`, [34, 0], [10, 5], 'start', pcol('z', AXC.z));
     } else {                                           // hors grand écran : dimensions en gris discret
       val(svg, F.X(S.y / 2), F.Y(0) + 16, `y = ${fm(S.y)} m`, 'middle', pcol('y', AXC.y), 11);
-      val(svg, F.X(S.y), F.Y(S.z) - 22, `z = ${fm(S.z)} m`, 'middle', pcol('z', AXC.z), 11);
+      val(svg, F.X(S.y) + 10, F.Y(S.z / 2) + 4, `z = ${fm(S.z)} m`, 'start', pcol('z', AXC.z), 11);      // à côté de sa ligne, centré sur sa hauteur
       val(svg, 10, F.H - 10, `x = ${fm(S.x)} m`, 'start', pcol('x', AXC.x), 11);
     }
     if (dd) cornerInfo(svg, F, dd, 'side');
@@ -1466,9 +1466,8 @@
       dim(svg, F, [S.x, 0], [S.x, S.y], `y = ${fm(S.y)} m`, [34, 0], [10, 5], 'start', pcol('y', AXC.y));
       dim(svg, F, [0, S.y], [S.x, S.y], `x = ${fm(S.x)} m`, [0, 30], [0, 22], 'middle', pcol('x', AXC.x));      // cote sous le VP : décalage du VP par rapport au milieu de l'écran
     } else {                                           // hors grand écran : dimensions en gris discret
-      const xe = Math.max((S.x + xL) / 2, (S.x + xR) / 2);                 // bord du faisceau à mi-distance : le texte reste à côté, pas dessus
-      val(svg, F.X(xe) + 10, F.Y(S.y / 2) + 4, `y = ${fm(S.y)} m`, 'start', pcol('y', AXC.y), 11);
-      val(svg, F.X(S.x), F.Y(S.y) + 34, `x = ${fm(S.x)} m`, 'middle', pcol('x', AXC.x), 11);      // sous le VP
+      val(svg, F.X(0) + (S.x >= 0 ? -8 : 8), F.Y(S.y / 2) + 4, `y = ${fm(S.y)} m`, S.x >= 0 ? 'end' : 'start', pcol('y', AXC.y), 11);      // à côté de sa ligne (côté opposé au VP, pour ne pas gêner d), centré sur sa longueur
+      val(svg, F.X(S.x / 2), F.Y(S.y) + 34, `x = ${fm(S.x)} m`, 'middle', pcol('x', AXC.x), 11);      // sous sa ligne, centré
       val(svg, 10, F.H - 10, `z = ${fm(S.z)} m`, 'start', pcol('z', AXC.z), 11);
     }
     if (dd) cornerInfo(svg, F, dd, 'top');
