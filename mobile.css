@@ -431,3 +431,7 @@ body.mob .advGfx{display:none}
   body.mob .advVals{display:none}
 }
 body.mob .advBox div.mv{font-size:13.7px;font-weight:700}      /* valeur en mouvement : +20 % et gras */
+/* « Viser » actif : noms Translation / Rotation soulignés en rouge ; appui : les deux icônes clignotent 2 fois */
+body.mob #bpAdv .dragSel button.aimWarn::after{text-decoration:underline;text-decoration-color:#ff4d4d;text-decoration-thickness:2px;text-underline-offset:2px}
+@keyframes blk2{0%,100%{opacity:1}25%,75%{opacity:.15}50%{opacity:1}}
+body.mob .dragSel button.blk2{animation:blk2 1s ease-in-out 1}

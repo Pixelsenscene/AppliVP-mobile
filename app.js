@@ -624,6 +624,7 @@
     for (const box of dragBoxes()) drawDragBox(box, cur, centered, r);
     drawDragRef();
   }
+  let aimBlink = false;      // « Viser » vient d'être appuyé : Translation et Rotation clignotent 2 fois puis s'éteignent
   function drawDragBox(box, cur, centered, r) {
     if (box.querySelectorAll('button[data-m]').length !== DRAG_OPTS.length)      /* construit une fois : l'icône active doit survivre aux rafraîchissements pendant le glisser */
       box.innerHTML = '<button class="aimBtn" data-t="Viser le centre de l’écran" aria-label="Viser le centre de l’écran"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></button>' + DRAG_OPTS.map(([k, t, ic, c]) => `<button data-m="${k}" data-t="${t}" style="--c:${c}" aria-label="${t}"><svg viewBox="0 0 24 24">${ic}</svg><span class="arws"><i></i><i></i><i></i><i></i></span>${k === 'rot' ? '<i class="rollDot" title="Roll : faire pivoter l’image autour de l’axe (recliquer : retour à pan / tilt)"></i>' : ''}</button>`).join('') + '<div class="dmsg"></div>';
@@ -649,7 +650,7 @@
     }
     box.querySelectorAll('button[data-m]').forEach(b => {
       const k = b.dataset.m;
-      b.className = (k === cur ? 'on' : 'off')      // deux états seulement : colorée (une seule à la fois, avec ses flèches) ou gris-blanc
+      b.className = (k === cur ? 'on' : 'off') + ((k === 'trans' || k === 'rot') ? (aimBlink ? ' blk2 aimWarn' : !centered ? ' aimWarn' : '') : '')      // deux états seulement : colorée (une seule à la fois, avec ses flèches) ou gris-blanc
         ;
       if (k === 'rot' && rollMode) b.classList.add('roll');
       const lk = DRAG_LOCKS[k]; if (lk) { const n = lk.filter(q => locks[q]).length; b.classList.toggle('lkd', n === lk.length); b.classList.toggle('lkp', n > 0 && n < lk.length); }      // verrouillé : violet (contour violet si une partie seulement)
@@ -751,7 +752,9 @@
       box.addEventListener('click', e => {      /* mire : la visée revient au centre de l'écran (comme « Viser le centre de l'écran » de l'option C) */
         const aim = e.target.closest('.aimBtn'); if (!aim) return;
         if (aim.classList.contains('idle')) return;
-        S.aim = null; if (adv.trans || adv.rot) S.rot = G.autoAim(S); render();
+        S.aim = null; if (adv.trans || adv.rot) S.rot = G.autoAim(S);
+        aimBlink = true; render();      // clignotement (2 fois), puis extinction des deux icônes et fin du soulignement rouge
+        setTimeout(() => { aimBlink = false; if (adv.drag === 'trans' || adv.drag === 'rot') adv.drag = null; render(); }, 1100);
       });
       { let rT = 0, rHeld = false;      // bouton de remise à zéro : appui = l'icône active ; appui long (1 s) = tout l'Optique +
         const rStop = () => { clearTimeout(rT); if (rHeld) { clearTimeout(dmT); document.querySelectorAll('.dmsg.show').forEach(m => m.classList.remove('show')); }      // relâché : le message disparaît
