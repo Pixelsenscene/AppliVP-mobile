@@ -684,16 +684,10 @@ function openWheel(inp) {
   list.addEventListener('scroll', mark);
   const close = () => { mark(); back.remove(); };
   back.addEventListener('pointerdown', e => { if (e.target === back) close(); });
-  list.addEventListener('click', () => {      // deuxième appui tout de suite après l'ouverture = double appui sur le champ : on ferme la roue et on ouvre le clavier
-    if (Date.now() - t0 > 450) return;
+  list.addEventListener('click', () => {      // un appui sur la roue valide la valeur et la ferme ; mais un appui tout de suite après l'ouverture (< 0,45 s) = double appui sur le champ : clavier
+    if (Date.now() - t0 > 450) { close(); return; }
     close(); inp.setAttribute('inputmode', inp.dataset.kind); inp.focus();
     setTimeout(() => { try { inp.select(); } catch (_) { /* non sélectionnable */ } }, 40);
-  });
-  let tU = 0, dx = 0, dy = 0;      // double clic / double appui sur la roue (plus tard) : valide la valeur
-  list.addEventListener('pointerdown', e => { dx = e.clientX; dy = e.clientY; });
-  list.addEventListener('pointerup', e => {
-    if (Math.hypot(e.clientX - dx, e.clientY - dy) > 10) { tU = 0; return; }      // c'était un défilement
-    const n = Date.now(); if (n - t0 < 450) return; if (n - tU < 380) { tU = 0; close(); } else tU = n;
   });
 }
 const STD_RES = [[800, 600], [1024, 768], [1280, 720], [1280, 800], [1400, 1050], [1600, 1200], [1920, 1080], [1920, 1200], [3840, 2160], [4096, 2160]];      // résolutions standard des vidéo-projecteurs
