@@ -407,6 +407,7 @@
   <script src="mobile.js"></script>
   <script src="view3d.js"></script>
   <script src="app.js"></script>
+  <script>if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));      // mode hors-ligne (voir sw.js)</script>
 </body>
 
 </html>
