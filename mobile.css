@@ -509,3 +509,8 @@ body.mob .nvStd{align-self:flex-start;height:18px;padding:0 8px;border-radius:9p
 .stdIt.c{border-color:var(--ok)}
 .whCard .nvBtn.ghost{background:transparent;color:var(--ok);border-color:var(--line)}
 .whCard .stdIt b{color:var(--txt);font-size:14px}
+
+/* roue posée sur le champ : sans fond flou */
+.whBack.pop{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;display:block}
+.whCard.pop{position:fixed;padding:0;min-width:0;gap:0;border-radius:12px;overflow:hidden;box-shadow:0 6px 22px rgba(0,0,0,.55)}
+.whCard.pop .whBox{height:100%}

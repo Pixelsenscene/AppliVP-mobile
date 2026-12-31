@@ -672,16 +672,17 @@ function openWheel(inp) {
   const vals = []; for (let k = -200; k <= 200; k++) { const v = Math.round((cur + k * step) * 1000) / 1000; if (v >= min) vals.push(v); }
   let idx = vals.findIndex(v => Math.abs(v - cur) < 1e-9); if (idx < 0) idx = 0;
   inp.blur();
-  const back = mk('whBack'), H = 38;
-  back.innerHTML = `<div class="whCard"><b>${title}</b><div class="whBox"><div class="whSel"></div><div class="whList">${vals.map(v => `<div class="whIt" style="height:${H}px">${numTxt2(v, dec)}</div>`).join('')}</div></div><button type="button" class="nvBtn">OK</button></div>`;
-  document.body.append(back);
+  const back = mk('whBack pop'), H = 38, r = inp.getBoundingClientRect(), bw = Math.max(r.width, 92), bh = 5 * H;
+  back.innerHTML = `<div class="whCard pop" role="listbox" aria-label="${title}"><div class="whBox"><div class="whSel"></div><div class="whList">${vals.map(v => `<div class="whIt" style="height:${H}px">${numTxt2(v, dec)}</div>`).join('')}</div></div></div>`;
+  document.body.append(back);      // pas de fenêtre ni de flou : la roue se pose sur le champ lui-même (valeur choisie alignée sur le champ), un appui à côté la ferme
+  const card = back.firstChild;
+  card.style.cssText = `left:${Math.max(4, Math.min(innerWidth - bw - 4, r.left + r.width / 2 - bw / 2))}px;top:${Math.max(4, Math.min(innerHeight - bh - 4, r.top + r.height / 2 - bh / 2))}px;width:${bw}px;height:${bh}px`;
   const list = back.querySelector('.whList'), its = [...list.children];
   const cenIdx = () => Math.max(0, Math.min(vals.length - 1, Math.round(list.scrollTop / H)));
   const mark = () => { const i = cenIdx(); its.forEach((e, j) => e.classList.toggle('c', j === i)); inp.value = numTxt2(vals[i], dec); nvApply(); };
   list.scrollTop = idx * H; mark();
   list.addEventListener('scroll', mark);
   const close = () => { mark(); back.remove(); };
-  back.querySelector('button').onclick = close;
   back.addEventListener('pointerdown', e => { if (e.target === back) close(); });
 }
 const STD_RES = [[800, 600], [1024, 768], [1280, 720], [1280, 800], [1400, 1050], [1600, 1200], [1920, 1080], [1920, 1200], [3840, 2160], [4096, 2160]];      // résolutions standard des vidéo-projecteurs
