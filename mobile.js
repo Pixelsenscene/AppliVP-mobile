@@ -672,7 +672,7 @@ function openWheel(inp) {
   const vals = []; for (let k = -200; k <= 200; k++) { const v = Math.round((cur + k * step) * 1000) / 1000; if (v >= min) vals.push(v); }
   let idx = vals.findIndex(v => Math.abs(v - cur) < 1e-9); if (idx < 0) idx = 0;
   inp.blur();
-  const back = mk('whBack pop'), H = 38, r = inp.getBoundingClientRect(), bw = Math.max(r.width, 92), bh = 5 * H;
+  const back = mk('whBack pop'), H = 38, r = inp.getBoundingClientRect(), bw = Math.round(Math.max(...vals.map(v => numTxt2(v, dec).length)) * 12.5 + 44), bh = 5 * H;      // largeur ajustée aux valeurs affichées
   back.innerHTML = `<div class="whCard pop" role="listbox" aria-label="${title}"><div class="whBox"><div class="whSel"></div><div class="whList">${vals.map(v => `<div class="whIt" style="height:${H}px">${numTxt2(v, dec)}</div>`).join('')}</div></div></div>`;
   document.body.append(back);      // pas de fenêtre ni de flou : la roue se pose sur le champ lui-même (valeur choisie alignée sur le champ), un appui à côté la ferme
   const card = back.firstChild;
@@ -684,6 +684,12 @@ function openWheel(inp) {
   list.addEventListener('scroll', mark);
   const close = () => { mark(); back.remove(); };
   back.addEventListener('pointerdown', e => { if (e.target === back) close(); });
+  let tU = 0, dx = 0, dy = 0;      // double clic / double appui sur la roue : valide la valeur
+  list.addEventListener('pointerdown', e => { dx = e.clientX; dy = e.clientY; });
+  list.addEventListener('pointerup', e => {
+    if (Math.hypot(e.clientX - dx, e.clientY - dy) > 10) { tU = 0; return; }      // c'était un défilement
+    const n = Date.now(); if (n - tU < 380) { tU = 0; close(); } else tU = n;
+  });
 }
 const STD_RES = [[800, 600], [1024, 768], [1280, 720], [1280, 800], [1400, 1050], [1600, 1200], [1920, 1080], [1920, 1200], [3840, 2160], [4096, 2160]];      // résolutions standard des vidéo-projecteurs
 function openStd() {
