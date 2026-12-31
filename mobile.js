@@ -684,7 +684,23 @@ function openWheel(inp) {
   back.querySelector('button').onclick = close;
   back.addEventListener('pointerdown', e => { if (e.target === back) close(); });
 }
+const STD_RES = [[800, 600], [1024, 768], [1280, 720], [1280, 800], [1400, 1050], [1600, 1200], [1920, 1080], [1920, 1200], [3840, 2160], [4096, 2160]];      // résolutions standard des vidéo-projecteurs
+function openStd() {
+  const w = numOf($('nvResW').value), h = numOf($('nvResH').value), back = mk('whBack');
+  back.innerHTML = `<div class="whCard"><b>Résolution standard</b><div class="stdList">${STD_RES.map(([x, y]) => {
+    const [a, c] = root.Parc.aspectOf({ resW: x, resH: y }), n = root.Parc.resLabel(x, y);
+    return `<button type="button" class="stdIt${x === w && y === h ? ' c' : ''}" data-w="${x}" data-h="${y}"><span>${n.includes('×') ? '' : n}</span><b>${x} × ${y}</b><em>${a}:${c}</em></button>`;
+  }).join('')}</div><button type="button" class="nvBtn ghost">Fermer</button></div>`;
+  document.body.append(back);
+  const close = () => back.remove();
+  back.addEventListener('click', e => {
+    const b = e.target.closest('.stdIt');
+    if (b) { $('nvResW').value = b.dataset.w; $('nvResH').value = b.dataset.h; nvApply(); close(); }
+    else if (e.target === back || e.target.closest('.nvBtn')) close();
+  });
+}
 function wireNv() {
+  $('nvStd').onclick = openStd;
   $('nvNew').onclick = () => nvMode($('nvForm').hidden);
   $('nvFixed').onchange = nvFix;
   $('nvSave').onclick = async () => {
