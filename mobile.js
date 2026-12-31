@@ -667,28 +667,81 @@ function nvFix() {      // focale fixe : une seule valeur de ratio ; sinon deux 
   if (!fx) { const a = numOf($('nvRatio').value), b = numOf($('nvRatio2').value); if (!(b > a)) $('nvRatio2').value = numTxt2(Math.round(a * 1.3 * 100) / 100, 2); }
   nvApply();
 }
-function openWheel(inp) {
-  const [step, min, dec, title] = NV_STEP[inp.id]; let cur = numOf(inp.value); if (!isFinite(cur) || cur < min) cur = numOf(NV_DEF[inp.id]);
-  const vals = []; for (let k = -200; k <= 200; k++) { const v = Math.round((cur + k * step) * 1000) / 1000; if (v >= min) vals.push(v); }
-  let idx = vals.findIndex(v => Math.abs(v - cur) < 1e-9); if (idx < 0) idx = 0;
+/* Saisie des valeurs, partout dans l'appli : 1 clic = roue posée sur le champ · 2 clics = clavier · appui long = texte sélectionné + clavier.
+   Champs concernés : réglages (curseurs), position, optique +, fiches du parc, recherche VP. La roue pilote le même curseur / la même fonction que le champ,
+   donc verrous, limites et aimantation restent ceux de l'appli. */
+const PSTEP = { resW: [10, 16, 0], resH: [10, 16, 0], fw: [1, 1, 0], fh: [1, 1, 0], lm: [50, 0, 0], contrast: [100, 0, 0], rmin: [0.1, 0.1, 2], rmax: [0.1, 0.1, 2],
+  lensVmin: [5, -200, 0], lensVmax: [5, -200, 0], lensHmin: [5, -200, 0], lensHmax: [5, -200, 0], throwOffset: [5, -200, 0], weight: [1, 0, 1], power: [10, 0, 0], noise: [1, 0, 0], lifeH: [500, 0, 0] };
+const decOf = s => { const t = String(s); return t.includes('.') ? t.split('.')[1].length : 0; };
+const FIELD_SEL = 'input.val, input.mval, .nvRow .qin, input.pnum';
+function fieldSpec(inp) {
+  if (inp.id && NV_STEP[inp.id]) { const [step, min, dec, title] = NV_STEP[inp.id]; return { step, min, max: Infinity, dec, title, get: () => numOf(inp.value), apply: (v, t) => { inp.value = t; nvApply(); } }; }
+  const row = inp.closest('.row, .mrow'), label = () => ((row && row.querySelector('label')) || {}).textContent;
+  let rg = null;
+  if (inp.classList.contains('val')) rg = inp.id.startsWith('a_o_') ? $('a_' + inp.id.slice(4)) : $(inp.dataset.k);
+  else if (inp.classList.contains('mval')) rg = row && row.querySelector('input[type=range]');
+  if (rg && rg.type === 'range') {
+    const k = inp.dataset.k; if (k && app().locks[k]) return null;      // valeur verrouillée : ni roue ni clavier (comme avant)
+    const step = +rg.step || 1; return { step, min: +rg.min, max: +rg.max, dec: decOf(step), title: (label() || '').replace(/\s+/g, ' ').trim(), get: () => +rg.value,
+      apply: (v, t) => { rg.value = v; rg.dispatchEvent(new Event('input', { bubbles: true })); inp.value = t; } };
+  }
+  const ps = inp.dataset.k && PSTEP[inp.dataset.k.replace(/^nv_/, '')];
+  if (ps && inp.classList.contains('pnum')) return { step: ps[0], min: ps[1], max: Infinity, dec: ps[2], title: inp.dataset.t || '', get: () => numOf(inp.value),
+    apply: (v, t) => { inp.value = t; inp.dispatchEvent(new Event('input', { bubbles: true })); } };
+  return null;
+}
+function openKeyboard(inp) {
+  inp.setAttribute('inputmode', inp.dataset.kind || 'text'); inp.focus();
+  setTimeout(() => { try { inp.select(); } catch (_) { /* non sélectionnable */ } }, 40);
+}
+function openWheel(inp, sp) {
+  sp = sp || fieldSpec(inp); if (!sp) return;
+  const { step, min, max, dec } = sp; let cur = sp.get(); if (!isFinite(cur)) cur = isFinite(min) ? min : 0;
+  cur = Math.max(min, Math.min(max, cur));
+  const vals = []; for (let k = -200; k <= 200; k++) { const v = Math.round((cur + k * step) * 1000) / 1000; if (v >= min - 1e-9 && v <= max + 1e-9) vals.push(v); }
+  let idx = vals.findIndex(v => Math.abs(v - cur) < step / 2); if (idx < 0) idx = 0;
   inp.blur(); const t0 = Date.now();
   const back = mk('whBack pop'), H = 38, r = inp.getBoundingClientRect(), bw = Math.round(Math.max(...vals.map(v => numTxt2(v, dec).length)) * 12.5 + 44), bh = 5 * H;      // largeur ajustée aux valeurs affichées
-  back.innerHTML = `<div class="whCard pop" role="listbox" aria-label="${title}"><div class="whBox"><div class="whSel"></div><div class="whList">${vals.map(v => `<div class="whIt" style="height:${H}px">${numTxt2(v, dec)}</div>`).join('')}</div></div></div>`;
+  back.innerHTML = `<div class="whCard pop" role="listbox" aria-label="${esc(sp.title)}"><div class="whBox"><div class="whSel"></div><div class="whList">${vals.map(v => `<div class="whIt" style="height:${H}px">${numTxt2(v, dec)}</div>`).join('')}</div></div></div>`;
   document.body.append(back);      // pas de fenêtre ni de flou : la roue se pose sur le champ lui-même (valeur choisie alignée sur le champ), un appui à côté la ferme
   const card = back.firstChild;
   card.style.cssText = `left:${Math.max(4, Math.min(innerWidth - bw - 4, r.left + r.width / 2 - bw / 2))}px;top:${Math.max(4, Math.min(innerHeight - bh - 4, r.top + r.height / 2 - bh / 2))}px;width:${bw}px;height:${bh}px`;
   const list = back.querySelector('.whList'), its = [...list.children];
   const cenIdx = () => Math.max(0, Math.min(vals.length - 1, Math.round(list.scrollTop / H)));
-  const mark = () => { const i = cenIdx(); its.forEach((e, j) => e.classList.toggle('c', j === i)); inp.value = numTxt2(vals[i], dec); nvApply(); };
-  list.scrollTop = idx * H; mark();
+  let last = idx;
+  const mark = () => { const i = cenIdx(); its.forEach((e, j) => e.classList.toggle('c', j === i)); if (i !== last) { last = i; sp.apply(vals[i], numTxt2(vals[i], dec)); } };
+  list.scrollTop = idx * H; its.forEach((e, j) => e.classList.toggle('c', j === idx));      // à l'ouverture : rien n'est modifié
   list.addEventListener('scroll', mark);
   const close = () => { mark(); back.remove(); };
   back.addEventListener('pointerdown', e => { if (e.target === back) close(); });
   list.addEventListener('click', () => {      // un appui sur la roue valide la valeur et la ferme ; mais un appui tout de suite après l'ouverture (< 0,45 s) = double appui sur le champ : clavier
     if (Date.now() - t0 > 450) { close(); return; }
-    close(); inp.setAttribute('inputmode', inp.dataset.kind); inp.focus();
-    setTimeout(() => { try { inp.select(); } catch (_) { /* non sélectionnable */ } }, 40);
+    back.remove(); openKeyboard(inp);
   });
+}
+/* écouteurs communs : actifs pour tous les champs ci-dessus, y compris ceux créés plus tard */
+function wireFields() {
+  let lp = 0, lpInp = null, lpArm = null, x0 = 0, y0 = 0, skipClick = false;
+  const cand = e => { const i = e.target.closest && e.target.closest(FIELD_SEL); return i && fieldSpec(i) ? i : null; };
+  const kbOn = i => document.activeElement === i && i.getAttribute('inputmode') !== 'none';      // saisie au clavier en cours : comportement habituel du champ
+  document.addEventListener('pointerdown', e => {
+    const i = cand(e); if (!i || kbOn(i)) return;
+    if (!i.dataset.kind) i.dataset.kind = i.getAttribute('inputmode') || 'text';
+    i.setAttribute('inputmode', 'none');      // le clavier n'apparaît pas à un simple clic
+    x0 = e.clientX; y0 = e.clientY; lpInp = i; clearTimeout(lp);
+    lp = setTimeout(() => { lp = 0; lpArm = i; skipClick = true; }, 650);      // appui long : texte sélectionné + clavier, à l'ouverture du geste (relâchement du doigt)
+  }, true);
+  document.addEventListener('pointermove', e => { if (lp && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) { clearTimeout(lp); lp = 0; } }, true);
+  const up = () => { clearTimeout(lp); lp = 0; if (lpArm) { const i = lpArm; lpArm = null; openKeyboard(i); } };
+  document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', () => { clearTimeout(lp); lp = 0; lpArm = null; skipClick = false; }, true);
+  document.addEventListener('click', e => {
+    const i = cand(e); if (!i || kbOn(i)) return;
+    if (skipClick) { skipClick = false; e.preventDefault(); e.stopPropagation(); return; }
+    if (e.target.closest('.whBack')) return;
+    openWheel(i);
+  }, true);
+  document.addEventListener('contextmenu', e => { if (cand(e)) e.preventDefault(); }, true);
+  document.addEventListener('focusout', e => { const i = e.target; if (i && i.matches && i.matches(FIELD_SEL) && i.dataset.kind) i.setAttribute('inputmode', 'none'); }, true);
 }
 const STD_RES = [[800, 600], [1024, 768], [1280, 720], [1280, 800], [1400, 1050], [1600, 1200], [1920, 1080], [1920, 1200], [3840, 2160], [4096, 2160]];      // résolutions standard des vidéo-projecteurs
 function openStd() {
@@ -718,14 +771,9 @@ function wireNv() {
   };
   Object.keys(NV_STEP).forEach(id => {
     const e = $(id);
-    e.dataset.kind = e.getAttribute('inputmode') || 'numeric';
-    const noKb = () => e.setAttribute('inputmode', 'none');      // clic simple : pas de clavier (il prend trop de place), c'est la roue qui s'ouvre
-    noKb();
-    e.addEventListener('click', () => openWheel(e));      // immédiat ; un second appui sur la roue dans les 0,45 s qui suivent = double appui : clavier (voir openWheel)
     e.addEventListener('input', nvApply);
-    e.addEventListener('contextmenu', ev => ev.preventDefault());
     e.onkeydown = ev => { if (ev.key === 'Enter') e.blur(); };
-    e.onblur = () => { noKb(); const v = numOf(e.value), [, min, dec] = NV_STEP[id]; e.value = isFinite(v) && v >= min ? numTxt2(v, dec) : NV_DEF[id]; nvApply(); };
+    e.onblur = () => { const v = numOf(e.value), [, min, dec] = NV_STEP[id]; e.value = isFinite(v) && v >= min ? numTxt2(v, dec) : NV_DEF[id]; nvApply(); };
   });
 }
 function syncSet() {
@@ -789,7 +837,7 @@ function start() {
   dom();
   const a = app(); if (!a) return;
   document.body.classList.add('is2d');
-  buildShell(); buildOptions(); buildSet(); buildUpdate(); wireNv();
+  buildShell(); buildOptions(); buildSet(); buildUpdate(); wireNv(); wireFields();
   /* Réglages : les blocs restent toujours déployés (plus de repli par appui sur le titre) */
   const par = $('params');
   par.addEventListener('click', e => { if (e.target.closest('.card > h2') && !e.target.closest('button')) { e.stopPropagation(); } }, true);

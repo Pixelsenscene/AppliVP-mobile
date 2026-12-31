@@ -275,7 +275,7 @@ function inputHtml(f, d) {
   const v = d[f.k], a = `data-k="${f.k}" id="f_${f.k}"`;
   if (f.type === 'tri') return `<select ${a}><option value="">Inconnu</option><option value="1" ${v === true ? 'selected' : ''}>Oui</option><option value="0" ${v === false ? 'selected' : ''}>Non (fixe)</option></select>`;
   if (f.type === 'area') return `<textarea ${a} rows="3">${esc(v)}</textarea>`;
-  const inp = `<input ${a} type="text" ${f.type === 'num' ? 'inputmode="decimal"' : ''} ${f.list ? `list="dl_${f.list}"` : ''} value="${esc(f.type === 'num' ? numTxt(v) : v)}" autocomplete="off">`;
+  const inp = `<input ${a} type="text" ${f.type === 'num' ? `inputmode="decimal" class="pnum" data-t="${esc(f.label)}"` : ''} ${f.list ? `list="dl_${f.list}"` : ''} value="${esc(f.type === 'num' ? numTxt(v) : v)}" autocomplete="off">`;
   return f.unit ? `<span class="iw">${inp}<em>${f.unit}</em></span>` : inp;
 }
 function sheetHtml() {
