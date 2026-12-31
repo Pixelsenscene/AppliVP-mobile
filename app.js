@@ -1302,8 +1302,9 @@
     }
     if (VPp && dd && dd.pos) {      // x au sol, z à l'aplomb du VP (comme en 3D), chaque valeur posée sur sa ligne
       posLines(svg, F, [[[0, 0], [S.x, 0], pcol('x', AXC.x)], [[S.x, 0], [S.x, S.z], pcol('z', AXC.z)]]);
-      val(svg, F.X(S.x / 2), F.Y(0) + 16, `x ${fm(S.x)} m`, 'middle', pcol('x', AXC.x), 12);
-      val(svg, F.X(S.x) + 10, F.Y(S.z / 2) + 4, `z ${fm(S.z)} m`, 'start', pcol('z', AXC.z), 12);
+      const fs = isBig(svg) ? 13 : 12;
+      lineVal(svg, F, [0, 0], [S.x, 0], `x ${fm(S.x)} m`, pcol('x', AXC.x), fs);      // au centre de sa ligne
+      lineVal(svg, F, [S.x, 0], [S.x, S.z], `z ${fm(S.z)} m`, pcol('z', AXC.z), fs);
     }
     if (VPp) {      // le VP, vu de face (boîtier + objectif)
       const vx = F.X(VPp[0]), vy = F.Y(VPp[1]), lkd = !!locks.vp;      // verrouillé : toujours bleu comme en 3D, avec un contour violet
@@ -1355,16 +1356,6 @@
   const DIM = '#ffd166', LOCKC = '#b58cff', GREY = '#8b98a6', SCREEN_RED = '#fc0522', LOST_DARK = '#f7a414';      // vues de côté et de dessus : écran en rouge vif, projection hors écran en orange (dans le prolongement de la ligne de l'écran)
   const pcol = (k, c) => locks[k] ? LOCKC : c;                       // un paramètre verrouillé s'affiche en violet partout
   /* cote : trait + repères aux extrémités + valeur, décalés de `off` pixels ; lo = décalage du texte par rapport au milieu */
-  function dim(svg, F, A, B, label, off, lo, anchor = 'middle', color = DIM) {
-    const x1 = F.X(A[0]) + off[0], y1 = F.Y(A[1]) + off[1], x2 = F.X(B[0]) + off[0], y2 = F.Y(B[1]) + off[1];
-    const dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy) || 1, nx = -dy / l * 7, ny = dx / l * 7;
-    svg.append(el('line', { x1, y1, x2, y2, stroke: color, 'stroke-width': 1.6 }));
-    [[x1, y1], [x2, y2]].forEach(([x, y]) => svg.append(el('line', { x1: x - nx, y1: y - ny, x2: x + nx, y2: y + ny, stroke: color, 'stroke-width': 1.6 })));
-    svg.append(el('text', {
-      x: (x1 + x2) / 2 + lo[0], y: (y1 + y2) / 2 + lo[1], 'text-anchor': anchor, fill: color, 'font-size': 15, 'font-weight': 700,
-      stroke: '#0f1216', 'stroke-width': 4, 'paint-order': 'stroke', ...lkAttr(lkOfText(label))
-    }, label));
-  }
   const isBig = svg => svg.closest('.card').classList.contains('full');
   const isThumb = svg => !isBig(svg) && $('viz').classList.contains('fs');
   const hudOf = svg => { const c = svg.closest('.card'), h = c && c.querySelector('.hud'); return h && (c.classList.contains('full') || h.classList.contains('on3')) ? h : null; };      // barre HUD affichée dans la carte de cette vue (plein écran 2D, grande fenêtre de la page 3D)
@@ -1397,11 +1388,32 @@
       svg.append(el('line', { x1: F.X(a[0]), y1: F.Y(a[1]), x2: F.X(b[0]), y2: F.Y(b[1]), stroke: c, 'stroke-width': 1.8, 'stroke-dasharray': '1.5 5.5', 'stroke-linecap': 'round', opacity: .9, 'pointer-events': 'none' }));
     }
   }
-  const posSide = (svg, F, S) => posLines(svg, F, [[[0, 0], [S.y, 0], pcol('y', AXC.y)], [[S.y, 0], [S.y, S.z], pcol('z', AXC.z)]]);      // vue de côté (y, z) : y au sol, z à l'aplomb du VP
-  function posTop(svg, F, S) {      // vue de dessus (x, y) : y, x et la distance d
-    const d = Math.hypot(S.x, S.y);
+  /* valeur posée au milieu exact de sa ligne (position t le long de la ligne, 0,5 = centre), avec un liseré sombre qui masque les pointillés derrière le texte */
+  function lineVal(svg, F, a, b, text, color, size, t = 0.5) {
+    if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.02) return;
+    const dx = F.X(b[0]) - F.X(a[0]), dy = F.Y(b[1]) - F.Y(a[1]), w = String(text).length * size * 0.62;
+    let x = F.X(a[0]) + dx * t, y = F.Y(a[1]) + dy * t + size * 0.35;
+    if (Math.abs(dx) >= Math.abs(dy)) { if (Math.abs(dx) < w) y += size + 6; }      // ligne trop courte pour le texte (cache le VP) : la valeur se décale sous sa ligne, toujours centrée dessus
+    else if (Math.abs(dy) < size * 1.6) x += w / 2 + 8;      // ligne verticale très courte : valeur à côté
+    val(svg, x, y, text, 'middle', color, size);
+  }
+  const lbSz = svg => isBig(svg) ? 13 : 11;
+  function posSide(svg, F, S) {      // vue de côté (y, z) : y au sol, z à l'aplomb du VP ; chaque valeur au centre de sa ligne
+    posLines(svg, F, [[[0, 0], [S.y, 0], pcol('y', AXC.y)], [[S.y, 0], [S.y, S.z], pcol('z', AXC.z)]]);
+    lineVal(svg, F, [0, 0], [S.y, 0], `y = ${fm(S.y)} m`, pcol('y', AXC.y), lbSz(svg));
+    lineVal(svg, F, [S.y, 0], [S.y, S.z], `z = ${fm(S.z)} m`, pcol('z', AXC.z), lbSz(svg));
+  }
+  function posTop(svg, F, S) {      // vue de dessus (x, y) : y, x et la distance d, chacune au centre de sa ligne
+    const d = Math.hypot(S.x, S.y), sz = lbSz(svg), close = Math.abs(F.X(S.x / 2) - F.X(0)) < 75;      // y et d trop proches : chacune glisse sur sa propre ligne
     posLines(svg, F, [[[0, 0], [0, S.y], pcol('y', AXC.y)], [[0, S.y], [S.x, S.y], pcol('x', AXC.x)], [[0, 0], [S.x, S.y], '#ff9f43']]);
-    if (Math.abs(S.x) >= 0.02) val(svg, F.X(S.x / 2), F.Y(S.y / 2) - 8, `d ${fm(d)} m`, 'middle', pcol('d', '#ff9f43'), 11);
+    lineVal(svg, F, [0, 0], [0, S.y], `y = ${fm(S.y)} m`, pcol('y', AXC.y), sz, close ? 0.3 : 0.5);
+    lineVal(svg, F, [0, S.y], [S.x, S.y], `x = ${fm(S.x)} m`, pcol('x', AXC.x), sz);
+    lineVal(svg, F, [0, 0], [S.x, S.y], `d = ${fm(d)} m`, pcol('d', '#ff9f43'), sz, close ? 0.7 : 0.5);
+  }
+  function cornerVals(svg, F, S, v) {      // valeurs sans ligne dans cette vue (hors plan) : en haut à gauche
+    const sz = lbSz(svg);
+    if (v === 'side') { val(svg, 10, 48, `x = ${fm(S.x)} m`, 'start', pcol('x', AXC.x), sz); val(svg, 10, 48 + sz + 5, `d = ${fm(Math.hypot(S.x, S.y))} m`, 'start', pcol('d', '#ff9f43'), sz); }
+    else val(svg, 10, 48, `z = ${fm(S.z)} m`, 'start', pcol('z', AXC.z), sz);
   }
   /* carré du VP pivoté de l'angle donné (degrés) quand l'orientation est manuelle (B ou C) ; droit en visée automatique */
   const vpTilt = (cx, cy, deg) => S.rot || (lastR && lastR.frame) ? { transform: `rotate(${deg} ${cx} ${cy})` } : {};
@@ -1434,21 +1446,7 @@
     svg.append(el('line', { x1: F.X(Pv[0]), y1: F.Y(Pv[1]), x2: F.X(Tv[0]), y2: F.Y(Tv[1]), stroke: '#fff', 'stroke-dasharray': '4 4', opacity: .5 }));
     const ang = topView ? Math.atan2(w3[1], w3[0]) * 180 / Math.PI + 90 : Math.atan2(-w3[2], w3[1]) * 180 / Math.PI - 180;      // le VP suit son pan (dessus) / son tilt (côté)
     svg.append(el('rect', { x: F.X(Pv[0]) - 8, y: F.Y(Pv[1]) - 6, width: 16, height: 12, rx: 2, fill: '#4da3ff', ...vpTilt(F.X(Pv[0]), F.Y(Pv[1]), ang) }));
-    if (dd && !dd.pos) { /* position VP masquée */ } else if (isBig(svg)) {
-      if (topView) {
-        dim(svg, F, [S.x, 0], [S.x, S.y], `y = ${fm(S.y)} m`, [34, 0], [10, 5], 'start', pcol('y', AXC.y));
-        dim(svg, F, [0, S.y], [S.x, S.y], `x = ${fm(S.x)} m`, [0, 30], [0, 22], 'middle', pcol('x', AXC.x));
-      } else {
-        dim(svg, F, [0, 0], [S.y, 0], `y = ${fm(S.y)} m`, [0, 28], [0, 22], 'middle', pcol('y', AXC.y));
-        dim(svg, F, [S.y, 0], [S.y, S.z], `z = ${fm(S.z)} m`, [34, 0], [10, 5], 'start', pcol('z', AXC.z));
-      }
-    } else if (topView) {
-      val(svg, F.X(S.x), F.Y(S.y) + 34, `x = ${fm(S.x)} m`, 'middle', pcol('x', AXC.x), 11);
-      val(svg, 10, F.H - 10, `z = ${fm(S.z)} m`, 'start', pcol('z', AXC.z), 11);
-    } else {
-      val(svg, F.X(S.y), F.Y(S.z) - 22, `z = ${fm(S.z)} m`, 'middle', pcol('z', AXC.z), 11);
-      val(svg, 10, F.H - 10, `x = ${fm(S.x)} m`, 'start', pcol('x', AXC.x), 11);
-    }
+    if (!(dd && !dd.pos)) cornerVals(svg, F, S, topView ? 'top' : 'side');
     if (dd) cornerInfo(svg, F, dd, topView ? 'top' : 'side');
     if (gzOn[topView ? 'top' : 'side']) drawGizmo(svg, F, Pv, topView ? 'top' : 'side');
     handle(svg, F, Pv[0], Pv[1], topView ? ['x', 'y'] : ['y', 'z']);
@@ -1482,14 +1480,7 @@
     if (!(dd && !dd.pos)) posSide(svg, F, S);
     svg.append(el('line', { x1: F.X(S.y), y1: F.Y(S.z), x2: F.X(0), y2: F.Y(r.B.T[2]), stroke: '#fff', 'stroke-dasharray': '4 4', opacity: .5 }));
     svg.append(el('rect', { x: F.X(S.y) - 8, y: F.Y(S.z) - 6, width: 16, height: 12, rx: 2, fill: '#4da3ff', ...vpTilt(F.X(S.y), F.Y(S.z), Math.atan2(-r.B.w[2], r.B.w[1]) * 180 / Math.PI - 180) }));      // le VP suit son tilt
-    if (dd && !dd.pos) { /* position VP masquée */ } else if (isBig(svg)) {
-      dim(svg, F, [0, 0], [S.y, 0], `y = ${fm(S.y)} m`, [0, 28], [0, 22], 'middle', pcol('y', AXC.y));
-      dim(svg, F, [S.y, 0], [S.y, S.z], `z = ${fm(S.z)} m`, [34, 0], [10, 5], 'start', pcol('z', AXC.z));
-    } else {                                           // hors grand écran : dimensions en gris discret
-      val(svg, F.X(S.y / 2), F.Y(0) + 16, `y = ${fm(S.y)} m`, 'middle', pcol('y', AXC.y), 11);
-      val(svg, F.X(S.y) + 10, F.Y(S.z / 2) + 4, `z = ${fm(S.z)} m`, 'start', pcol('z', AXC.z), 11);      // à côté de sa ligne, centré sur sa hauteur
-      val(svg, 10, F.H - 10, `x = ${fm(S.x)} m`, 'start', pcol('x', AXC.x), 11);
-    }
+    if (!(dd && !dd.pos)) cornerVals(svg, F, S, 'side');
     if (dd) cornerInfo(svg, F, dd, 'side');
     cornerHandles(svg, [[x0s, F.Y(zLo)], [x0s, F.Y(zHi)]]);
     if (!r.frame && gzOn.side) drawGizmo(svg, F, [S.y, S.z], 'side');
@@ -1515,14 +1506,7 @@
     if (!(dd && !dd.pos)) posTop(svg, F, S);
     svg.append(el('line', { x1: F.X(S.x), y1: F.Y(S.y), x2: F.X(r.B.T[0]), y2: F.Y(0), stroke: '#fff', 'stroke-dasharray': '4 4', opacity: .5 }));
     svg.append(el('rect', { x: F.X(S.x) - 8, y: F.Y(S.y) - 6, width: 16, height: 12, rx: 2, fill: '#4da3ff', ...vpTilt(F.X(S.x), F.Y(S.y), Math.atan2(r.B.w[1], r.B.w[0]) * 180 / Math.PI + 90) }));      // le VP suit son pan (y vers le bas de l'image : l'axe visé monte)
-    if (dd && !dd.pos) { /* position VP masquée */ } else if (isBig(svg)) {
-      dim(svg, F, [S.x, 0], [S.x, S.y], `y = ${fm(S.y)} m`, [34, 0], [10, 5], 'start', pcol('y', AXC.y));
-      dim(svg, F, [0, S.y], [S.x, S.y], `x = ${fm(S.x)} m`, [0, 30], [0, 22], 'middle', pcol('x', AXC.x));      // cote sous le VP : décalage du VP par rapport au milieu de l'écran
-    } else {                                           // hors grand écran : dimensions en gris discret
-      val(svg, F.X(0) + (S.x >= 0 ? -8 : 8), F.Y(S.y / 2) + 4, `y = ${fm(S.y)} m`, S.x >= 0 ? 'end' : 'start', pcol('y', AXC.y), 11);      // à côté de sa ligne (côté opposé au VP, pour ne pas gêner d), centré sur sa longueur
-      val(svg, F.X(S.x / 2), F.Y(S.y) + 34, `x = ${fm(S.x)} m`, 'middle', pcol('x', AXC.x), 11);      // sous sa ligne, centré
-      val(svg, 10, F.H - 10, `z = ${fm(S.z)} m`, 'start', pcol('z', AXC.z), 11);
-    }
+    if (!(dd && !dd.pos)) cornerVals(svg, F, S, 'top');
     if (dd) cornerInfo(svg, F, dd, 'top');
     cornerHandles(svg, [[F.X(xL), y0s], [F.X(xR), y0s]]);
     if (!r.frame && gzOn.top) drawGizmo(svg, F, [S.x, S.y], 'top');
