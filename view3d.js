@@ -624,11 +624,11 @@ function onDown(e) {
   if (lb) {
     cancelHold();
     const now = performance.now();
-    if (lastVal && lastVal.k === lb.k && now - lastVal.t < 380 && d2(lastVal.p, p) < 36) { clearTimeout(lastVal.timer); lastVal = null; drag = { type: 'idle', p0: p }; if (lb.k !== 'calc' && api.valSlider) api.valSlider(lb.k, cv.getBoundingClientRect()); return; }      // double clic : curseur de la valeur (le premier clic en attente est annulé)
+    if (lastVal && lastVal.k === lb.k && now - lastVal.t < 380 && d2(lastVal.p, p) < 36) { lastVal = null; drag = { type: 'idle', p0: p }; if (api.valSliderClose) api.valSliderClose(); toggleVal3(lb.k); return; }      // double clic : verrouille / libère (le curseur ouvert par le premier clic se referme)
     drag = { type: 'idle', p0: p, lk: lb.k };
     holdT = setTimeout(() => {      // appui d'1 s sans bouger
       holdT = 0; if (moved || !drag || drag.type !== 'idle') return;
-      clearTimeout(lastVal && lastVal.timer); lastVal = null; toggleVal3(lb.k);
+      lastVal = null; toggleVal3(lb.k);
     }, 1000);
     return;
   }
@@ -671,7 +671,7 @@ function onUp(e) {
     if (lastTap && lastTap.o === downObj && now - lastTap.t < 450 && d2(lastTap.p, q) < 24) { sel = sel === downObj ? null : downObj; home = sel ? startState(sel) : null; lastTap = null; } else lastTap = { o: downObj, t: now, p: q };
   } else if (moved) lastTap = null;
   downObj = ptrs.size === 0 ? null : downObj;
-  if (drag && drag.type === 'idle' && drag.lk && !moved && holdT && ptrs.size === 0) { const k = drag.lk; lastVal = { k, t: performance.now(), p: local(e), timer: setTimeout(() => { lastVal = null; toggleVal3(k); }, 380) }; }      // appui court sur une valeur : premier temps d'un éventuel double clic
+  if (drag && drag.type === 'idle' && drag.lk && !moved && holdT && ptrs.size === 0) { const k = drag.lk; lastVal = { k, t: performance.now(), p: local(e) }; if (k === 'calc') toggleVal3(k); else if (api.valSlider) api.valSlider(k, cv.getBoundingClientRect()); }      // clic court : curseur de la valeur (un second clic rapide la verrouille)      // appui court sur une valeur : premier temps d'un éventuel double clic
   else if (moved) lastVal = null;
   cancelHold();
   if (moved) lastH = null;

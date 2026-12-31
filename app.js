@@ -1667,7 +1667,7 @@
     else rest.forEach(k => { S[k] = ctr[k] + w(k) * rem / n; });
     keys.forEach(k => { S[k] = clampP(k, S[k]); });
   }
-  /* Double clic sur une valeur d'un graphique : un curseur apparaît en bas à gauche du graphique, avec le nom de la valeur ; il la modifie en direct (et suit ses changements). */
+  /* Clic sur une valeur d'un graphique : un curseur apparaît en bas à gauche du graphique, avec le nom de la valeur ; il la modifie en direct (et suit ses changements). */
   const VSN = { x: 'Centrage (x)', y: 'Recul (y)', z: 'Hauteur (z)', d: 'Distance au sol (d)', c: 'Distance VP–écran (c)', sw: 'Largeur de l’écran', sh: 'Hauteur de l’écran', zoom: 'Zoom', pan: 'Pan', tilt: 'Tilt', roll: 'Roll', sx: 'Lens shift H', sy: 'Lens shift V' };
   let vs = null;
   function vsSpec(k) {
@@ -3572,7 +3572,7 @@
   const ensureRotManual = () => { if (!adv.rot) { advToggled = true; setOpt('rot', true); } };
   const ensureScrMoved = () => { if (!S.scr) { advToggled = true; S.scr = scrKeep || { dx: 0, dy: 0, dz: 0, yaw: 0, pitch: 0, roll: 0 }; Object.assign(fv, { mode: 'auto', manual: false }); } };
   const api3d = {
-    valSlider: (k, r) => valSlider(k, r),
+    valSlider: (k, r) => valSlider(k, r), valSliderClose: () => vsClose(),
     S, G, locks, last: () => lastR, render: () => render(), hl: () => simHl3,
     calcOn() {      // « Calcul config » coché (fenêtre Affichage, accès rapide d'une vue agrandie) : switch vert sur ON, bandeau données déployé, et la 1re valeur verte soulignée (donc dessinée dans les vues)
       if (!simCfg.on) { simCfg.on = true; simChanged(); }
@@ -3675,9 +3675,8 @@
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       const n = hitVal(e); if (!n) return;
       const k = n.dataset.lk, now = performance.now();
-      if (pend && pend.k === k && now - pend.t < 380 && Math.hypot(e.clientX - pend.x, e.clientY - pend.y) < 36) {      // double clic : curseur de la valeur (le premier clic, encore en attente, est annulé)
-        clearTimeout(pend.timer); pend = null; e.preventDefault(); lhDone = now;
-        if (k !== 'calc') valSlider(k, n.closest('svg').getBoundingClientRect());
+      if (pend && pend.k === k && now - pend.t < 380 && Math.hypot(e.clientX - pend.x, e.clientY - pend.y) < 36) {      // double clic : verrouille / libère (le curseur ouvert par le premier clic se referme)
+        clearTimeout(pend.timer); pend = null; e.preventDefault(); lhDone = now; vsClose(); lhToggle(k);
         return;
       }
       const els = [...n.closest('svg').querySelectorAll(`[data-lk="${k}"]`)];
@@ -3685,7 +3684,7 @@
       lh = { k, els, x: e.clientX, y: e.clientY, t: setTimeout(() => { lhStop(); pend = null; lhToggle(k); }, 1000) };
     }, true);
     document.addEventListener('pointermove', e => { if (lh && Math.hypot(e.clientX - lh.x, e.clientY - lh.y) > 8) lhStop(); }, true);
-    document.addEventListener('pointerup', () => { if (lh) { const k = lh.k; pend = { k, t: performance.now(), x: lh.x, y: lh.y, timer: setTimeout(() => { pend = null; lhToggle(k); }, 380) }; } lhStop(); }, true);      // clic court : verrouille / libère après 0,38 s, sauf si un second clic suit (double clic = curseur)      // appui court (ni glissé ni long) : candidat au double appui
+    document.addEventListener('pointerup', e => { if (lh) { const k = lh.k, svg = lh.els[0] && lh.els[0].closest('svg'); pend = { k, t: performance.now(), x: lh.x, y: lh.y, timer: setTimeout(() => { pend = null; }, 380) }; if (k === 'calc') lhToggle(k); else if (svg) valSlider(k, svg.getBoundingClientRect()); } lhStop(); }, true);      // clic court : curseur de la valeur ; second clic dans les 0,38 s (double clic) : verrouille / libère ; appui d'1 s : idem      // appui court (ni glissé ni long) : candidat au double appui
     document.addEventListener('pointercancel', () => { lhStop(); }, true);
     document.addEventListener('click', e => { if (performance.now() - lhDone < 700 && e.target.closest && e.target.closest('#svgFace, #svgSide, #svgTop')) { e.stopPropagation(); e.preventDefault(); } }, true);      // le relâchement qui suit l'appui long n'est pas un clic
     document.addEventListener('contextmenu', e => { if (lh || performance.now() - lhDone < 700) e.preventDefault(); }, true); }
