@@ -190,6 +190,9 @@ function buildShell() {
       setTimeout(() => { const t = $('bandTrack'); if (t) t.scrollTo({ left: t.clientWidth * 2, behavior: 'auto' }); }, 120);      // page « Réglages » de la fenêtre inférieure
     };
     lk.onclick = go; lk.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); }
+  { const lk = document.createElement('span'); lk.id = 'pgSlc'; lk.setAttribute('role', 'link'); lk.tabIndex = 0; lk.textContent = 'curseurs'; lk.title = 'Modifier les valeurs des curseurs'; lk.hidden = true;      // page Réglages complets : limites des curseurs
+    bar.insertBefore(lk, bar.querySelector('#pgWithGfx'));
+    lk.onclick = openSlc; lk.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSlc(); } }); }
   { let t = 0; const stop = () => clearTimeout(t);      // appui d'1 s sur la barre « Réglages » : affichage par défaut
     bar.addEventListener('pointerdown', e => { if (e.target.closest('#pgBack') || page !== 'reg') return; stop(); t = setTimeout(() => resetRight(true), 1000); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => bar.addEventListener(n, stop)); }
@@ -235,7 +238,7 @@ document.addEventListener('vp:nav', e => {
   document.body.dataset.page = page;
   document.body.classList.toggle('pgOther', !gfx);
   { const t = $('pgTitle'); if (t) t.textContent = { vp: 'Vidéo-projecteurs', ecran: 'Écrans', set: 'Préférences', reg: 'Réglages', data: 'Données et calculs' }[key] || ''; }
-  { const w = $('pgWithGfx'); if (w) w.hidden = key !== 'reg'; }
+  { const w = $('pgWithGfx'); if (w) w.hidden = key !== 'reg'; const s = $('pgSlc'); if (s) s.hidden = key !== 'reg'; }
   qa('#nav [data-p]').forEach(b => b.classList.toggle('on', b.dataset.p === key));
   closeMenu(); $('mMenuBtn').classList.toggle('act', ['vp', 'ecran', 'set'].includes(key));      // Menu allumé tant qu'une de ses pages est chargée
   syncMode();
@@ -641,7 +644,6 @@ function openSlc() {
   document.body.append(d);
 }
 function buildSet() {
-  $('slcBtn').onclick = openSlc;
   const a = app(), P = a.PARAMS;
   $('mPos').innerHTML = POS.map(([k, lab, sym]) => `<div class="mrow" data-mk="${k}"><button type="button" class="mlk" data-lk="${k}" aria-label="Verrouiller ${lab}"></button><label>${lab} <i>${sym}</i></label>`
     + `<button type="button" class="msq" data-s="${k}" data-d="-1" aria-label="Moins">−</button><input type="range" min="${P[k].min}" max="${P[k].max}" step="${P[k].step}" data-k="${k}"><button type="button" class="msq" data-s="${k}" data-d="1" aria-label="Plus">+</button>`
@@ -827,6 +829,13 @@ const verOf = t => { const m = /VP_APP_VERSION\s*=\s*'([^']*)'/.exec(t || ''); r
 async function latestVersion() {
   try { const r = await fetch('version.js?_=' + Date.now(), { cache: 'no-store' }); return r.ok ? verOf(await r.text()) : null; } catch (_) { return null; }
 }
+function buildSliderBox() {
+  const box = $('sliderBox'); if (!box) return;
+  box.innerHTML = '<h3>Limites des curseurs</h3><p class="sub subS">Les curseurs de position (recul, centrage, hauteur) et d’écran s’adaptent à la taille de l’écran : plus il est grand, plus leur course s’allonge, avec un minimum garanti. '
+    + 'Au-delà de 30 m, le pas passe de 5 à 10 cm pour que le glissement reste confortable. Ces valeurs peuvent être ajustées à votre convenance ; elles sont mémorisées sur cet appareil.</p>'
+    + '<button type="button" class="hbtn" id="slcBtn">Modifier les valeurs des curseurs</button>';
+  $('slcBtn').onclick = openSlc;
+}
 function buildUpdate() {
   const box = $('updateBox'); if (!box) return;
   box.innerHTML = '<h3>Mise à jour</h3><p class="sub subS" id="updNote"></p><button type="button" class="hbtn" id="updBtn">Forcer la mise à jour</button>'
@@ -860,7 +869,7 @@ function start() {
   dom();
   const a = app(); if (!a) return;
   document.body.classList.add('is2d');
-  buildShell(); buildOptions(); buildSet(); buildUpdate(); wireNv(); wireFields();
+  buildShell(); buildOptions(); buildSet(); buildUpdate(); buildSliderBox(); wireNv(); wireFields();
   /* Réglages : les blocs restent toujours déployés (plus de repli par appui sur le titre) */
   const par = $('params');
   par.addEventListener('click', e => { if (e.target.closest('.card > h2') && !e.target.closest('button')) { e.stopPropagation(); } }, true);

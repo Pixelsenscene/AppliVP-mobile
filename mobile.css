@@ -522,9 +522,11 @@ body.mob .nvRow .qin{-webkit-user-select:text;user-select:text}      /* le corps
 .valSl span{min-width:52px;text-align:right;font-variant-numeric:tabular-nums}
 .valSl.lked{border-color:#a07cff}.valSl.lked span{color:#a07cff}
 /* Réglages › valeurs des curseurs */
-.slcBtn{display:block;margin:10px auto 6px}
 .slcCard{max-height:82vh}
 .slcList{overflow-y:auto;display:flex;flex-direction:column;gap:6px;max-height:56vh;-webkit-overflow-scrolling:touch}
 .slcRow{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;padding:2px 0}
 .slcRow input{width:74px;text-align:right;background:var(--bg,#0f1216);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:15px;-webkit-user-select:text;user-select:text}
 .whBack.pop{z-index:100001}
+#pgSlc{margin-left:auto;margin-right:10px;color:var(--acc);font-size:13px;text-decoration:underline;cursor:pointer;white-space:nowrap}
+#pgSlc + #pgWithGfx{margin-left:0}
+#pgSlc[hidden]{display:none}
