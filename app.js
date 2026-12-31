@@ -1740,7 +1740,7 @@
   }
   const nextTop = () => Math.ceil(rot / 360 - 1e-9) * 360;         // prochain « point noir en haut » dans le sens de rotation (l'angle actuel s'il y est déjà)
   const autoRanges = () => ({ y: [PARAMS.y.min, PARAMS.y.max], x: [PARAMS.x.min, PARAMS.x.max], z: [PARAMS.z.min, PARAMS.z.max] });
-  const sig = () => JSON.stringify([S, locks, autoLvl]);
+  const sig = () => JSON.stringify([S, locks, autoLvl, vpOf()]);      // le VP (ratio, résolution…) fait partie de l'état : s'il change, Auto repart de la proposition 1
   let toastT;
   function toast(msg) { hideAutoMsg(); const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); }
   const setAutoBar = () => $('autoFill').setAttribute('width', 38 * (autoLvl - 1) / 4);      // 38 = largeur de la barre : niveau 1 vide, niveau 5 pleine
@@ -1772,7 +1772,7 @@
     const fresh = !unchanged;                                         // sinon : nouveau cycle, on repart de la proposition 1
     if (!endless && unchanged) propIdx = (propIdx + 1) % props.length;                // proposition suivante
     else {
-      const plan = G.autoPlan(VPS, S, locks, { count: endless ? 4 : N, avoid: endless ? [{ x: S.x, y: S.y, z: S.z }, ...recent] : [], ranges: autoRanges() });
+      const plan = G.autoPlan({ ...VPS, [S.vp]: vpOf() }, S, locks, { count: endless ? 4 : N, avoid: endless ? [{ x: S.x, y: S.y, z: S.z }, ...recent] : [], ranges: autoRanges() });
       props = []; propIdx = -1;
       if (!plan.ok) { showCantCover(plan); return; }
       if (!plan.free.length) { toast('Recul, centrage et hauteur sont verrouillés : rien à déplacer'); return; }
