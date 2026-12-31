@@ -719,18 +719,21 @@ function wireNv() {
   };
   Object.keys(NV_STEP).forEach(id => {
     const e = $(id); let tLast = 0, xL = 0, yL = 0, tw = 0;
-    e.readOnly = true;      // un clic simple n'ouvre pas le clavier (il prend trop de place) : il ouvre la roue
-    e.addEventListener('click', ev => {      // événement « click » : l'ouverture du clavier par focus() y est acceptée par iOS
-      if (!e.readOnly) return;      // saisie au clavier en cours
-      const now = Date.now(), near = Math.hypot(ev.clientX - xL, ev.clientY - yL) < 14;
-      if (now - tLast < 380 && near) { tLast = 0; clearTimeout(tw); e.readOnly = false; e.focus(); setTimeout(() => { try { e.select(); } catch (_) { /* non sélectionnable */ } }, 40); }      // double clic / double appui : clavier
-      else { tLast = now; xL = ev.clientX; yL = ev.clientY; clearTimeout(tw); tw = setTimeout(() => openWheel(e), 380); }      // clic simple : roue
+    const kind = e.getAttribute('inputmode') || 'numeric';
+    const noKb = () => e.setAttribute('inputmode', 'none');      // clic simple : pas de clavier (il prend trop de place), c'est la roue qui s'ouvre
+    noKb();
+    e.addEventListener('click', ev => {      // événement « click » : iOS n'accepte l'ouverture du clavier que dans le geste de l'utilisateur
+      const now = Date.now(), near = Math.hypot(ev.clientX - xL, ev.clientY - yL) < 24;
+      if (now - tLast < 450 && near) {      // double clic / double appui : clavier
+        tLast = 0; clearTimeout(tw); e.setAttribute('inputmode', kind); e.blur(); e.focus();
+        setTimeout(() => { try { e.select(); } catch (_) { /* non sélectionnable */ } }, 40);
+      } else { tLast = now; xL = ev.clientX; yL = ev.clientY; clearTimeout(tw); tw = setTimeout(() => openWheel(e), 450); }      // clic simple : roue
     });
     e.addEventListener('input', nvApply);
     e.addEventListener('focus', () => setTimeout(() => { try { e.select(); } catch (_) { /* champ non sélectionnable */ } }, 0));      // le contenu est sélectionné : on tape directement la nouvelle valeur
     e.addEventListener('contextmenu', ev => ev.preventDefault());
     e.onkeydown = ev => { if (ev.key === 'Enter') e.blur(); };
-    e.onblur = () => { e.readOnly = true; const v = numOf(e.value), [, min, dec] = NV_STEP[id]; e.value = isFinite(v) && v >= min ? numTxt2(v, dec) : NV_DEF[id]; nvApply(); };
+    e.onblur = () => { noKb(); const v = numOf(e.value), [, min, dec] = NV_STEP[id]; e.value = isFinite(v) && v >= min ? numTxt2(v, dec) : NV_DEF[id]; nvApply(); };
   });
 }
 function syncSet() {
