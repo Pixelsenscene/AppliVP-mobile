@@ -515,3 +515,9 @@ body.mob .nvStd{align-self:flex-start;height:18px;padding:0 8px;border-radius:9p
 .whCard.pop{position:fixed;padding:0;min-width:0;gap:0;border-radius:12px;overflow:hidden;box-shadow:0 6px 22px rgba(0,0,0,.55)}
 .whCard.pop .whBox{height:100%}
 body.mob .nvRow .qin{-webkit-user-select:text;user-select:text}      /* le corps de page bloque la sélection : sans cela iOS peut refuser le clavier dans ces champs */
+/* curseur d'une valeur (double clic sur une valeur d'un graphique) : en bas à gauche du graphique */
+.valSl{position:fixed;z-index:60;display:flex;align-items:center;gap:8px;padding:6px 10px;background:rgba(21,26,33,.92);border:1px solid var(--line);border-radius:10px;color:var(--txt);font-size:12px;touch-action:none;-webkit-user-select:none;user-select:none}
+.valSl b{white-space:nowrap;font-weight:700}
+.valSl input[type=range]{width:min(34vw,170px);accent-color:var(--acc);touch-action:none}
+.valSl span{min-width:52px;text-align:right;font-variant-numeric:tabular-nums}
+.valSl.lked{border-color:#a07cff}.valSl.lked span{color:#a07cff}

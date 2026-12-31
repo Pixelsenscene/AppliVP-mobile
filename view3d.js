@@ -623,14 +623,12 @@ function onDown(e) {
   const lb = [0, 8].map(m => lkBoxes.filter(b => inBox(b, m)).sort((a, b) => cd(a) - cd(b))[0]).find(Boolean);      // valeur affichée (dans sa case d'abord, puis avec une marge ; la plus proche l'emporte) : un appui d'1 s sans bouger la verrouille (ou la libère)
   if (lb) {
     cancelHold();
-    const toggleVal = k => { if (k === 'calc') { flash('Cette valeur ne peut être verrouillée', false); return; } const on = !api.isLocked(k); api.setLock(k, on); flash(`${LOCK_NAMES[k] || k} : ${on ? 'verrouillé' : 'libéré'}`, on); try { navigator.vibrate && navigator.vibrate(40); } catch (_) { /* pas de vibration */ } draw(); };
     const now = performance.now();
-    if (document.body.classList.contains('lkShow')) { lastVal = null; drag = { type: 'idle', p0: p }; toggleVal(lb.k); return; }      // bouton cadenas actif : un seul clic suffit
-    if (lastVal && lastVal.k === lb.k && now - lastVal.t < 450 && d2(lastVal.p, p) < 36) { lastVal = null; drag = { type: 'idle', p0: p }; toggleVal(lb.k); return; }      // double clic (ou double appui) sur la valeur
+    if (lastVal && lastVal.k === lb.k && now - lastVal.t < 380 && d2(lastVal.p, p) < 36) { clearTimeout(lastVal.timer); lastVal = null; drag = { type: 'idle', p0: p }; if (lb.k !== 'calc' && api.valSlider) api.valSlider(lb.k, cv.getBoundingClientRect()); return; }      // double clic : curseur de la valeur (le premier clic en attente est annulé)
     drag = { type: 'idle', p0: p, lk: lb.k };
     holdT = setTimeout(() => {      // appui d'1 s sans bouger
       holdT = 0; if (moved || !drag || drag.type !== 'idle') return;
-      lastVal = null; toggleVal(lb.k);
+      clearTimeout(lastVal && lastVal.timer); lastVal = null; toggleVal3(lb.k);
     }, 1000);
     return;
   }
@@ -673,7 +671,7 @@ function onUp(e) {
     if (lastTap && lastTap.o === downObj && now - lastTap.t < 450 && d2(lastTap.p, q) < 24) { sel = sel === downObj ? null : downObj; home = sel ? startState(sel) : null; lastTap = null; } else lastTap = { o: downObj, t: now, p: q };
   } else if (moved) lastTap = null;
   downObj = ptrs.size === 0 ? null : downObj;
-  if (drag && drag.type === 'idle' && drag.lk && !moved && holdT && ptrs.size === 0) lastVal = { k: drag.lk, t: performance.now(), p: local(e) };      // appui court sur une valeur : premier temps d'un éventuel double clic
+  if (drag && drag.type === 'idle' && drag.lk && !moved && holdT && ptrs.size === 0) { const k = drag.lk; lastVal = { k, t: performance.now(), p: local(e), timer: setTimeout(() => { lastVal = null; toggleVal3(k); }, 380) }; }      // appui court sur une valeur : premier temps d'un éventuel double clic
   else if (moved) lastVal = null;
   cancelHold();
   if (moved) lastH = null;
@@ -720,6 +718,7 @@ function leave() {
 }
 
 let syncShow = () => {};                                          // applique les règles d'affichage (classes de la page) et met à jour la fenêtre Affichage
+function toggleVal3(k) { if (k === 'calc') { flash('Cette valeur ne peut être verrouillée', false); return; } const on = !api.isLocked(k); api.setLock(k, on); flash(`${LOCK_NAMES[k] || k} : ${on ? 'verrouillé' : 'libéré'}`, on); try { navigator.vibrate && navigator.vibrate(40); } catch (_) { /* pas de vibration */ } draw(); }
 function init(a) {
   api = a; stage = $('stage3d');
   stage.innerHTML = `<canvas id="cv3d"></canvas>

@@ -266,7 +266,7 @@ function buildPager() {
     const viz = $('viz');
     viz.addEventListener('pointerdown', e => {
       multi++; if (multi > 1) { sw = null; return; }
-      if (on3d || e.pointerType === 'mouse' || e.defaultPrevented || e.target.closest('[data-lk],button,.advGfx')) { sw = null; return; }
+      if (on3d || e.pointerType === 'mouse' || e.defaultPrevented || e.target.closest('[data-lk],button,.advGfx,.valSl')) { sw = null; return; }
       sw = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId };
     });
     const fin = e => {

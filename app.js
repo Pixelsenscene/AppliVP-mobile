@@ -1667,6 +1667,43 @@
     else rest.forEach(k => { S[k] = ctr[k] + w(k) * rem / n; });
     keys.forEach(k => { S[k] = clampP(k, S[k]); });
   }
+  /* Double clic sur une valeur d'un graphique : un curseur apparaît en bas à gauche du graphique, avec le nom de la valeur ; il la modifie en direct (et suit ses changements). */
+  const VSN = { x: 'Centrage (x)', y: 'Recul (y)', z: 'Hauteur (z)', d: 'Distance au sol (d)', c: 'Distance VP–écran (c)', sw: 'Largeur de l’écran', sh: 'Hauteur de l’écran', zoom: 'Zoom', pan: 'Pan', tilt: 'Tilt', roll: 'Roll', sx: 'Lens shift H', sy: 'Lens shift V' };
+  let vs = null;
+  function vsSpec(k) {
+    if (k === 'd') return { min: 0, max: 35, step: 0.05, dp: 2, u: 'm', get: () => Math.hypot(S.x, S.y), lk: ['x', 'y', 'd'], set: v => {
+      const d0 = Math.hypot(S.x, S.y);
+      if (d0 < 1e-6) S.y = clampP('y', v); else { const f = v / d0; S.x = clampP('x', S.x * f); S.y = clampP('y', S.y * f); }
+      reaim(); render(); } };
+    if (k === 'c') return { min: 0.3, max: 40, step: 0.05, dp: 2, u: 'm', get: cNow, lk: ['x', 'y', 'z', 'c'], set: v => {
+      const f = G.makeScreen(S.sw, S.sh, S.scr), ctr = { x: f.origin[0] + f.up[0] * S.sh / 2, y: f.origin[1] + f.up[1] * S.sh / 2, z: f.origin[2] + f.up[2] * S.sh / 2 };
+      for (let i = 0; i < 5; i++) { const c = cNow(); if (c == null || Math.abs(c - v) < 0.004) break; fitRing(['x', 'y', 'z'], ctr, Math.hypot(S.x - ctr.x, S.y - ctr.y, S.z - ctr.z) + (v - c), i ? null : prevPos, locks.d ? ['x', 'y'] : []); }
+      reaim(); render(); } };
+    if (PARAMS[k]) { const p = PARAMS[k]; return { min: p.min, max: p.max, step: p.step, dp: p.step < 1 ? 2 : 0, u: p.unit, get: () => S[k], lk: [k], set: v => setParam(k, v) }; }
+    const r = ADV_ROWS.find(q => q.id === k);
+    if (r) { const lim = () => r.lens && adv.src !== 'free' ? advSlider(r) : r.min != null ? [r.min, r.max] : [-r.hard, r.hard];
+      return { min: lim()[0], max: lim()[1], step: r.step, dp: r.dp, u: r.unit, get: r.get, lk: [k], set: v => { if (/^(pan|tilt|roll)$/.test(k)) ensureRotManual(); r.set(Math.max(lim()[0], Math.min(lim()[1], v))); render(); } }; }
+    return null;
+  }
+  function vsClose() { if (vs) { vs.el.remove(); document.removeEventListener('pointerdown', vs.out, true); vs = null; } }
+  function vsSync() {
+    if (!vs) return; const v = vs.sp.get(); if (v == null || !isFinite(v)) return;
+    const l = vs.sp.lk.some(q => locks[q]); vs.el.classList.toggle('lked', l);
+    if (document.activeElement !== vs.rg) vs.rg.value = v; vs.val.textContent = fm(v, vs.sp.dp) + ' ' + vs.sp.u;
+  }
+  function valSlider(k, rect) {
+    vsClose(); const sp = vsSpec(k); if (!sp) { dragMsg('Pas de curseur pour cette valeur'); return; }
+    const el = document.createElement('div'); el.className = 'valSl';
+    el.innerHTML = `<b>${VSN[k] || k}</b><input type="range" min="${sp.min}" max="${sp.max}" step="${sp.step}"><span></span>`;
+    document.body.append(el);
+    el.style.left = Math.max(6, rect.left + 8) + 'px'; el.style.bottom = Math.max(6, innerHeight - rect.bottom + 46) + 'px'; el.style.maxWidth = Math.max(160, rect.width - 16) + 'px';
+    const rg = el.querySelector('input'), val = el.querySelector('span');
+    rg.addEventListener('input', () => { if (sp.lk.some(q => locks[q])) { lockMsg(...sp.lk); vsSync(); return; } sp.set(+rg.value); });
+    const out = e => { if (!el.contains(e.target) && !(e.target.closest && e.target.closest('[data-lk]'))) vsClose(); };      // un appui ailleurs (hors valeurs du graphique) referme le curseur
+    el.addEventListener('pointerdown', e => e.stopPropagation()); el.addEventListener('contextmenu', e => e.preventDefault());
+    document.addEventListener('pointerdown', out, true);
+    vs = { k, sp, el, rg, val, out }; vsSync();
+  }
   function enforceDist() {
     if (!locks.d) lockRef.d = null;
     if (!locks.c) lockRef.c = null;
@@ -1687,7 +1724,7 @@
   /* Valeur de calcul (jaune, bouton π) : non verrouillable */
   function calcLockToggle(on) { if (on) document.dispatchEvent(new CustomEvent('vp:toast', { detail: { t: 'Cette valeur ne peut être verrouillée', lock: false } })); }
   function render() {
-    enforceDist();
+    enforceDist(); vsSync();
     PERF.t = []; PERF.m('début');
     trackChanges(); syncAdv(); PERF.m('trackChanges+syncAdv');
     const r = G.compute(vpOf(), S), v = vpOf(); PERF.m('G.compute');
@@ -3535,6 +3572,7 @@
   const ensureRotManual = () => { if (!adv.rot) { advToggled = true; setOpt('rot', true); } };
   const ensureScrMoved = () => { if (!S.scr) { advToggled = true; S.scr = scrKeep || { dx: 0, dy: 0, dz: 0, yaw: 0, pitch: 0, roll: 0 }; Object.assign(fv, { mode: 'auto', manual: false }); } };
   const api3d = {
+    valSlider: (k, r) => valSlider(k, r),
     S, G, locks, last: () => lastR, render: () => render(), hl: () => simHl3,
     calcOn() {      // « Calcul config » coché (fenêtre Affichage, accès rapide d'une vue agrandie) : switch vert sur ON, bandeau données déployé, et la 1re valeur verte soulignée (donc dessinée dans les vues)
       if (!simCfg.on) { simCfg.on = true; simChanged(); }
@@ -3596,7 +3634,7 @@
     dismissWarn(i) { const act = warns.filter(w => !ignoredW.has(w.text)); if (act[i]) { ignoredW.add(act[i].text); render(); } },      // appui sur un message d'alerte : il disparaît
     restoreWarns() { ignoredW.clear(); render(); },
     histUndo, histRedo, histState: () => ({ u: H.past.length, r: H.fut.length }),
-    setParam: (k, v) => setParam(k, v), vpNames: () => Object.keys(VPS), quickInfo, quickSet, quickClear, vpAdded(n) { refreshVps(); if (VPS[n]) S.vp = n; render(); },      // un VP vient d'être ajouté au parc (page Choix VP) : on le choisit
+    setParam: (k, v) => setParam(k, v), valSlider, vpNames: () => Object.keys(VPS), quickInfo, quickSet, quickClear, vpAdded(n) { refreshVps(); if (VPS[n]) S.vp = n; render(); },      // un VP vient d'être ajouté au parc (page Choix VP) : on le choisit
      setVP(n) { if (VPS[n]) { S.vp = n; render(); } },
     openLockPanel: () => openLockPanel(),
     lockedItems: () => LOCK_SECTIONS.flatMap(sec => sec.keys.filter(k => locks[k] && !(sec.opt && !(sec.opt === 'scr' ? !!S.scr : adv[sec.opt]))).map(k => ({ k, label: lkLabel(k), value: lkValue(k), group: sec.short }))),
@@ -3615,7 +3653,7 @@
      La valeur vire au violet pendant l'appui. Un glisser (> 8 px), un relâchement avant 1 s ou un second doigt annule. Les poignées (VP, faisceau, cercles) gardent la priorité.
      Un double appui (ou double clic) sur la même valeur, en moins de 450 ms, fait la même chose que l'appui long. */
   { const LKN = { calc: 'Valeur calculée', x: 'Centrage (x)', y: 'Recul (y)', z: 'Hauteur (z)', d: 'Distance au sol (d)', c: 'Distance VP–écran (c)', sw: 'Largeur de l’écran', sh: 'Hauteur de l’écran', pan: 'Pan', tilt: 'Tilt', roll: 'Roll', sx: 'Lens shift H', sy: 'Lens shift V' };
-    let lh = null, lhDone = 0, lastTap = null;      // lastTap : dernier appui court sur une valeur {k, t, x, y}, pour le double appui
+    let lh = null, lhDone = 0, pend = null;      // lastTap : dernier appui court sur une valeur {k, t, x, y}, pour le double appui
     const lhToggle = k => {
       lhDone = performance.now();
       if (k === 'calc') { calcLockToggle(true); return; }
@@ -3637,15 +3675,18 @@
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       const n = hitVal(e); if (!n) return;
       const k = n.dataset.lk, now = performance.now();
-      if (document.body.classList.contains('lkShow')) { lastTap = null; lhToggle(k); e.preventDefault(); return; }      // bouton cadenas actif : un seul clic suffit
-      if (lastTap && lastTap.k === k && now - lastTap.t < 450 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 36) { lastTap = null; lhToggle(k); e.preventDefault(); return; }      // double appui : verrouille / libère
+      if (pend && pend.k === k && now - pend.t < 380 && Math.hypot(e.clientX - pend.x, e.clientY - pend.y) < 36) {      // double clic : curseur de la valeur (le premier clic, encore en attente, est annulé)
+        clearTimeout(pend.timer); pend = null; e.preventDefault(); lhDone = now;
+        if (k !== 'calc') valSlider(k, n.closest('svg').getBoundingClientRect());
+        return;
+      }
       const els = [...n.closest('svg').querySelectorAll(`[data-lk="${k}"]`)];
       els.forEach(q => q.classList.add('lkHold'));
-      lh = { k, els, x: e.clientX, y: e.clientY, t: setTimeout(() => { lhStop(); lastTap = null; lhToggle(k); }, 1000) };
+      lh = { k, els, x: e.clientX, y: e.clientY, t: setTimeout(() => { lhStop(); pend = null; lhToggle(k); }, 1000) };
     }, true);
     document.addEventListener('pointermove', e => { if (lh && Math.hypot(e.clientX - lh.x, e.clientY - lh.y) > 8) lhStop(); }, true);
-    document.addEventListener('pointerup', () => { if (lh) lastTap = { k: lh.k, t: performance.now(), x: lh.x, y: lh.y }; lhStop(); }, true);      // appui court (ni glissé ni long) : candidat au double appui
-    document.addEventListener('pointercancel', () => { lastTap = null; lhStop(); }, true);
+    document.addEventListener('pointerup', () => { if (lh) { const k = lh.k; pend = { k, t: performance.now(), x: lh.x, y: lh.y, timer: setTimeout(() => { pend = null; lhToggle(k); }, 380) }; } lhStop(); }, true);      // clic court : verrouille / libère après 0,38 s, sauf si un second clic suit (double clic = curseur)      // appui court (ni glissé ni long) : candidat au double appui
+    document.addEventListener('pointercancel', () => { lhStop(); }, true);
     document.addEventListener('click', e => { if (performance.now() - lhDone < 700 && e.target.closest && e.target.closest('#svgFace, #svgSide, #svgTop')) { e.stopPropagation(); e.preventDefault(); } }, true);      // le relâchement qui suit l'appui long n'est pas un clic
     document.addEventListener('contextmenu', e => { if (lh || performance.now() - lhDone < 700) e.preventDefault(); }, true); }
   const zlAct = t => { const z = t.closest('.zlk [data-zl]'), p = t.closest('.zlk [data-zlp]'); if (z) toggleKeys(ZL.find(q => q[0] === z.dataset.zl)[2]); else if (p) toggleLockSide(); return !!(z || p); };      // barre d'une vue agrandie : x, y, z, Zoom ; cadenas = volet Verrous
