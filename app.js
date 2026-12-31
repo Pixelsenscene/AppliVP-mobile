@@ -110,6 +110,21 @@
     z: { label: 'Hauteur (z)', min: -3, max: 10, step: 0.05, unit: 'm' },
     zoom: { label: 'Zoom', min: 0, max: 100, step: 1, unit: '%' },
   };
+  /* Limites des curseurs proportionnées à l'écran (réglage par défaut ci-dessous, modifiable dans Réglages › « Modifier les valeurs des curseurs », mémorisé sur l'appareil) :
+     largeur / hauteur d'écran : maxi fixes · recul : jusqu'à yK × largeur (au moins yMin) · centrage : ± xK × largeur (au moins xMin) · hauteur : ± zK × hauteur d'écran (au moins zMin) ·
+     pas : step, mais big au-delà de from m (pour un glissement confortable sur les grandes distances). */
+  const SLC_DEF = { swMax: 60, shMax: 35, yK: 4, yMin: 30, xK: 2, xMin: 15, zK: 3, zMin: 20, step: 0.05, big: 0.1, from: 30 }, SLC_KEY = 'vp.slc', SLC = { ...SLC_DEF };
+  try { const j = JSON.parse(localStorage.getItem(SLC_KEY) || '{}'); for (const k of Object.keys(SLC_DEF)) if (isFinite(j[k]) && j[k] > 0) SLC[k] = +j[k]; } catch (_) { /* réglage par défaut */ }
+  { const r1 = v => Math.round(v * 10) / 10, LIM = {
+      y: () => [0.5, r1(Math.max(SLC.yMin, SLC.yK * S.sw))],
+      x: () => { const m = r1(Math.max(SLC.xMin, SLC.xK * S.sw)); return [-m, m]; },
+      z: () => { const m = r1(Math.max(SLC.zMin, SLC.zK * S.sh)); return [-m, m]; } };
+    for (const k of ['y', 'x', 'z']) Object.defineProperties(PARAMS[k], {
+      min: { get: () => LIM[k]()[0], enumerable: true }, max: { get: () => LIM[k]()[1], enumerable: true },
+      step: { get: () => (LIM[k]()[1] > SLC.from ? SLC.big : SLC.step), enumerable: true } });
+    Object.defineProperty(PARAMS.sw, 'max', { get: () => SLC.swMax, enumerable: true });
+    Object.defineProperty(PARAMS.sh, 'max', { get: () => SLC.shMax, enumerable: true }); }
+  const syncRanges = () => { for (const k of ['sw', 'sh', 'y', 'x', 'z']) { const i = $(k), p = PARAMS[k]; if (!i) continue; if (+i.max !== p.max) i.max = p.max; if (+i.min !== p.min) i.min = p.min; if (+i.step !== p.step) i.step = p.step; } };
   const GROUPS = [
     { id: 'vp', title: 'Projecteur', short: 'VP', keys: ['vp'] },
     { id: 'ecran', title: 'Écran', short: 'Écran', keys: ['sw', 'sh'] },
@@ -1689,6 +1704,7 @@
   function vsSync() {
     if (!vs) return; const v = vs.sp.get(); if (v == null || !isFinite(v)) return;
     const l = vs.sp.lk.some(q => locks[q]); vs.el.classList.toggle('lked', l);
+    { const s2 = vsSpec(vs.k); if (s2) { vs.rg.min = s2.min; vs.rg.max = s2.max; vs.rg.step = s2.step; } }
     if (document.activeElement !== vs.rg) vs.rg.value = v; vs.val.textContent = fm(v, vs.sp.dp) + ' ' + vs.sp.u;
   }
   function valSlider(k, rect) {
@@ -1731,6 +1747,7 @@
     if (S.rot && r.valid) S.aim = [r.B.T[0], r.B.T[2]];          // mémorise le point visé (référence pour les déplacements en vue de côté / dessus)
     warns = G.checkSetup(v, S, { lens: adv.lens, src: adv.src, rot: adv.rot, off: adv.off }, r); PERF.m('checkSetup');
     for (const t of [...ignoredW]) if (!warns.some(w => w.text === t)) ignoredW.delete(t);      // une alerte écartée dont la cause a disparu est oubliée
+    syncRanges();
     for (const k of Object.keys(PARAMS)) {
       const i = $(k); if (+i.value !== S[k]) i.value = S[k];
       const o = $('o_' + k); o.readOnly = locks[k];
@@ -3571,6 +3588,13 @@
   const r2 = (v, q) => Math.round(v * q) / q, wrap180 = a => ((a + 180) % 360 + 360) % 360 - 180, lim = (v, a, b) => Math.max(a, Math.min(b, v));
   const ensureRotManual = () => { if (!adv.rot) { advToggled = true; setOpt('rot', true); } };
   const ensureScrMoved = () => { if (!S.scr) { advToggled = true; S.scr = scrKeep || { dx: 0, dy: 0, dz: 0, yaw: 0, pitch: 0, roll: 0 }; Object.assign(fv, { mode: 'auto', manual: false }); } };
+  const slcApi = {
+    sliderCfg: () => ({ ...SLC }), sliderCfgDef: () => ({ ...SLC_DEF }), sliderCfgSet(o) {
+      for (const k of Object.keys(SLC_DEF)) if (o && isFinite(o[k]) && +o[k] > 0) SLC[k] = +o[k];
+      try { localStorage.setItem(SLC_KEY, JSON.stringify(SLC)); } catch (_) { /* pas de stockage */ }
+      render();
+    }
+  };
   const api3d = {
     valSlider: (k, r) => valSlider(k, r), valSliderClose: () => vsClose(),
     S, G, locks, last: () => lastR, render: () => render(), hl: () => simHl3,
@@ -3634,7 +3658,7 @@
     dismissWarn(i) { const act = warns.filter(w => !ignoredW.has(w.text)); if (act[i]) { ignoredW.add(act[i].text); render(); } },      // appui sur un message d'alerte : il disparaît
     restoreWarns() { ignoredW.clear(); render(); },
     histUndo, histRedo, histState: () => ({ u: H.past.length, r: H.fut.length }),
-    setParam: (k, v) => setParam(k, v), valSlider, vpNames: () => Object.keys(VPS), quickInfo, quickSet, quickClear, vpAdded(n) { refreshVps(); if (VPS[n]) S.vp = n; render(); },      // un VP vient d'être ajouté au parc (page Choix VP) : on le choisit
+    setParam: (k, v) => setParam(k, v), ...slcApi, valSlider, vpNames: () => Object.keys(VPS), quickInfo, quickSet, quickClear, vpAdded(n) { refreshVps(); if (VPS[n]) S.vp = n; render(); },      // un VP vient d'être ajouté au parc (page Choix VP) : on le choisit
      setVP(n) { if (VPS[n]) { S.vp = n; render(); } },
     openLockPanel: () => openLockPanel(),
     lockedItems: () => LOCK_SECTIONS.flatMap(sec => sec.keys.filter(k => locks[k] && !(sec.opt && !(sec.opt === 'scr' ? !!S.scr : adv[sec.opt]))).map(k => ({ k, label: lkLabel(k), value: lkValue(k), group: sec.short }))),

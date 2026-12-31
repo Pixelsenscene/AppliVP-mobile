@@ -620,7 +620,28 @@ const POS = [['y', 'Recul', 'y'], ['x', 'Centrage', 'x'], ['z', 'Hauteur', 'z']]
 const ICON_L = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 const ICON_U = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.6-1.7"/></svg>';
 const magnet = (k, v) => k === 'z' ? (Math.abs(v) <= .08 ? 0 : v) : k === 'x' ? (Math.abs(v) <= .1 ? 0 : v) : v;
+/* Réglages › « Modifier les valeurs des curseurs » : limites des curseurs de position et d'écran (réglage par défaut proportionné à l'écran) */
+const SLC_ROWS = [['swMax', 'slcSw', 'Largeur d’écran · maxi (m)'], ['shMax', 'slcSh', 'Hauteur d’écran · maxi (m)'],
+  ['yK', 'slcYk', 'Recul · maxi = × largeur d’écran'], ['yMin', 'slcYm', 'Recul · plancher (m)'],
+  ['xK', 'slcXk', 'Centrage · ± × largeur d’écran'], ['xMin', 'slcXm', 'Centrage · plancher ± (m)'],
+  ['zK', 'slcZk', 'Hauteur · ± × hauteur d’écran'], ['zMin', 'slcZm', 'Hauteur · plancher ± (m)'],
+  ['step', 'slcSt', 'Pas des curseurs (m)'], ['big', 'slcBg', 'Pas large (m)'], ['from', 'slcFr', 'Pas large au-delà de (m)']];
+function openSlc() {
+  const a = app(), d = mk('valDlg');
+  d.innerHTML = `<div class="valCard slcCard" role="dialog" aria-label="Valeurs des curseurs"><b>Valeurs des curseurs</b><div class="slcList">${SLC_ROWS.map(([k, id, t]) => `<label class="slcRow"><span>${t}</span><input class="pnum" data-k="${id}" data-s="${k}" data-t="${esc(t)}" type="text" inputmode="decimal" autocomplete="off"></label>`).join('')}</div>`
+    + '<button type="button" class="valMem" data-def>Valeurs par défaut</button><button type="button" class="valOk">Fermer</button></div>';
+  const fill = () => { const c = a.sliderCfg(); d.querySelectorAll('.slcRow input').forEach(i => { i.value = numTxt2(c[i.dataset.s], PSTEP[i.dataset.k][2]); }); };
+  fill();
+  d.addEventListener('input', e => { const i = e.target.closest('.slcRow input'); if (!i) return; const v = numOf(i.value); if (isFinite(v) && v > 0) a.sliderCfgSet({ [i.dataset.s]: v }); });
+  d.addEventListener('focusout', e => { if (e.target.closest && e.target.closest('.slcRow input')) fill(); });      // valeur invalide : on remet la valeur en vigueur
+  d.addEventListener('click', e => {
+    if (e.target.closest('[data-def]')) { a.sliderCfgSet(a.sliderCfgDef()); fill(); return; }
+    if (e.target === d || e.target.closest('.valOk')) d.remove();
+  });
+  document.body.append(d);
+}
 function buildSet() {
+  $('slcBtn').onclick = openSlc;
   const a = app(), P = a.PARAMS;
   $('mPos').innerHTML = POS.map(([k, lab, sym]) => `<div class="mrow" data-mk="${k}"><button type="button" class="mlk" data-lk="${k}" aria-label="Verrouiller ${lab}"></button><label>${lab} <i>${sym}</i></label>`
     + `<button type="button" class="msq" data-s="${k}" data-d="-1" aria-label="Moins">−</button><input type="range" min="${P[k].min}" max="${P[k].max}" step="${P[k].step}" data-k="${k}"><button type="button" class="msq" data-s="${k}" data-d="1" aria-label="Plus">+</button>`
@@ -670,7 +691,8 @@ function nvFix() {      // focale fixe : une seule valeur de ratio ; sinon deux 
 /* Saisie des valeurs, partout dans l'appli : 1 clic = roue posée sur le champ · 2 clics = clavier · appui long = texte sélectionné + clavier.
    Champs concernés : réglages (curseurs), position, optique +, fiches du parc, recherche VP. La roue pilote le même curseur / la même fonction que le champ,
    donc verrous, limites et aimantation restent ceux de l'appli. */
-const PSTEP = { resW: [10, 16, 0], resH: [10, 16, 0], fw: [1, 1, 0], fh: [1, 1, 0], lm: [50, 0, 0], contrast: [100, 0, 0], rmin: [0.1, 0.1, 2], rmax: [0.1, 0.1, 2],
+const PSTEP = { slcSw: [5, 1, 0], slcSh: [1, 1, 0], slcYk: [0.5, 0.5, 1], slcYm: [5, 1, 0], slcXk: [0.5, 0.5, 1], slcXm: [5, 1, 0], slcZk: [0.5, 0.5, 1], slcZm: [5, 1, 0], slcSt: [0.01, 0.01, 2], slcBg: [0.05, 0.01, 2], slcFr: [5, 1, 0],
+  resW: [10, 16, 0], resH: [10, 16, 0], fw: [1, 1, 0], fh: [1, 1, 0], lm: [50, 0, 0], contrast: [100, 0, 0], rmin: [0.1, 0.1, 2], rmax: [0.1, 0.1, 2],
   lensVmin: [5, -200, 0], lensVmax: [5, -200, 0], lensHmin: [5, -200, 0], lensHmax: [5, -200, 0], throwOffset: [5, -200, 0], weight: [1, 0, 1], power: [10, 0, 0], noise: [1, 0, 0], lifeH: [500, 0, 0] };
 const decOf = s => { const t = String(s); return t.includes('.') ? t.split('.')[1].length : 0; };
 const FIELD_SEL = 'input.val, input.mval, .nvRow .qin, input.pnum';
@@ -787,7 +809,8 @@ function syncSet() {
   const vl = $('bpVp').querySelector('.mvLk'); vl.innerHTML = L.vp ? ICON_L : ICON_U; vl.classList.toggle('on', !!L.vp);
   for (const [k] of POS) {
     const row = $('bpSet').querySelector(`.mrow[data-mk="${k}"]`); if (!row) continue;
-    const r = row.querySelector('input[type=range]'); if (+r.value !== S[k] && !row.classList.contains('drag')) r.value = S[k];
+    const r = row.querySelector('input[type=range]'), pk = a.PARAMS[k]; if (+r.max !== pk.max) r.max = pk.max; if (+r.min !== pk.min) r.min = pk.min; if (+r.step !== pk.step) r.step = pk.step;      // limites proportionnées à l'écran
+    if (+r.value !== S[k] && !row.classList.contains('drag')) r.value = S[k];
     const v = row.querySelector('.mval'); if (document.activeElement !== v) v.value = a.fm(S[k]) + ' m';
     row.classList.toggle('locked', !!L[k]); r.disabled = !!L[k];
     const b = row.querySelector('.mlk'); b.innerHTML = L[k] ? ICON_L : ICON_U; b.classList.toggle('on', !!L[k]);
