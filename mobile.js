@@ -646,7 +646,7 @@ function buildSet() {
   });
 }
 /* Choix VP : « Recherche VP » remplace le menu par ratio / résolution / lumens (valeurs par défaut), « Enregistrer nouveau VP » ouvre la fenêtre de la fiche (parc) puis ajoute le VP au parc.
-   Les valeurs saisies sont actives dans les calculs tant qu'elles ne sont ni enregistrées ni annulées. Dans chaque champ : un clic = clavier ; un double clic = roue pour monter / descendre (0,1 ratio · 10 résolution · 50 lumens). */
+   Les valeurs saisies sont actives dans les calculs tant qu'elles ne sont ni enregistrées ni annulées. Dans chaque champ : un clic = roue ; un double clic = clavier pour monter / descendre (0,1 ratio · 10 résolution · 50 lumens). */
 const NV_DEF = { nvRatio: '1,5', nvRatio2: '1,95', nvResW: '1920', nvResH: '1080', nvLm: '5000' };
 const NV_STEP = { nvRatio: [0.1, 0.1, 2, 'Ratio'], nvRatio2: [0.1, 0.1, 2, 'Ratio maxi'], nvResW: [10, 16, 0, 'Résolution · largeur'], nvResH: [10, 16, 0, 'Résolution · hauteur'], nvLm: [50, 50, 0, 'Lumens'] };      // pas, mini, décimales, titre
 const numOf = s => parseFloat(String(s).replace(/\s/g, '').replace(',', '.'));
@@ -718,16 +718,19 @@ function wireNv() {
     if (name) { app().vpAdded(name); nvMode(false); toast(`« ${name} » ajouté au parc`); }
   };
   Object.keys(NV_STEP).forEach(id => {
-    const e = $(id); let tLast = 0, xL = 0, yL = 0;
-    e.addEventListener('pointerup', ev => {      // clic simple : saisie au clavier (comportement habituel) ; double clic / double appui : roue
+    const e = $(id); let tLast = 0, xL = 0, yL = 0, tw = 0;
+    e.readOnly = true;      // un clic simple n'ouvre pas le clavier (il prend trop de place) : il ouvre la roue
+    e.addEventListener('click', ev => {      // événement « click » : l'ouverture du clavier par focus() y est acceptée par iOS
+      if (!e.readOnly) return;      // saisie au clavier en cours
       const now = Date.now(), near = Math.hypot(ev.clientX - xL, ev.clientY - yL) < 14;
-      if (now - tLast < 400 && near) { tLast = 0; openWheel(e); } else { tLast = now; xL = ev.clientX; yL = ev.clientY; }
+      if (now - tLast < 380 && near) { tLast = 0; clearTimeout(tw); e.readOnly = false; e.focus(); setTimeout(() => { try { e.select(); } catch (_) { /* non sélectionnable */ } }, 40); }      // double clic / double appui : clavier
+      else { tLast = now; xL = ev.clientX; yL = ev.clientY; clearTimeout(tw); tw = setTimeout(() => openWheel(e), 380); }      // clic simple : roue
     });
     e.addEventListener('input', nvApply);
     e.addEventListener('focus', () => setTimeout(() => { try { e.select(); } catch (_) { /* champ non sélectionnable */ } }, 0));      // le contenu est sélectionné : on tape directement la nouvelle valeur
     e.addEventListener('contextmenu', ev => ev.preventDefault());
     e.onkeydown = ev => { if (ev.key === 'Enter') e.blur(); };
-    e.onblur = () => { const v = numOf(e.value), [, min, dec] = NV_STEP[id]; e.value = isFinite(v) && v >= min ? numTxt2(v, dec) : NV_DEF[id]; nvApply(); };
+    e.onblur = () => { e.readOnly = true; const v = numOf(e.value), [, min, dec] = NV_STEP[id]; e.value = isFinite(v) && v >= min ? numTxt2(v, dec) : NV_DEF[id]; nvApply(); };
   });
 }
 function syncSet() {
