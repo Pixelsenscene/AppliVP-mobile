@@ -671,7 +671,7 @@ function openWheel(inp) {
   const [step, min, dec, title] = NV_STEP[inp.id]; let cur = numOf(inp.value); if (!isFinite(cur) || cur < min) cur = numOf(NV_DEF[inp.id]);
   const vals = []; for (let k = -200; k <= 200; k++) { const v = Math.round((cur + k * step) * 1000) / 1000; if (v >= min) vals.push(v); }
   let idx = vals.findIndex(v => Math.abs(v - cur) < 1e-9); if (idx < 0) idx = 0;
-  inp.blur();
+  inp.blur(); const t0 = Date.now();
   const back = mk('whBack pop'), H = 38, r = inp.getBoundingClientRect(), bw = Math.round(Math.max(...vals.map(v => numTxt2(v, dec).length)) * 12.5 + 44), bh = 5 * H;      // largeur ajustée aux valeurs affichées
   back.innerHTML = `<div class="whCard pop" role="listbox" aria-label="${title}"><div class="whBox"><div class="whSel"></div><div class="whList">${vals.map(v => `<div class="whIt" style="height:${H}px">${numTxt2(v, dec)}</div>`).join('')}</div></div></div>`;
   document.body.append(back);      // pas de fenêtre ni de flou : la roue se pose sur le champ lui-même (valeur choisie alignée sur le champ), un appui à côté la ferme
@@ -684,11 +684,16 @@ function openWheel(inp) {
   list.addEventListener('scroll', mark);
   const close = () => { mark(); back.remove(); };
   back.addEventListener('pointerdown', e => { if (e.target === back) close(); });
-  let tU = 0, dx = 0, dy = 0;      // double clic / double appui sur la roue : valide la valeur
+  list.addEventListener('click', () => {      // deuxième appui tout de suite après l'ouverture = double appui sur le champ : on ferme la roue et on ouvre le clavier
+    if (Date.now() - t0 > 450) return;
+    close(); inp.setAttribute('inputmode', inp.dataset.kind); inp.focus();
+    setTimeout(() => { try { inp.select(); } catch (_) { /* non sélectionnable */ } }, 40);
+  });
+  let tU = 0, dx = 0, dy = 0;      // double clic / double appui sur la roue (plus tard) : valide la valeur
   list.addEventListener('pointerdown', e => { dx = e.clientX; dy = e.clientY; });
   list.addEventListener('pointerup', e => {
     if (Math.hypot(e.clientX - dx, e.clientY - dy) > 10) { tU = 0; return; }      // c'était un défilement
-    const n = Date.now(); if (n - tU < 380) { tU = 0; close(); } else tU = n;
+    const n = Date.now(); if (n - t0 < 450) return; if (n - tU < 380) { tU = 0; close(); } else tU = n;
   });
 }
 const STD_RES = [[800, 600], [1024, 768], [1280, 720], [1280, 800], [1400, 1050], [1600, 1200], [1920, 1080], [1920, 1200], [3840, 2160], [4096, 2160]];      // résolutions standard des vidéo-projecteurs
@@ -718,19 +723,12 @@ function wireNv() {
     if (name) { app().vpAdded(name); nvMode(false); toast(`« ${name} » ajouté au parc`); }
   };
   Object.keys(NV_STEP).forEach(id => {
-    const e = $(id); let tLast = 0, xL = 0, yL = 0, tw = 0;
-    const kind = e.getAttribute('inputmode') || 'numeric';
+    const e = $(id);
+    e.dataset.kind = e.getAttribute('inputmode') || 'numeric';
     const noKb = () => e.setAttribute('inputmode', 'none');      // clic simple : pas de clavier (il prend trop de place), c'est la roue qui s'ouvre
     noKb();
-    e.addEventListener('click', ev => {      // événement « click » : iOS n'accepte l'ouverture du clavier que dans le geste de l'utilisateur
-      const now = Date.now(), near = Math.hypot(ev.clientX - xL, ev.clientY - yL) < 24;
-      if (now - tLast < 450 && near) {      // double clic / double appui : clavier
-        tLast = 0; clearTimeout(tw); e.setAttribute('inputmode', kind); e.blur(); e.focus();
-        setTimeout(() => { try { e.select(); } catch (_) { /* non sélectionnable */ } }, 40);
-      } else { tLast = now; xL = ev.clientX; yL = ev.clientY; clearTimeout(tw); tw = setTimeout(() => openWheel(e), 450); }      // clic simple : roue
-    });
+    e.addEventListener('click', () => openWheel(e));      // immédiat ; un second appui sur la roue dans les 0,45 s qui suivent = double appui : clavier (voir openWheel)
     e.addEventListener('input', nvApply);
-    e.addEventListener('focus', () => setTimeout(() => { try { e.select(); } catch (_) { /* champ non sélectionnable */ } }, 0));      // le contenu est sélectionné : on tape directement la nouvelle valeur
     e.addEventListener('contextmenu', ev => ev.preventDefault());
     e.onkeydown = ev => { if (ev.key === 'Enter') e.blur(); };
     e.onblur = () => { noKb(); const v = numOf(e.value), [, min, dec] = NV_STEP[id]; e.value = isFinite(v) && v >= min ? numTxt2(v, dec) : NV_DEF[id]; nvApply(); };
