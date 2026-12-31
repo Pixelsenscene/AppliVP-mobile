@@ -645,20 +645,27 @@ function buildSet() {
     };
   });
 }
-/* Choix VP : « Nouveau VP » remplace le menu par ratio / résolution / lumens (valeurs par défaut), « Enregistrer nouveau VP » ouvre la fenêtre de la fiche (parc) puis ajoute le VP au parc.
-   Dans chaque champ : saisie à la main, ou appui 1 s = roue pour monter / descendre (0,1 ratio · 10 résolution · 50 lumens). */
+/* Choix VP : « Recherche VP » remplace le menu par ratio / résolution / lumens (valeurs par défaut), « Enregistrer nouveau VP » ouvre la fenêtre de la fiche (parc) puis ajoute le VP au parc.
+   Les valeurs saisies sont actives dans les calculs tant qu'elles ne sont ni enregistrées ni annulées. Dans chaque champ : saisie à la main, ou double clic = roue pour monter / descendre (0,1 ratio · 10 résolution · 50 lumens). */
 const NV_DEF = { nvRatio: '1,5', nvRatio2: '1,95', nvResW: '1920', nvResH: '1080', nvLm: '5000' };
 const NV_STEP = { nvRatio: [0.1, 0.1, 2, 'Ratio'], nvRatio2: [0.1, 0.1, 2, 'Ratio maxi'], nvResW: [10, 16, 0, 'Résolution · largeur'], nvResH: [10, 16, 0, 'Résolution · hauteur'], nvLm: [50, 50, 0, 'Lumens'] };      // pas, mini, décimales, titre
 const numOf = s => parseFloat(String(s).replace(/\s/g, '').replace(',', '.'));
 const numTxt2 = (v, d) => String(+v.toFixed(d)).replace('.', ',');
 function nvMode(on) {
   $('mVpBox').hidden = on; $('nvForm').hidden = !on; $('nvSave').hidden = !on;
-  $('nvNew').textContent = on ? 'Annuler' : 'Nouveau VP'; $('nvNew').classList.toggle('ghost', on); $('bpVp').classList.toggle('nv', on);
-  if (on) { Object.entries(NV_DEF).forEach(([id, v]) => { $(id).value = v; }); $('nvFixed').checked = true; nvFix(); }
+  $('nvNew').textContent = on ? 'Annuler' : 'Recherche VP'; $('nvNew').classList.toggle('ghost', on); $('bpVp').classList.toggle('nv', on);
+  if (on) { Object.entries(NV_DEF).forEach(([id, v]) => { $(id).value = v; }); $('nvFixed').checked = true; nvFix(); nvApply(); }
+  else app().quickClear();      // annulé : retour au VP choisi dans le parc
+}
+function nvApply() {      // les valeurs du formulaire deviennent actives dans les calculs
+  const fixed = $('nvFixed').checked, r = numOf($('nvRatio').value), r2 = fixed ? r : numOf($('nvRatio2').value), w = numOf($('nvResW').value), h = numOf($('nvResH').value), lm = numOf($('nvLm').value);
+  if (![r, r2, w, h, lm].every(v => isFinite(v) && v > 0) || r2 < r || w < 16 || h < 16) return;      // saisie en cours / incomplète : on garde les dernières valeurs valides
+  app().quickSet({ rmin: r, rmax: r2, zoomable: !fixed, resW: Math.round(w), resH: Math.round(h), lm: Math.round(lm) });
 }
 function nvFix() {      // focale fixe : une seule valeur de ratio ; sinon deux (mini et maxi)
   const fx = $('nvFixed').checked; $('nvRatio2').hidden = fx; $('nvSep').hidden = fx;
   if (!fx) { const a = numOf($('nvRatio').value), b = numOf($('nvRatio2').value); if (!(b > a)) $('nvRatio2').value = numTxt2(Math.round(a * 1.3 * 100) / 100, 2); }
+  nvApply();
 }
 function openWheel(inp) {
   const [step, min, dec, title] = NV_STEP[inp.id]; let cur = numOf(inp.value); if (!isFinite(cur) || cur < min) cur = numOf(NV_DEF[inp.id]);
@@ -670,7 +677,7 @@ function openWheel(inp) {
   document.body.append(back);
   const list = back.querySelector('.whList'), its = [...list.children];
   const cenIdx = () => Math.max(0, Math.min(vals.length - 1, Math.round(list.scrollTop / H)));
-  const mark = () => { const i = cenIdx(); its.forEach((e, j) => e.classList.toggle('c', j === i)); inp.value = numTxt2(vals[i], dec); };
+  const mark = () => { const i = cenIdx(); its.forEach((e, j) => e.classList.toggle('c', j === i)); inp.value = numTxt2(vals[i], dec); nvApply(); };
   list.scrollTop = idx * H; mark();
   list.addEventListener('scroll', mark);
   const close = () => { mark(); back.remove(); };
@@ -688,14 +695,15 @@ function wireNv() {
     if (name) { app().vpAdded(name); nvMode(false); toast(`« ${name} » ajouté au parc`); }
   };
   Object.keys(NV_STEP).forEach(id => {
-    const e = $(id); let t = 0, x = 0, y = 0;
-    e.addEventListener('pointerdown', ev => { x = ev.clientX; y = ev.clientY; clearTimeout(t); t = setTimeout(() => { t = 0; openWheel(e); }, 1000); });
-    const stop = () => { clearTimeout(t); t = 0; };
-    e.addEventListener('pointermove', ev => { if (t && Math.hypot(ev.clientX - x, ev.clientY - y) > 8) stop(); });
-    e.addEventListener('pointerup', stop); e.addEventListener('pointercancel', stop); e.addEventListener('pointerleave', stop);
+    const e = $(id); let tLast = 0, xL = 0, yL = 0;
+    e.addEventListener('pointerup', ev => {      // double clic / double appui : roue de sélection
+      const now = Date.now(), near = Math.hypot(ev.clientX - xL, ev.clientY - yL) < 14;
+      if (now - tLast < 400 && near) { tLast = 0; openWheel(e); } else { tLast = now; xL = ev.clientX; yL = ev.clientY; }
+    });
+    e.addEventListener('input', nvApply);
     e.addEventListener('contextmenu', ev => ev.preventDefault());
     e.onkeydown = ev => { if (ev.key === 'Enter') e.blur(); };
-    e.onblur = () => { const v = numOf(e.value), [, min, dec] = NV_STEP[id]; e.value = isFinite(v) && v >= min ? numTxt2(v, dec) : NV_DEF[id]; };
+    e.onblur = () => { const v = numOf(e.value), [, min, dec] = NV_STEP[id]; e.value = isFinite(v) && v >= min ? numTxt2(v, dec) : NV_DEF[id]; nvApply(); };
   });
 }
 function syncSet() {

@@ -452,7 +452,7 @@ body.mob .nvBtn.ghost{background:transparent;color:var(--ok)}
 body.mob .nvForm{display:flex;flex-direction:column;gap:6px;min-width:0;padding:2px}
 body.mob .nvRow{display:flex;align-items:center;gap:6px;color:var(--mut)}
 body.mob .nvRow b{flex:0 0 78px;font-size:12.5px;font-weight:700;color:var(--ok)}
-body.mob .nvRow .qin{flex:1 1 0;min-width:0;width:0;height:32px;border-radius:9px;border:1px solid var(--ok);background:var(--panel2);color:var(--txt);padding:0 6px;font-size:14px;text-align:center;font-variant-numeric:tabular-nums;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+body.mob .nvRow .qin{flex:1 1 0;min-width:0;width:0;height:32px;border-radius:9px;border:1px solid var(--ok);background:var(--panel2);color:var(--txt);padding:0 6px;font-size:14px;text-align:center;font-variant-numeric:tabular-nums;-webkit-touch-callout:none;touch-action:manipulation}
 body.mob .nvRow .qu{flex:none;font-size:11px;white-space:nowrap;width:22px}
 /* roue déroulante (appui 1 s sur un champ) */
 .whBack{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center}

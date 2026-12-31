@@ -155,7 +155,7 @@ function addDialog(init) {
     };
   });
 }
-window.Parc = { usable, openIO: tab => window.VPIO.open(ioSpec(), tab), addDialog };
+window.Parc = { usable, openIO: tab => window.VPIO.open(ioSpec(), tab), addDialog, resLabel, aspectOf };
 
 /* ---------- Fenêtre modale, message ---------- */
 function modal(title, html, buttons) {

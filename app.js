@@ -119,7 +119,23 @@
   const ICON_L = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   const ICON_U = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.6-1.7"/></svg>';
 
-  const vpOf = () => VPS[S.vp];
+  /* VP en cours de recherche (page Choix VP, « Recherche VP ») : les valeurs saisies (ratio, résolution, lumens) remplacent celles du VP choisi, dans tous les calculs, tant qu'elles ne sont ni enregistrées ni annulées */
+  let qvp = null;      // { base, o : champs remplacés, vp : VP calculé }
+  const vpOf = () => {
+    const b = VPS[S.vp];
+    if (qvp && (qvp.base !== S.vp || !b)) qvp = null;      // un autre VP choisi : la recherche s'arrête
+    if (!qvp) return b;
+    if (qvp.src !== b) { qvp.src = b; qvp.vp = Object.assign({}, b, qvp.o); }
+    return qvp.vp;
+  };
+  const quickInfo = () => ({ active: !!qvp });
+  function quickSet(o) {      // o : { rmin, rmax, zoomable, resW, resH, lm }
+    if (!VPS[S.vp]) return;
+    const [fw, fh] = window.Parc.aspectOf({ resW: o.resW, resH: o.resH });      // le format de l'image suit la résolution
+    qvp = { base: S.vp, o: { ...o, fw, fh, res: window.Parc.resLabel(o.resW, o.resH) }, src: null, vp: null };
+    render();
+  }
+  function quickClear() { if (qvp) { qvp = null; render(); } }
   const effChain = () => st.chain && !locks.sw && !locks.sh;
   const clampP = (k, v) => Math.max(PARAMS[k].min, Math.min(PARAMS[k].max, v));
   /* aimants : en déplaçant le VP au curseur ou au doigt, la hauteur se colle à z = 0 (VP posé au ras du sol) et le centrage à x = 0 (VP dans l'axe de
@@ -3580,7 +3596,7 @@
     dismissWarn(i) { const act = warns.filter(w => !ignoredW.has(w.text)); if (act[i]) { ignoredW.add(act[i].text); render(); } },      // appui sur un message d'alerte : il disparaît
     restoreWarns() { ignoredW.clear(); render(); },
     histUndo, histRedo, histState: () => ({ u: H.past.length, r: H.fut.length }),
-    setParam: (k, v) => setParam(k, v), vpNames: () => Object.keys(VPS), vpAdded(n) { refreshVps(); if (VPS[n]) S.vp = n; render(); },      // un VP vient d'être ajouté au parc (page Choix VP) : on le choisit
+    setParam: (k, v) => setParam(k, v), vpNames: () => Object.keys(VPS), quickInfo, quickSet, quickClear, vpAdded(n) { refreshVps(); if (VPS[n]) S.vp = n; render(); },      // un VP vient d'être ajouté au parc (page Choix VP) : on le choisit
      setVP(n) { if (VPS[n]) { S.vp = n; render(); } },
     openLockPanel: () => openLockPanel(),
     lockedItems: () => LOCK_SECTIONS.flatMap(sec => sec.keys.filter(k => locks[k] && !(sec.opt && !(sec.opt === 'scr' ? !!S.scr : adv[sec.opt]))).map(k => ({ k, label: lkLabel(k), value: lkValue(k), group: sec.short }))),
