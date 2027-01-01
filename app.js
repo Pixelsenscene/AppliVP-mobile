@@ -1705,17 +1705,23 @@
     if (!vs) return; const v = vs.sp.get(); if (v == null || !isFinite(v)) return;
     const l = vs.sp.lk.some(q => locks[q]); vs.el.classList.toggle('lked', l);
     { const s2 = vsSpec(vs.k); if (s2) { vs.rg.min = s2.min; vs.rg.max = s2.max; vs.rg.step = s2.step; } }
-    if (document.activeElement !== vs.rg) vs.rg.value = v; vs.val.textContent = fm(v, vs.sp.dp) + ' ' + vs.sp.u;
+    if (document.activeElement !== vs.rg) vs.rg.value = v; if (document.activeElement !== vs.val) vs.val.value = fm(v, vs.sp.dp) + ' ' + vs.sp.u;
   }
   function valSlider(k, rect) {
     vsClose(); const sp = vsSpec(k); if (!sp) { dragMsg('Pas de curseur pour cette valeur'); return; }
     const el = document.createElement('div'); el.className = 'valSl';
-    el.innerHTML = `<b>${VSN[k] || k}</b><input type="range" min="${sp.min}" max="${sp.max}" step="${sp.step}"><span></span>`;
+    el.innerHTML = `<b>${VSN[k] || k}</b><input type="range" min="${sp.min}" max="${sp.max}" step="${sp.step}"><input class="vsv" type="text" inputmode="decimal" autocomplete="off" aria-label="Valeur">`;
     document.body.append(el);
     el.style.left = Math.max(6, rect.left + 8) + 'px'; el.style.bottom = Math.max(6, innerHeight - rect.bottom + 46) + 'px'; el.style.maxWidth = Math.max(160, rect.width - 16) + 'px';
-    const rg = el.querySelector('input'), val = el.querySelector('span');
+    const rg = el.querySelector('input[type=range]'), val = el.querySelector('.vsv');
     rg.addEventListener('input', () => { if (sp.lk.some(q => locks[q])) { lockMsg(...sp.lk); vsSync(); return; } sp.set(+rg.value); });
-    const out = e => { if (!el.contains(e.target) && !(e.target.closest && e.target.closest('[data-lk]'))) vsClose(); };      // un appui ailleurs (hors valeurs du graphique) referme le curseur
+    const out = e => { if (!el.contains(e.target) && !(e.target.closest && e.target.closest('[data-lk], .whBack'))) vsClose(); };      // un appui ailleurs (hors valeurs du graphique) referme le curseur
+    const enter = () => {      // valeur saisie à la main (clavier) : bornée au curseur, refusée si verrouillée
+      const v = parseFloat(String(val.value).replace(',', '.').replace(/[^0-9.+-]/g, ''));
+      if (isFinite(v)) { if (sp.lk.some(q => locks[q])) lockMsg(...sp.lk); else sp.set(Math.max(+rg.min, Math.min(+rg.max, v))); }
+      vsSync(); if (vs) vs.val.value = fm(sp.get(), sp.dp) + ' ' + sp.u;
+    };
+    val.addEventListener('change', enter); val.addEventListener('keydown', e => { if (e.key === 'Enter') val.blur(); });
     el.addEventListener('pointerdown', e => e.stopPropagation()); el.addEventListener('contextmenu', e => e.preventDefault());
     document.addEventListener('pointerdown', out, true);
     vs = { k, sp, el, rg, val, out }; vsSync();

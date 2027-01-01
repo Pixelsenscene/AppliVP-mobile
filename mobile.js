@@ -715,9 +715,12 @@ const PSTEP = { slcSw: [5, 1, 0], slcSh: [1, 1, 0], slcYk: [0.5, 0.5, 1], slcYm:
   resW: [10, 16, 0], resH: [10, 16, 0], fw: [1, 1, 0], fh: [1, 1, 0], lm: [50, 0, 0], contrast: [100, 0, 0], rmin: [0.1, 0.1, 2], rmax: [0.1, 0.1, 2],
   lensVmin: [5, -200, 0], lensVmax: [5, -200, 0], lensHmin: [5, -200, 0], lensHmax: [5, -200, 0], throwOffset: [5, -200, 0], weight: [1, 0, 1], power: [10, 0, 0], noise: [1, 0, 0], lifeH: [500, 0, 0] };
 const decOf = s => { const t = String(s); return t.includes('.') ? t.split('.')[1].length : 0; };
-const FIELD_SEL = 'input.val, input.mval, .nvRow .qin, input.pnum';
+const FIELD_SEL = 'input.val, input.mval, .nvRow .qin, input.pnum, .valSl input.vsv';
 function fieldSpec(inp) {
   if (inp.id && NV_STEP[inp.id]) { const [step, min, dec, title] = NV_STEP[inp.id]; return { step, min, max: Infinity, dec, title, get: () => numOf(inp.value), apply: (v, t) => { inp.value = t; nvApply(); } }; }
+  if (inp.classList.contains('vsv')) { const rg = inp.parentElement.querySelector('input[type=range]'), step = +rg.step || 0.1;      // valeur à droite du curseur d'un graphique : la roue pilote le curseur
+    return { step, min: +rg.min, max: +rg.max, dec: decOf(step), title: (inp.parentElement.querySelector('b') || {}).textContent || '', get: () => +rg.value,
+      apply: v => { rg.value = v; rg.dispatchEvent(new Event('input', { bubbles: true })); } }; }
   const row = inp.closest('.row, .mrow'), label = () => ((row && row.querySelector('label')) || {}).textContent;
   let rg = null;
   if (inp.classList.contains('val')) rg = inp.id.startsWith('a_o_') ? $('a_' + inp.id.slice(4)) : $(inp.dataset.k);

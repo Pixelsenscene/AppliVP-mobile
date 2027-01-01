@@ -519,8 +519,8 @@ body.mob .nvRow .qin{-webkit-user-select:text;user-select:text}      /* le corps
 .valSl{position:fixed;z-index:60;display:flex;align-items:center;gap:8px;padding:6px 10px;background:rgba(21,26,33,.92);border:1px solid var(--line);border-radius:10px;color:var(--txt);font-size:12px;touch-action:none;-webkit-user-select:none;user-select:none}
 .valSl b{white-space:nowrap;font-weight:700}
 .valSl input[type=range]{width:min(34vw,170px);accent-color:var(--acc);touch-action:none}
-.valSl span{min-width:52px;text-align:right;font-variant-numeric:tabular-nums}
-.valSl.lked{border-color:#a07cff}.valSl.lked span{color:#a07cff}
+.valSl input.vsv{width:70px;text-align:right;font:inherit;font-variant-numeric:tabular-nums;color:var(--txt);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:7px;padding:3px 6px;-webkit-user-select:text;user-select:text}
+.valSl.lked{border-color:#a07cff}.valSl.lked input.vsv{color:#a07cff}
 /* Réglages › valeurs des curseurs */
 .slcCard{max-height:82vh}
 .slcList{overflow-y:auto;display:flex;flex-direction:column;gap:6px;max-height:56vh;-webkit-overflow-scrolling:touch}
