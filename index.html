@@ -35,7 +35,7 @@
        Haut : fenêtre principale (vue 3D ou vues 2D) · dessous : bandeau (données · calculs · réglages VP) · bas : menus.
        Volets rétractés, un seul à la fois : gauche = données et calculs · haut = barre d'options · droite = réglages complets. -->
   <div class="app" id="mApp">
-    <button type="button" id="recBtn" aria-label="Enregistrer la configuration en cours (appui 1 s : mes mémoires)" title="Enregistrer la configuration (appui 1 s : mes mémoires)"><i></i></button>
+    <div id="memNav" hidden><button type="button" id="memNext" aria-label="Mémoire suivante">+</button><button type="button" id="memPrev" aria-label="Mémoire précédente">−</button></div>
     <main id="mMain">
       <section class="calc" id="p-calc">
         <div class="stage3d" id="stage3d"><div class="advGfx"></div></div>
@@ -169,6 +169,7 @@
               </svg></button>
             <button type="button" class="optBtn" id="oPi" aria-label="Calculs en surbrillance" aria-pressed="false"
               title="Affiche les calculs en surbrillance dans les vues et ouvre la fenêtre Calculs"><b>π</b></button>
+            <button type="button" id="recBtn" aria-label="Enregistrer la configuration en cours (appui 1 s : mes mémoires)" title="Enregistrer la configuration (appui 1 s : mes mémoires)"><i></i></button>
             <div class="autoDock" id="autoDock">
               <div class="autoWrap">
                 <button class="autoBtn" id="auto"
