@@ -533,5 +533,5 @@ body.mob .nvRow .qin{-webkit-user-select:text;user-select:text}      /* le corps
 /* iPhone : boutons de menu de la fenêtre verte plus larges (textes non rognés) */
 @media (max-width:600px){body.mob .bandDots{width:98%;gap:3px}body.mob .bandDots button{padding:0 1px;flex:1 1 auto;min-width:fit-content}}
 /* Choix VP › recherche : boutons « Annuler » et « Enregistrer nouveau VP » plus petits */
-body.mob #bpVp.nv #nvNew,body.mob #nvSave{min-height:28px;padding:3px 5px;font-size:10.5px;border-radius:9px;white-space:nowrap}
+body.mob #bpVp.nv #nvNew,body.mob #nvSave{min-height:28px;padding:3px 10px;font-size:11px;border-radius:9px;white-space:nowrap;align-self:center;width:fit-content;line-height:1.2}      /* chaque bouton est ajusté à son texte */
 html,body.mob{overscroll-behavior-x:none}
