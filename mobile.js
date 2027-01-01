@@ -874,7 +874,7 @@ function memAdd() {
   if (!memSaveAll()) { memos.pop(); return; }
   memCur = memos.length - 1; syncMemNav();
   const b = $('recBtn'); b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse');
-  toast(`Mémoire ${memos.length} enregistrée : mémo ${l}`); try { navigator.vibrate && navigator.vibrate(30); } catch (_) { /* pas de vibration */ }
+  memBadge(`${memos.length} / ${memos.length} · ${memName(memos[memos.length - 1])} enregistrée`); try { navigator.vibrate && navigator.vibrate(30); } catch (_) { /* pas de vibration */ }
 }
 const TRASH_SVG = '<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 11v5M14 11v5"/></svg>';
 function memTrash() {      // corbeille : supprime la mémoire active, puis charge la suivante (qui devient l'active) pour pouvoir enchaîner
