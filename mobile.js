@@ -858,8 +858,15 @@ const MEM_KEY = 'vp.memos', MEM_MAX = 20;
 const memLoadAll = () => { try { const j = JSON.parse(localStorage.getItem(MEM_KEY) || '[]'); return Array.isArray(j) ? j.slice(0, MEM_MAX) : []; } catch (_) { return []; } };
 let memos = memLoadAll(), memCur = -1;      // memCur : dernière mémoire enregistrée ou chargée
 let memBadgeT = 0, recOn = false;      // recOn : mode enregistrement (bouton rond du bandeau bleu)
-function memBadge(t) { const b = $('memBadge'); if (!b) return; b.textContent = t; b.hidden = false; }      // numéro de la mémoire sous + / −
-function memBadgeHide() { const b = $('memBadge'); if (b) b.hidden = true; }      // le nom reste affiché jusqu'au clic dessus
+let memTxt = '', memColl = false;      // texte « i / n · nom » ; memColl : seul le numéro est affiché (à gauche des icônes)
+function memBadgeRender() {
+  const b = $('memBadge'), nm = $('memNum'); if (!b || !nm) return;
+  const k = memTxt.indexOf(' · '), num = (k < 0 ? memTxt : memTxt.slice(0, k)).replace(/ /g, '');
+  nm.textContent = num; b.textContent = memTxt;
+  b.hidden = !memTxt || memColl; nm.hidden = !memTxt || !memColl;
+}
+function memBadge(t) { memTxt = t; memColl = false; memBadgeRender(); }      // le nom reste affiché sous les icônes
+function memBadgeHide() { memTxt = ''; memBadgeRender(); }
 function syncMemNav() { const n = $('memNav'); if (!n) return; if (memCur < 0) memBadgeHide(); n.hidden = !recOn; const none = memos.length < 1; $('memPrev').hidden = none; $('memNext').hidden = none; const t = $('memTrash'); if (t) t.hidden = none; const r = $('recBtn'); if (r) { r.classList.toggle('on', recOn); r.setAttribute('aria-pressed', String(recOn)); } }
 function memGo(d) {      // + / − : mémoire suivante / précédente (en boucle)
   const n = memos.length; if (!n) return; const i = memCur < 0 || memCur >= n ? (d > 0 ? 0 : n - 1) : (memCur + d + n) % n, r = app().memLoad(memos[i].d); memCur = i;
@@ -932,7 +939,7 @@ function openMemos() {
 function buildRec() {
   const b = $('recBtn'); if (!b) return;
   b.onclick = () => { recOn = !recOn; syncMemNav(); };      // active / désactive le mode enregistrement (ligne d'icônes en haut)
-  $('memNext').onclick = () => memGo(1); $('memPrev').onclick = () => memGo(-1); $('memTrash').onclick = memTrash; $('memSave').onclick = memAdd; $('memCog').onclick = openMemos; $('memBadge').onclick = memBadgeHide; syncMemNav();
+  $('memNext').onclick = () => memGo(1); $('memPrev').onclick = () => memGo(-1); $('memTrash').onclick = memTrash; $('memSave').onclick = memAdd; $('memCog').onclick = openMemos; $('memBadge').onclick = () => { memColl = true; memBadgeRender(); }; $('memNum').onclick = () => { memColl = false; memBadgeRender(); }; syncMemNav();
 }
 function buildSliderBox() {
   const box = $('sliderBox'); if (!box) return;
