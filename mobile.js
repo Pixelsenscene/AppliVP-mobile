@@ -893,7 +893,7 @@ function openMemos() {
         + `<button type="button" class="memDel${armAll === 'sel' ? ' arm' : ''}" data-a="delsel"${ns ? '' : ' disabled'}>${armAll === 'sel' ? 'Confirmer ?' : `Supprimer la sélection${ns ? ' (' + ns + ')' : ''}`}</button>`
         + `<button type="button" class="memDel${armAll === 'all' ? ' arm' : ''}" data-a="delall">${armAll === 'all' ? 'Confirmer ?' : 'Tout supprimer'}</button></div>`
         : '<p class="memEmpty">Aucune mémoire. Un clic sur le bouton rouge enregistre la configuration en cours.</p>')
-      + `<label class="memTr" title="Afficher la corbeille de suppression entre + et −"><input type="checkbox" id="memTrCk"${memTrashOn() ? ' checked' : ''}><span class="memTrI">${TRASH_SVG}</span></label>`
+      + `<label class="memTr" title="Afficher la corbeille de suppression entre + et −"><input type="checkbox" id="memTrCk"${memTrashOn() ? ' checked' : ''}><span>afficher</span><span class="memTrI">${TRASH_SVG}</span></label>`
       + '<small class="memHint">Toucher un nom recharge la configuration · stylo : donner un nom · « mémo A, B, C… » par défaut</small><button type="button" class="valOk">Fermer</button></div>';
   };
   draw();
