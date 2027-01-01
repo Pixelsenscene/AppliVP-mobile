@@ -862,7 +862,7 @@ function memBadge(t) { const b = $('memBadge'); if (!b) return; b.textContent = 
 function syncMemNav() { const n = $('memNav'); if (!n) return; n.hidden = memos.length < 1; const t = $('memTrash'); if (t) t.hidden = !memTrashOn(); }
 function memGo(d) {      // + / − : mémoire suivante / précédente (en boucle)
   const n = memos.length; if (!n) return; const i = memCur < 0 || memCur >= n ? (d > 0 ? 0 : n - 1) : (memCur + d + n) % n, r = app().memLoad(memos[i].d); memCur = i;
-  if (r.ok) memBadge(`${i + 1} / ${n}`); else toast('Mémoire illisible');
+  if (r.ok) memBadge(`${i + 1} / ${n} · ${memName(memos[i])}`); else toast('Mémoire illisible');
 }
 const memSaveAll = () => { try { localStorage.setItem(MEM_KEY, JSON.stringify(memos)); return true; } catch (_) { toast('Stockage de l’appareil plein : enregistrement impossible'); return false; } };
 const memLetters = () => Array.from({ length: MEM_MAX }, (_, i) => String.fromCharCode(65 + i));      // mémo A, B, C… T
