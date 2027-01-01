@@ -857,9 +857,9 @@ async function latestVersion() {
 const MEM_KEY = 'vp.memos', MEM_MAX = 20;
 const memLoadAll = () => { try { const j = JSON.parse(localStorage.getItem(MEM_KEY) || '[]'); return Array.isArray(j) ? j.slice(0, MEM_MAX) : []; } catch (_) { return []; } };
 let memos = memLoadAll(), memCur = -1;      // memCur : dernière mémoire enregistrée ou chargée
-let memBadgeT = 0;
+let memBadgeT = 0, recOn = false;      // recOn : mode enregistrement (bouton rond du bandeau bleu)
 function memBadge(t) { const b = $('memBadge'); if (!b) return; b.textContent = t; b.hidden = false; clearTimeout(memBadgeT); memBadgeT = setTimeout(() => { b.hidden = true; }, 3000); }      // numéro de la mémoire sous + / −
-function syncMemNav() { const n = $('memNav'); if (!n) return; n.hidden = memos.length < 1; const t = $('memTrash'); if (t) t.hidden = !memTrashOn(); }
+function syncMemNav() { const n = $('memNav'); if (!n) return; n.hidden = !recOn; const none = memos.length < 1; $('memPrev').hidden = none; $('memNext').hidden = none; const t = $('memTrash'); if (t) t.hidden = none || !memTrashOn(); const r = $('recBtn'); if (r) { r.classList.toggle('on', recOn); r.setAttribute('aria-pressed', String(recOn)); } }
 function memGo(d) {      // + / − : mémoire suivante / précédente (en boucle)
   const n = memos.length; if (!n) return; const i = memCur < 0 || memCur >= n ? (d > 0 ? 0 : n - 1) : (memCur + d + n) % n, r = app().memLoad(memos[i].d); memCur = i;
   if (r.ok) memBadge(`${i + 1} / ${n} · ${memName(memos[i])}`); else toast('Mémoire illisible');
@@ -935,11 +935,11 @@ function buildRec() {
   const b = $('recBtn'); if (!b) return; let t = 0, held = false;
   b.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button !== 0) return; held = false; b.classList.add('holding'); clearTimeout(t); t = setTimeout(() => { held = true; b.classList.remove('holding'); try { navigator.vibrate && navigator.vibrate(30); } catch (_) { /* pas de vibration */ } openMemos(); }, 1000); });
   const end = () => { clearTimeout(t); b.classList.remove('holding'); };
-  b.addEventListener('pointerup', () => { const was = held; end(); if (!was) memAdd(); });      // clic court : enregistre ; appui de 1 s : ouvre les mémoires
+  b.addEventListener('pointerup', () => { const was = held; end(); if (!was) { recOn = !recOn; syncMemNav(); } });      // clic court : enregistre ; appui de 1 s : ouvre les mémoires
   b.addEventListener('pointercancel', () => { end(); held = true; });
   b.addEventListener('pointerleave', () => { if (!held) end(); });
   b.addEventListener('contextmenu', e => e.preventDefault());
-  $('memNext').onclick = () => memGo(1); $('memPrev').onclick = () => memGo(-1); $('memTrash').onclick = memTrash; syncMemNav();
+  $('memNext').onclick = () => memGo(1); $('memPrev').onclick = () => memGo(-1); $('memTrash').onclick = memTrash; $('memSave').onclick = memAdd; syncMemNav();
 }
 function buildSliderBox() {
   const box = $('sliderBox'); if (!box) return;
