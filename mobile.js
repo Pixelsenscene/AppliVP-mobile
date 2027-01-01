@@ -998,7 +998,7 @@ function openExport(i) {
     catch (err) { busy = false; go.disabled = false; msg.textContent = 'Échec de l’export : ' + (err && err.message || err); return; }
     busy = false;
     const b = d.querySelector('.expBtns'); const can = navigator.canShare && navigator.canShare({ files });
-    b.innerHTML = '<button type="button" class="expNo">Fermer</button>' + (can ? '<button type="button" class="expGo expShare">Partager</button>' : '') + '<button type="button" class="expGo expSave">Enregistrer</button>';
+    b.innerHTML = '<button type="button" class="expNo">Fermer</button>' + (can ? '<button type="button" class="expGo expShare">Partager</button>' : '<button type="button" class="expGo expSave">Enregistrer</button>');      // Enregistrer : seulement si le partage n'existe pas sur l'appareil
     msg.textContent = `${files.length} fichier${files.length > 1 ? 's' : ''} prêt${files.length > 1 ? 's' : ''}${can ? ' : Partager ouvre le choix habituel (mail, WhatsApp, fichiers, photos…).' : '.'}`;
   });
   document.body.append(d);
