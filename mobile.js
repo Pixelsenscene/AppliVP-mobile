@@ -225,7 +225,9 @@ function applyBand() {
   const b = $('mBandBtn'); b.classList.toggle('act', on); b.setAttribute('aria-pressed', String(on)); b.classList.toggle('up', !on);      // flèche vers le bas : la fenêtre est ouverte ; vers le haut : elle va se déployer
   b.setAttribute('aria-label', on ? 'Replier la fenêtre inférieure' : 'Déployer la fenêtre inférieure');
   relayout();
+  if (on && piPend) { piPend = false; setTimeout(() => { const tr = $('bandTrack'); tr.scrollTo({ left: tr.clientWidth * 1, behavior: 'smooth' }); }, 60); }      // π activé fenêtre repliée : à son déploiement elle s'ouvre sur Calculs
 }
+let piPend = false;      // renvoi vers Calculs en attente (π pressé alors que la fenêtre verte était repliée)
 function setWarn() { const on = store.dw !== false; $('p-data').dataset.warn = on ? '1' : '0'; const b = $('dlWarnBtn'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
 function setLeft(s) { store.dl = s; save(); $('p-data').dataset.show = s; qa('#dlSeg button').forEach(b => b.classList.toggle('on', b.dataset.s === s)); }
 const RBLOCKS = ['vp', 'ecran', 'pos', 'zoom', 'adv'];      // VP, Écran, Position, Zoom, Optique +
@@ -386,7 +388,8 @@ function buildOptions() {
     if (piHeld) return;
     const sh = showV(), a = app(), on = sh.get('3d', 'calc') && a.simHl() != null;
     setAll('calc', !on);
-    if (!on && piAuto.v) { store.band = true; save(); applyBand(); const tr = $('bandTrack'); tr.scrollTo({ left: tr.clientWidth * 1, behavior: 'smooth' }); }      // renvoi automatique vers l'affichage des calculs (case de la fenêtre d'appui long)
+    piPend = false;
+    if (!on && piAuto.v) { if (store.band !== false) { const tr = $('bandTrack'); tr.scrollTo({ left: tr.clientWidth * 1, behavior: 'smooth' }); } else piPend = true; }      // renvoi automatique vers l'affichage des calculs (case de la fenêtre d'appui long)
     syncOptions();
   };
   /* appui long (1 s) sur π : fenêtre du renvoi automatique ; le choix du moment n'est conservé pour les prochaines fois que par le bouton « mémoriser » */
