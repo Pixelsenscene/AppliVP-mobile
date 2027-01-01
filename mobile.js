@@ -153,20 +153,22 @@ function buildShell() {
   tr.addEventListener('scroll', () => { clearTimeout(settleT); settleT = setTimeout(() => { if (bandPin >= 0 && Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)) !== bandPin) setPin(-1); }, 200); }, { passive: true });      // défilement à la main vers une autre page : fin du maintien
   let rafB = 0;
   tr.addEventListener('scroll', () => { cancelAnimationFrame(rafB); rafB = requestAnimationFrame(() => { const i = Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)); qa('button', dots).forEach((b, k) => b.classList.toggle('on', k === i)); store.bp = i; const ob = dots.children[i]; if (ob) dots.scrollTo({ left: ob.offsetLeft - (dots.clientWidth - ob.offsetWidth) / 2, behavior: 'smooth' }); }); }, { passive: true });
-  /* Défilement en boucle : au bout de « Choix VP », un balayage vers la gauche ramène à « Données », et inversement */
-  { let t0 = null, lx = 0, ly = 0;
-    const mx = () => tr.scrollWidth - tr.clientWidth, atEdge = () => (tr.scrollLeft <= 4 ? 0 : tr.scrollLeft >= mx() - 4 ? 1 : -1);      // 0 = première page, 1 = dernière (même pendant l'effet élastique d'iOS)
+  /* Passage d'une page à l'autre : même effort partout (balayage horizontal d'au moins 28 px, ou 0,5 px/ms), et boucle : au bout de « Choix VP » on revient à « Données », et inversement */
+  { let t0 = null, lx = 0, ly = 0, lt = 0;
+    const W = () => Math.max(1, tr.clientWidth), N = () => Math.round(tr.scrollWidth / W());
     tr.addEventListener('touchstart', e => {
-      const n = e.touches[0]; t0 = null; if (e.touches.length !== 1 || e.target.closest('input[type=range], .dragSel, .whBack, .valSl')) return;
-      const ed = atEdge(); if (ed >= 0) { t0 = { x: n.clientX, y: n.clientY, ed }; lx = n.clientX; ly = n.clientY; }
+      const n = e.touches[0]; t0 = null; if (e.touches.length !== 1 || e.target.closest('input[type=range], .dragSel button, .whBack, .valSl')) return;
+      t0 = { x: n.clientX, y: n.clientY, t: e.timeStamp, i: Math.round(tr.scrollLeft / W()) }; lx = n.clientX; ly = n.clientY; lt = e.timeStamp;
     }, { passive: true, capture: true });
-    tr.addEventListener('touchmove', e => { if (t0) { lx = e.touches[0].clientX; ly = e.touches[0].clientY; } }, { passive: true, capture: true });
+    tr.addEventListener('touchmove', e => { if (t0) { lx = e.touches[0].clientX; ly = e.touches[0].clientY; lt = e.timeStamp; } }, { passive: true, capture: true });
     const end = () => {
       if (!t0) return; const dx = lx - t0.x, dy = ly - t0.y, s = t0; t0 = null;
-      if (Math.abs(dx) < 50 || Math.abs(dx) < 1.5 * Math.abs(dy) || atEdge() !== s.ed) return;      // pas un vrai balayage horizontal, ou la fenêtre a quitté son extrémité
-      const last = Math.round(mx() / Math.max(1, tr.clientWidth)), to = s.ed === 1 && dx < 0 ? 0 : s.ed === 0 && dx > 0 ? last : -1; if (to < 0) return;
-      tr.style.scrollSnapType = 'none'; tr.scrollLeft = tr.clientWidth * to; requestAnimationFrame(() => { tr.style.scrollSnapType = ''; });
-      tr.animate([{ opacity: 0.2, transform: `translateX(${dx < 0 ? 40 : -40}px)` }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' });
+      if (Math.abs(dx) < 28 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;      // pas un balayage horizontal
+      const n = N(), i = Math.max(0, Math.min(n - 1, s.i)), to = dx < 0 ? (i + 1) % n : (i - 1 + n) % n;
+      if (Math.abs(to - i) > 1) {      // boucle : saut instantané, avec un court effet de glissement
+        tr.style.scrollSnapType = 'none'; tr.scrollLeft = W() * to; requestAnimationFrame(() => { tr.style.scrollSnapType = ''; });
+        tr.animate([{ opacity: 0.2, transform: `translateX(${dx < 0 ? 40 : -40}px)` }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' });
+      } else tr.scrollTo({ left: W() * to, behavior: 'smooth' });
     };
     tr.addEventListener('touchend', end, { passive: true, capture: true }); tr.addEventListener('touchcancel', end, { passive: true, capture: true }); }
   requestAnimationFrame(() => { tr.scrollLeft = tr.clientWidth * 3; });      // la fenêtre verte s'ouvre par défaut sur « Optique + »
