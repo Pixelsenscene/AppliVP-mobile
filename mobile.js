@@ -981,6 +981,7 @@ function openExport(i) {
     + `<div class="expMemos" hidden>${memos.map((q, k) => `<label class="expOpt"><input type="checkbox" data-m="${k}"${k === i ? ' checked' : ''}> <span class="memNo">${k + 1}</span> ${esc(memName(q))}</label>`).join('')}</div>`
     + OPTS.map(([k, t, on]) => `<label class="expOpt"><input type="checkbox" data-k="${k}"${on ? ' checked' : ''}> ${t}</label>`).join('')
     + '<div class="expFmt"><label><input type="radio" name="expf" value="jpeg" checked> jpeg</label><label><input type="radio" name="expf" value="pdf"> pdf</label></div>'
+    + '<input type="text" class="expNm" maxlength="40" placeholder="Nom du fichier (facultatif)" aria-label="Nom du fichier" enterkeyhint="done">'
     + '<label class="expOpt expSep" hidden><input type="checkbox" id="expSep"> séparer les mémos</label>'
     + '<p class="expMsg" aria-live="polite"></p><div class="expBtns"><button type="button" class="expNo">Annuler</button><button type="button" class="expGo">Exporter</button></div></div>';
   const msg = d.querySelector('.expMsg'), go = d.querySelector('.expGo'); let busy = false, files = null;
@@ -989,7 +990,7 @@ function openExport(i) {
   d.addEventListener('click', async e => {
     if (busy) return;
     if (e.target === d || e.target.closest('.expNo')) { d.remove(); return; }
-    if (e.target.closest('.expShare')) { try { await navigator.share({ files, title: memName(m) }); } catch (_) { /* annulé */ } return; }
+    if (e.target.closest('.expShare')) { try { await navigator.share({ files }); } catch (_) { /* annulé */ } return; }      // partage : fichiers seuls, sans titre (iOS en ferait un élément de texte en plus)
     if (e.target.closest('.expSave')) { files.forEach((f, k) => setTimeout(() => { const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }, k * 400)); return; }
     if (!e.target.closest('.expGo')) return;
     const many = d.querySelector('input[name=exps]:checked').value === 'many';
@@ -999,7 +1000,7 @@ function openExport(i) {
     if (!Object.values(want).some(Boolean)) { msg.textContent = 'Cochez au moins un élément.'; return; }
     const fmt = d.querySelector('input[name=expf]:checked').value;
     busy = true; go.disabled = true; msg.textContent = 'Préparation…';
-    try { files = await buildExport(idxs, want, fmt, many && $('expSep').checked, t => { msg.textContent = t; }); }
+    try { files = await buildExport(idxs, want, fmt, many && $('expSep').checked, (d.querySelector('.expNm').value.trim() ? safeName(d.querySelector('.expNm').value) : ''), t => { msg.textContent = t; }); }
     catch (err) { busy = false; go.disabled = false; msg.textContent = 'Échec de l’export : ' + (err && err.message || err); return; }
     busy = false;
     const b = d.querySelector('.expBtns'); const can = navigator.canShare && navigator.canShare({ files });
@@ -1049,18 +1050,18 @@ async function captureMemo(i, want, say) {
   }
   return shots;
 }
-async function buildExport(idxs, want, fmt, separate, say) {
+async function buildExport(idxs, want, fmt, separate, custom, say) {
   const multi = idxs.length > 1, groups = [];
   for (const k of idxs) groups.push({ i: k, shots: await captureMemo(k, want, multi ? t => say(`${memName(memos[k])} : ${t}`) : say) });
   say('Création des fichiers…');
-  const bs = g => (multi ? `${g.i + 1} ` : '') + safeName(memName(memos[g.i]));
+  const bs = g => (multi ? `${g.i + 1} ` : '') + safeName(memName(memos[g.i])), pre = custom ? custom + ' - ' : '';
   const toPdf = async (shots, name) => { const pages = []; for (const s of shots) { const b = await canvasBlob(s.canvas); pages.push({ w: s.canvas.width, h: s.canvas.height, jpg: new Uint8Array(await b.arrayBuffer()) }); } return new File([makePdf(pages)], name, { type: 'application/pdf' }); };
   if (fmt === 'pdf') {
-    if (!multi) return [await toPdf(groups[0].shots, `${bs(groups[0])}.pdf`)];
-    if (separate) { const out = []; for (const g of groups) out.push(await toPdf(g.shots, `${bs(g)}.pdf`)); return out; }
-    return [await toPdf(groups.flatMap(g => g.shots), `Mémos ${groups.length}.pdf`)];
+    if (!multi) return [await toPdf(groups[0].shots, `${custom || bs(groups[0])}.pdf`)];
+    if (separate) { const out = []; for (const g of groups) out.push(await toPdf(g.shots, `${pre}${bs(g)}.pdf`)); return out; }
+    return [await toPdf(groups.flatMap(g => g.shots), `${custom || 'Mémos ' + groups.length}.pdf`)];
   }
-  const out = []; for (const g of groups) for (const s of g.shots) out.push(new File([await canvasBlob(s.canvas)], `${bs(g)} - ${s.name}.jpg`, { type: 'image/jpeg' }));
+  const out = []; for (const g of groups) for (const s of g.shots) out.push(new File([await canvasBlob(s.canvas)], `${multi ? pre + bs(g) : custom || bs(g)} - ${s.name}.jpg`, { type: 'image/jpeg' }));
   return out;
 }
 
