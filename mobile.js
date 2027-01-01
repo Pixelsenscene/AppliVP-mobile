@@ -857,6 +857,16 @@ async function latestVersion() {
 const MEM_KEY = 'vp.memos', MEM_MAX = 20;
 const memLoadAll = () => { try { const j = JSON.parse(localStorage.getItem(MEM_KEY) || '[]'); return Array.isArray(j) ? j.slice(0, MEM_MAX) : []; } catch (_) { return []; } };
 let memos = memLoadAll(), memCur = -1;      // memCur : dernière mémoire enregistrée ou chargée
+let memBase = null, memBaseT = 0;      // instantané de référence de la mémoire active : écart = modifications à enregistrer (disquette)
+const memLoadX = d => { const r = app().memLoad(d); memRebase(); return r; };
+function memRebase() { memBase = null; clearTimeout(memBaseT); memBaseT = setTimeout(() => { try { memBase = JSON.stringify(app().memSnap()); } catch (_) { memBase = null; } memDirtySync(); }, 450); }
+function memDirtySync() {
+  const b = $('memDisk'); if (!b) return; let dirty = false;
+  if (recOn && memCur >= 0 && memCur < memos.length && memBase) { try { dirty = JSON.stringify(app().memSnap()) !== memBase; } catch (_) { dirty = false; } }
+  b.hidden = !dirty;
+}
+setInterval(() => { if (recOn) memDirtySync(); }, 600);
+function memUpdate() { const m = memos[memCur]; if (!m) return; m.d = app().memSnap(); m.t = Date.now(); if (!memSaveAll()) return; memRebase(); $('memDisk').hidden = true; memBadge(`${memCur + 1} / ${memos.length} · ${memName(m)} mise à jour`); }
 let memBadgeT = 0, recOn = false;      // recOn : mode enregistrement (bouton rond du bandeau bleu)
 let memTxt = '', memColl = false;      // texte « i / n · nom » ; memColl : seul le numéro est affiché (à gauche des icônes)
 function memBadgeRender() {
@@ -867,9 +877,9 @@ function memBadgeRender() {
 }
 function memBadge(t) { memTxt = t; memBadgeRender(); }      // le nom reste affiché sous les icônes
 function memBadgeHide() { memTxt = ''; memBadgeRender(); }
-function syncMemNav() { const n = $('memNav'); if (!n) return; if (memCur < 0) memBadgeHide(); n.hidden = !recOn; const none = memos.length < 1; $('memPrev').hidden = none; $('memNext').hidden = none; const t = $('memTrash'); if (t) t.hidden = none; const r = $('recBtn'); if (r) { r.classList.toggle('on', recOn); r.setAttribute('aria-pressed', String(recOn)); } }
+function syncMemNav() { const n = $('memNav'); if (!n) return; if (memCur < 0) memBadgeHide(); n.hidden = !recOn; const none = memos.length < 1; $('memPrev').hidden = none; $('memNext').hidden = none; const t = $('memTrash'); if (t) t.hidden = none; memDirtySync(); const r = $('recBtn'); if (r) { r.classList.toggle('on', recOn); r.setAttribute('aria-pressed', String(recOn)); } }
 function memGo(d) {      // + / − : mémoire suivante / précédente (en boucle)
-  const n = memos.length; if (!n) return; const i = memCur < 0 || memCur >= n ? (d > 0 ? 0 : n - 1) : (memCur + d + n) % n, r = app().memLoad(memos[i].d); memCur = i;
+  const n = memos.length; if (!n) return; const i = memCur < 0 || memCur >= n ? (d > 0 ? 0 : n - 1) : (memCur + d + n) % n, r = memLoadX(memos[i].d); memCur = i;
   if (r.ok) memBadge(`${i + 1} / ${n} · ${memName(memos[i])}`); else toast('Mémoire illisible');
 }
 const memSaveAll = () => { try { localStorage.setItem(MEM_KEY, JSON.stringify(memos)); return true; } catch (_) { toast('Stockage de l’appareil plein : enregistrement impossible'); return false; } };
@@ -880,7 +890,7 @@ function memAdd() {
   const used = new Set(memos.filter(x => !x.n).map(x => x.l)), l = memLetters().find(c => !used.has(c)) || 'A';
   memos.push({ l, n: '', t: Date.now(), d: app().memSnap() });
   if (!memSaveAll()) { memos.pop(); return; }
-  memCur = memos.length - 1; syncMemNav();
+  memCur = memos.length - 1; memRebase(); syncMemNav();
   const b = $('recBtn'); b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse');
   memBadge(`${memos.length} / ${memos.length} · ${memName(memos[memos.length - 1])} enregistrée`); try { navigator.vibrate && navigator.vibrate(30); } catch (_) { /* pas de vibration */ }
 }
@@ -891,7 +901,7 @@ function memTrash() {      // corbeille : supprime la mémoire active, puis char
   const nm = memName(memos[memCur]); memos.splice(memCur, 1); memSaveAll(); syncMemNav();
   const n2 = memos.length; if (!n2) { memCur = -1; memBadgeHide(); toast(`${nm} supprimée · plus aucune mémoire`); return; }
   if (memCur >= n2) memCur = 0;
-  app().memLoad(memos[memCur].d); memBadge(`${memCur + 1} / ${n2} · ${memName(memos[memCur])}`); toast(`${nm} supprimée`);
+  memLoadX(memos[memCur].d); memBadge(`${memCur + 1} / ${n2} · ${memName(memos[memCur])}`); toast(`${nm} supprimée`);
 }
 /* ---------- Notes des mémos : fenêtre de note (mise en forme), flèches, export jpeg / pdf ---------- */
 const NOTE_HL = ['#fff176', '#a5d6a7', '#f8bbd0', '#90caf9', '#ffcc80'];
@@ -994,7 +1004,7 @@ async function buildExport(i, want, fmt, say) {
   const skip = el => !!(el.id && ['affBar', 'v2bar', 'v3bar', 'memNav'].includes(el.id)) || (el.classList && el.classList.contains('dispSel'));      // commandes : pas dans l'image
   const cap = (el, o) => window.html2canvas(el, Object.assign({ backgroundColor: bg, scale: sc, logging: false, useCORS: true, ignoreElements: skip }, o || {}));
   const shots = [];      // {name, canvas}
-  const r = app().memLoad(m.d); memCur = memos.indexOf(m); if (!r.ok) throw new Error('mémoire illisible');
+  const r = memLoadX(m.d); memCur = memos.indexOf(m); if (!r.ok) throw new Error('mémoire illisible');
   const navB = k => document.querySelector(`#nav [data-p="${k}"]`);
   const prevBtn = document.querySelector('#nav [data-p].on') || navB('3d'), band0 = document.body.classList.contains('noBand') ? false : true;
   const pg0 = Math.round($('bandTrack').scrollLeft / Math.max(1, $('bandTrack').clientWidth));
@@ -1067,7 +1077,7 @@ function openMemos() {
       return;
     }
     if (!row) return; const i = +row.dataset.i, m = memos[i]; if (!m) return;
-    if (a === 'load') { const r = app().memLoad(m.d); memCur = i; if (r.ok) memBadge(`${i + 1} / ${memos.length} · ${memName(m)}`); d.remove(); toast(r.ok ? `Mémoire ${i + 1} chargée : ${memName(m)}${r.missingVp ? ' (VP absent du parc : VP actuel conservé)' : ''}` : 'Mémoire illisible'); }
+    if (a === 'load') { const r = memLoadX(m.d); memCur = i; if (r.ok) memBadge(`${i + 1} / ${memos.length} · ${memName(m)}`); d.remove(); toast(r.ok ? `Mémoire ${i + 1} chargée : ${memName(m)}${r.missingVp ? ' (VP absent du parc : VP actuel conservé)' : ''}` : 'Mémoire illisible'); }
     else if (a === 'note') openNote(i, draw);
     else if (a === 'del') { if (arm === i) { clearTimeout(armT); drop([i]); } else { arm = i; clearTimeout(armT); armT = setTimeout(() => { arm = -1; draw(); }, 3000); } draw(); }
     else if (a === 'edit') {
@@ -1082,7 +1092,7 @@ function openMemos() {
 function buildRec() {
   const b = $('recBtn'); if (!b) return;
   b.onclick = () => { recOn = !recOn; syncMemNav(); };      // active / désactive le mode enregistrement (ligne d'icônes en haut)
-  $('memNext').onclick = () => memGo(1); $('memPrev').onclick = () => memGo(-1); $('memTrash').onclick = memTrash; $('memSave').onclick = memAdd; $('memCog').onclick = openMemos; $('memBadge').onclick = () => { memColl = true; memBadgeRender(); }; $('memNum').onclick = () => { memColl = false; memBadgeRender(); }; syncMemNav();
+  $('memNext').onclick = () => memGo(1); $('memPrev').onclick = () => memGo(-1); $('memTrash').onclick = memTrash; $('memSave').onclick = memAdd; $('memDisk').onclick = memUpdate; $('memCog').onclick = openMemos; $('memBadge').onclick = () => { memColl = true; memBadgeRender(); }; $('memNum').onclick = () => { memColl = false; memBadgeRender(); }; syncMemNav();
 }
 function buildSliderBox() {
   const box = $('sliderBox'); if (!box) return;
