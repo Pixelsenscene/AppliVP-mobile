@@ -591,8 +591,8 @@ body.mob #memNav button#memSave:active{background:transparent;color:#ff8a8c}
 #memNum{position:absolute;right:100%;top:50%;transform:translateY(-50%);margin-right:8px;padding:2px 4px;color:#ff5a5d;text-shadow:0 0 3px #000,0 0 6px #000;font-size:14px;font-weight:800;white-space:nowrap;cursor:pointer}
 #memNum[hidden]{display:none}
 /* notes des mémos */
-.memNote{flex:none;padding:0 9px;height:34px;border-radius:10px;border:1px solid #e5383b;background:none;color:#ff5a5d;font-size:13px;font-weight:700}
-.memNote.has{background:rgba(229,56,59,.18)}
+.memNote{flex:none;padding:0 9px;height:34px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--mut);font-size:13px;font-weight:700}
+.memNote.has{background:var(--panel2);color:var(--txt)}
 .noteCard{width:min(94vw,560px);max-height:88vh;display:flex;flex-direction:column;gap:8px;padding:12px}
 .noteTop{display:flex;align-items:center;gap:8px}
 .noteNm{flex:1 1 auto;min-width:0;font-size:16px;font-weight:700;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--txt)}
