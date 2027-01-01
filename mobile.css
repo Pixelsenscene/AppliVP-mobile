@@ -535,3 +535,5 @@ body.mob .nvRow .qin{-webkit-user-select:text;user-select:text}      /* le corps
 /* Choix VP › recherche : boutons « Annuler » et « Enregistrer nouveau VP » plus petits */
 body.mob #bpVp.nv #nvNew,body.mob #nvSave{min-height:28px;padding:3px 10px;font-size:11px;border-radius:9px;white-space:nowrap;align-self:flex-end;width:fit-content;line-height:1.2}      /* chaque bouton est ajusté à son texte */
 html,body.mob{overscroll-behavior-x:none}
+/* bandeau d'affichage rétracté : sa flèche (à gauche, en bas du graphique) ne doit pas masquer les valeurs affichées → elles se décalent à sa droite */
+@media (max-width:599px){body.mob:has(.affBar.off) .advGfx,body.mob:has(.affBar.off) .advGfx.zd{left:66px}}
