@@ -624,3 +624,6 @@ body.mob #memNav button#memDisk{border:0;background:transparent;-webkit-backdrop
 body.mob #memNav button#memDisk:active{background:transparent;color:#ff8a8c}
 #memDisk svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 body.mob #memNav button#memDisk[hidden]{display:none}
+.expMemos{max-height:26vh;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--line);border-radius:10px}
+.expMemos[hidden],.expSep[hidden]{display:none}
+.expScope{margin:0}

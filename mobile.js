@@ -972,22 +972,29 @@ function makePdf(pages) {      // pages : [{w, h, jpg: Uint8Array}] ; une page p
 function openExport(i) {
   const m = memos[i]; if (!m) return;
   const d = mk('valDlg expDlg'), OPTS = [['notes', 'notes', 1], ['v3d', 'vue 3D (actuelle)', 1], ['v2d', 'vues 2D', 0], ['data', 'données', 0], ['calc', 'calculs', 0]];
-  d.innerHTML = `<div class="valCard expCard" role="dialog" aria-label="Exporter"><b>Exporter · ${esc(memName(m))}</b>`
+  d.innerHTML = `<div class="valCard expCard" role="dialog" aria-label="Exporter"><b>Exporter</b><div class="expFmt expScope"><label><input type="radio" name="exps" value="one" checked> ce mémo</label><label><input type="radio" name="exps" value="many"> plusieurs mémos</label></div>`
+    + `<div class="expMemos" hidden>${memos.map((q, k) => `<label class="expOpt"><input type="checkbox" data-m="${k}"${k === i ? ' checked' : ''}> <span class="memNo">${k + 1}</span> ${esc(memName(q))}</label>`).join('')}</div>`
     + OPTS.map(([k, t, on]) => `<label class="expOpt"><input type="checkbox" data-k="${k}"${on ? ' checked' : ''}> ${t}</label>`).join('')
     + '<div class="expFmt"><label><input type="radio" name="expf" value="jpeg" checked> jpeg</label><label><input type="radio" name="expf" value="pdf"> pdf</label></div>'
+    + '<label class="expOpt expSep" hidden><input type="checkbox" id="expSep"> séparer les mémos</label>'
     + '<p class="expMsg" aria-live="polite"></p><div class="expBtns"><button type="button" class="expNo">Annuler</button><button type="button" class="expGo">Exporter</button></div></div>';
   const msg = d.querySelector('.expMsg'), go = d.querySelector('.expGo'); let busy = false, files = null;
+  const sync = () => { const many = d.querySelector('input[name=exps]:checked').value === 'many'; d.querySelector('.expMemos').hidden = !many; d.querySelector('.expSep').hidden = !(many && d.querySelector('input[name=expf]:checked').value === 'pdf'); };
+  d.addEventListener('change', e => { if (e.target.name === 'exps' || e.target.name === 'expf') sync(); });
   d.addEventListener('click', async e => {
     if (busy) return;
     if (e.target === d || e.target.closest('.expNo')) { d.remove(); return; }
     if (e.target.closest('.expShare')) { try { await navigator.share({ files, title: memName(m) }); } catch (_) { /* annulé */ } return; }
     if (e.target.closest('.expSave')) { files.forEach((f, k) => setTimeout(() => { const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }, k * 400)); return; }
     if (!e.target.closest('.expGo')) return;
+    const many = d.querySelector('input[name=exps]:checked').value === 'many';
+    const idxs = many ? [...d.querySelectorAll('[data-m]:checked')].map(c => +c.dataset.m) : [i];
+    if (!idxs.length) { msg.textContent = 'Cochez au moins un mémo.'; return; }
     const want = {}; d.querySelectorAll('[data-k]').forEach(c => { want[c.dataset.k] = c.checked; });
     if (!Object.values(want).some(Boolean)) { msg.textContent = 'Cochez au moins un élément.'; return; }
     const fmt = d.querySelector('input[name=expf]:checked').value;
     busy = true; go.disabled = true; msg.textContent = 'Préparation…';
-    try { files = await buildExport(i, want, fmt, t => { msg.textContent = t; }); }
+    try { files = await buildExport(idxs, want, fmt, many && $('expSep').checked, t => { msg.textContent = t; }); }
     catch (err) { busy = false; go.disabled = false; msg.textContent = 'Échec de l’export : ' + (err && err.message || err); return; }
     busy = false;
     const b = d.querySelector('.expBtns'); const can = navigator.canShare && navigator.canShare({ files });
@@ -997,8 +1004,8 @@ function openExport(i) {
   document.body.append(d);
 }
 
-async function buildExport(i, want, fmt, say) {
-  const m = memos[i], label = memName(m), base = safeName(label);
+async function captureMemo(i, want, say) {
+  const m = memos[i], label = memName(m);
   await loadH2C();
   const bg = getComputedStyle(document.body).backgroundColor || '#10151b', sc = Math.min(window.devicePixelRatio || 1, 2);
   const skip = el => !!(el.id && ['affBar', 'v2bar', 'v3bar', 'memNav'].includes(el.id)) || (el.classList && el.classList.contains('dispSel'));      // commandes : pas dans l'image
@@ -1034,13 +1041,20 @@ async function buildExport(i, want, fmt, say) {
     if (!band0 && !document.body.classList.contains('noBand')) $('mBandBtn').click();
     $('bandTrack').scrollTo({ left: $('bandTrack').clientWidth * pg0 });
   }
+  return shots;
+}
+async function buildExport(idxs, want, fmt, separate, say) {
+  const multi = idxs.length > 1, groups = [];
+  for (const k of idxs) groups.push({ i: k, shots: await captureMemo(k, want, multi ? t => say(`${memName(memos[k])} : ${t}`) : say) });
   say('Création des fichiers…');
-  const nmf = (s, ext) => `${base} - ${s}.${ext}`;
+  const bs = g => (multi ? `${g.i + 1} ` : '') + safeName(memName(memos[g.i]));
+  const toPdf = async (shots, name) => { const pages = []; for (const s of shots) { const b = await canvasBlob(s.canvas); pages.push({ w: s.canvas.width, h: s.canvas.height, jpg: new Uint8Array(await b.arrayBuffer()) }); } return new File([makePdf(pages)], name, { type: 'application/pdf' }); };
   if (fmt === 'pdf') {
-    const pages = []; for (const s of shots) { const b = await canvasBlob(s.canvas); pages.push({ w: s.canvas.width, h: s.canvas.height, jpg: new Uint8Array(await b.arrayBuffer()) }); }
-    return [new File([makePdf(pages)], `${base}.pdf`, { type: 'application/pdf' })];
+    if (!multi) return [await toPdf(groups[0].shots, `${bs(groups[0])}.pdf`)];
+    if (separate) { const out = []; for (const g of groups) out.push(await toPdf(g.shots, `${bs(g)}.pdf`)); return out; }
+    return [await toPdf(groups.flatMap(g => g.shots), `Mémos ${groups.length}.pdf`)];
   }
-  const out = []; for (const s of shots) out.push(new File([await canvasBlob(s.canvas)], nmf(s.name, 'jpg'), { type: 'image/jpeg' }));
+  const out = []; for (const g of groups) for (const s of g.shots) out.push(new File([await canvasBlob(s.canvas)], `${bs(g)} - ${s.name}.jpg`, { type: 'image/jpeg' }));
   return out;
 }
 
