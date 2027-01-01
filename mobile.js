@@ -1063,7 +1063,7 @@ function openMemos() {
   const draw = () => {
     const ns = sel.size;
     d.innerHTML = `<div class="memCard valCard" role="dialog" aria-label="Mémoires"><b>${memos.length ? (memCur >= 0 && memCur < memos.length ? `Mémo ${memCur + 1}/${memos.length}` : `Mémos (${memos.length})`) : 'Mémos'}</b>`
-      + (memos.length ? `<div class="memList">${memos.map((m, i) => `<div class="memRow" data-i="${i}"><input type="checkbox" class="memCk" aria-label="Sélectionner pour supprimer"${sel.has(i) ? ' checked' : ''}><span class="memNo">${i + 1}</span><button type="button" class="memNm" data-a="load">${esc(memName(m))}</button>`
+      + (memos.length ? `<div class="memList">${memos.map((m, i) => `<div class="memRow${i === memCur ? ' act' : ''}" data-i="${i}"><input type="checkbox" class="memCk" aria-label="Sélectionner pour supprimer"${sel.has(i) ? ' checked' : ''}><span class="memNo">${i + 1}</span><button type="button" class="memNm" data-a="load">${esc(memName(m))}</button>`
         + '<button type="button" class="memIc" data-a="edit" aria-label="Renommer"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/></svg></button>'
         + `<button type="button" class="memNote${m.note ? ' has' : ''}" data-a="note" aria-label="Note">note</button>`
         + `<button type="button" class="memIc${arm === i ? ' arm' : ''}" data-a="del" aria-label="Supprimer">${TRASH_SVG}</button></div>`).join('')}</div>`

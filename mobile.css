@@ -563,7 +563,8 @@ body.mob.pgOther #memNav{display:none}
 .memCard{width:min(92vw,360px);max-height:82vh}
 .memCard b small{font-weight:500;color:var(--mut);margin-left:6px;font-size:12px}
 .memList{display:flex;flex-direction:column;gap:6px;overflow-y:auto;max-height:56vh;-webkit-overflow-scrolling:touch}
-.memRow{display:flex;align-items:center;gap:8px}
+.memRow{display:flex;align-items:center;gap:8px;padding:3px 4px;border:1.5px solid transparent;border-radius:12px}
+.memRow.act{border-color:#e5383b}
 .memNo{flex:0 0 22px;text-align:right;color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}
 .memNm{flex:1 1 auto;min-width:0;text-align:left;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .memIn{flex:1 1 auto;min-width:0;padding:8px 12px;border-radius:10px;border:1px solid var(--acc);background:var(--panel2);color:var(--txt);font-size:16px;-webkit-user-select:text;user-select:text}
