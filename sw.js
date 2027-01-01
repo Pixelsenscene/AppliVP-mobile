@@ -3,7 +3,7 @@
    Le nom du cache porte la version : une nouvelle version remplace l'ancienne copie. La ligne VERSION est écrite par tools/set-version.js (ne pas la modifier à la main). */
 const VERSION = '1.3.4';
 const CACHE = 'vp-app-' + VERSION;
-const FILES = ['./', 'index.html', 'style.css', 'mobile.css', 'manifest.webmanifest', 'version.js', 'access.js', 'geometry.js', 'shapes.js', 'data.js', 'io.js', 'parc.js', 'screens.js', 'panels.js', 'mobile.js', 'view3d.js', 'app.js'];
+const FILES = ['./', 'index.html', 'style.css', 'mobile.css', 'manifest.webmanifest', 'version.js', 'access.js', 'geometry.js', 'shapes.js', 'data.js', 'io.js', 'parc.js', 'screens.js', 'panels.js', 'mobile.js', 'view3d.js', 'app.js', 'vendor/html2canvas.min.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f => fetch(f, { cache: 'reload' }).then(r => { if (r.ok) return c.put(f, r); }).catch(() => null)))).then(() => self.skipWaiting()));

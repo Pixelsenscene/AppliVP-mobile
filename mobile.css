@@ -590,3 +590,33 @@ body.mob #memNav button#memSave:active{background:transparent;color:#ff8a8c}
 #memSave svg{width:22px;height:22px}
 #memNum{position:absolute;right:100%;top:50%;transform:translateY(-50%);margin-right:8px;padding:2px 4px;color:#ff5a5d;text-shadow:0 0 3px #000,0 0 6px #000;font-size:14px;font-weight:800;white-space:nowrap;cursor:pointer}
 #memNum[hidden]{display:none}
+/* notes des mémos */
+.memNote{flex:none;padding:0 9px;height:34px;border-radius:10px;border:1px solid #e5383b;background:none;color:#ff5a5d;font-size:13px;font-weight:700}
+.memNote.has{background:rgba(229,56,59,.18)}
+.noteCard{width:min(94vw,560px);max-height:88vh;display:flex;flex-direction:column;gap:8px;padding:12px}
+.noteTop{display:flex;align-items:center;gap:8px}
+.noteNm{flex:1 1 auto;min-width:0;font-size:16px;font-weight:700;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--txt)}
+.noteTg,.noteX{flex:none;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--txt);font-size:15px;font-weight:700}
+.noteTg.off{color:var(--mut)}
+.noteX{font-size:24px;line-height:1}
+.noteTb{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.noteTb[hidden]{display:none}
+.noteTb>button,.noteHl>button{min-width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-size:15px;padding:0 6px}
+.noteTb small{font-size:10px;margin-left:1px}
+.noteHl{display:inline-flex;gap:4px;align-items:center;margin-left:4px}
+.noteHl>button{min-width:28px;width:28px;height:28px;border-radius:50%;padding:0;font-size:12px;color:var(--mut)}
+.noteEd{flex:1 1 auto;min-height:220px;max-height:50vh;overflow:auto;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-size:16px;line-height:1.4;outline:none;-webkit-user-select:text;user-select:text;text-align:left}
+.noteEd:empty:before{content:attr(data-ph);color:var(--mut)}
+.noteEd ul{margin:4px 0;padding-left:22px}
+.noteBot{display:flex;align-items:center;gap:8px}
+.noteNav{flex:none;width:46px;height:40px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--txt);font-size:26px;line-height:1}
+.noteExp{flex:1 1 auto;height:40px;border-radius:10px;border:0;background:var(--acc);color:#04121f;font-weight:800;font-size:15px}
+.noteCnt{flex:none;font-size:12px;color:var(--mut)}
+.expCard{width:min(92vw,380px);display:flex;flex-direction:column;gap:10px;text-align:left}
+.expOpt{display:flex;align-items:center;gap:10px;font-size:15px}
+.expFmt{display:flex;gap:18px;font-size:15px;margin-top:4px}
+.expMsg{margin:0;font-size:13px;color:var(--mut);min-height:18px}
+.expBtns{display:flex;gap:8px}
+.expBtns button{flex:1;height:40px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--txt);font-weight:700}
+.expBtns .expGo{background:var(--acc);border-color:var(--acc);color:#04121f}
+.expBtns button:disabled{opacity:.5}

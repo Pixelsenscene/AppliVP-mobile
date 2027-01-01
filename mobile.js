@@ -893,12 +893,154 @@ function memTrash() {      // corbeille : supprime la mémoire active, puis char
   if (memCur >= n2) memCur = 0;
   app().memLoad(memos[memCur].d); memBadge(`${memCur + 1} / ${n2} · ${memName(memos[memCur])}`); toast(`${nm} supprimée`);
 }
+/* ---------- Notes des mémos : fenêtre de note (mise en forme), flèches, export jpeg / pdf ---------- */
+const NOTE_HL = ['#fff176', '#a5d6a7', '#f8bbd0', '#90caf9', '#ffcc80'];
+const NOTE_KEEP = { cur: 0 };
+const safeName = s => (s || 'memo').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 40) || 'memo';
+function openNote(i0, onClose) {
+  let i = Math.max(0, Math.min(i0, memos.length - 1)), sv = 0;
+  const d = mk('valDlg noteDlg');
+  d.innerHTML = '<div class="noteCard valCard" role="dialog" aria-label="Note du mémo">'
+    + '<div class="noteTop"><input type="text" class="noteNm" maxlength="30" aria-label="Nom du mémo" enterkeyhint="done"><button type="button" class="noteTg" aria-label="Afficher ou masquer la mise en forme" aria-expanded="true">Aa</button><button type="button" class="noteX" aria-label="Fermer">×</button></div>'
+    + '<div class="noteTb"><button type="button" data-c="sz-" aria-label="Réduire la police">A<small>−</small></button><button type="button" data-c="sz+" aria-label="Agrandir la police">A<small>+</small></button>'
+    + '<button type="button" data-c="bold" aria-label="Gras"><b>G</b></button><button type="button" data-c="underline" aria-label="Souligné"><u>S</u></button><button type="button" data-c="italic" aria-label="Italique"><i>I</i></button>'
+    + '<button type="button" data-c="ul" aria-label="Puces">•≡</button><span class="noteHl" aria-label="Surligné">' + NOTE_HL.map(c => `<button type="button" data-hl="${c}" style="background:${c}" aria-label="Surligner"></button>`).join('') + '<button type="button" data-hl="transparent" aria-label="Retirer le surlignage">✕</button></span></div>'
+    + '<div class="noteEd" contenteditable="true" role="textbox" aria-multiline="true" data-ph="Écrire une note…"></div>'
+    + '<div class="noteBot"><button type="button" class="noteNav" data-d="-1" aria-label="Mémo précédent">‹</button><span class="noteCnt"></span><button type="button" class="noteExp">Exporter</button><button type="button" class="noteNav" data-d="1" aria-label="Mémo suivant">›</button></div></div>';
+  const nm = d.querySelector('.noteNm'), ed = d.querySelector('.noteEd'), cnt = d.querySelector('.noteCnt');
+  const flush = () => { clearTimeout(sv); const m = memos[i]; if (!m) return; m.note = ed.innerHTML.replace(/^(<br>|\s)+$/, ''); m.n = nm.value.trim(); memSaveAll(); };
+  const show = () => { const m = memos[i]; nm.value = m.n || ''; nm.placeholder = 'mémo ' + m.l; ed.innerHTML = m.note || ''; cnt.textContent = `${i + 1} / ${memos.length}`; ed.scrollTop = 0; };
+  show();
+  const later = () => { clearTimeout(sv); sv = setTimeout(flush, 400); };
+  ed.addEventListener('input', later); nm.addEventListener('input', later);
+  nm.addEventListener('keydown', e => { if (e.key === 'Enter') nm.blur(); });
+  const tb = d.querySelector('.noteTb');
+  tb.addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });      // garde la sélection du texte
+  tb.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; ed.focus();
+    const ex = (c, v) => document.execCommand(c, false, v);
+    if (b.dataset.hl) { ex('styleWithCSS', true); if (!ex('hiliteColor', b.dataset.hl)) ex('backColor', b.dataset.hl); ex('styleWithCSS', false); }
+    else if (b.dataset.c === 'sz+' || b.dataset.c === 'sz-') { const cur = parseInt(document.queryCommandValue('fontSize'), 10) || 3; ex('fontSize', String(Math.max(1, Math.min(7, cur + (b.dataset.c === 'sz+' ? 1 : -1))))); }
+    else if (b.dataset.c === 'ul') ex('insertUnorderedList');
+    else if (b.dataset.c) ex(b.dataset.c);
+    later();
+  });
+  const close = () => { flush(); d.remove(); if (onClose) onClose(); };
+  d.addEventListener('click', e => {
+    if (e.target === d || e.target.closest('.noteX')) { close(); return; }
+    const tg = e.target.closest('.noteTg'); if (tg) { const h = tb.hidden = !tb.hidden; tg.setAttribute('aria-expanded', String(!h)); tg.classList.toggle('off', h); return; }
+    const nv = e.target.closest('.noteNav'); if (nv) { flush(); i = (i + +nv.dataset.d + memos.length) % memos.length; show(); return; }
+    if (e.target.closest('.noteExp')) { flush(); openExport(i); }
+  });
+  document.body.append(d);
+}
+
+const loadH2C = () => window.html2canvas ? Promise.resolve() : new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'vendor/html2canvas.min.js'; s.onload = ok; s.onerror = () => ko(new Error('Bibliothèque d’export introuvable')); document.head.append(s); });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const canvasBlob = (cv, q = 0.92) => new Promise(r => cv.toBlob(r, 'image/jpeg', q));
+function makePdf(pages) {      // pages : [{w, h, jpg: Uint8Array}] ; une page par image (largeur A4, hauteur proportionnelle)
+  const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+  const put = x => { const u = typeof x === 'string' ? enc.encode(x) : x; parts.push(u); len += u.length; };
+  const obj = (id, fn) => { offs[id] = len; put(id + ' 0 obj\n'); fn(); put('\nendobj\n'); };
+  const n = pages.length;
+  put('%PDF-1.4\n');
+  obj(1, () => put('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2, () => put(`<< /Type /Pages /Count ${n} /Kids [${pages.map((_, k) => `${3 + 3 * k} 0 R`).join(' ')}] >>`));
+  pages.forEach((p, k) => {
+    const W = 595, H = Math.round(595 * p.h / p.w), pid = 3 + 3 * k, cs = `q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
+    obj(pid, () => put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 ${pid + 2} 0 R >> >> /Contents ${pid + 1} 0 R >>`));
+    obj(pid + 1, () => put(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+    obj(pid + 2, () => { put(`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpg.length} >>\nstream\n`); put(p.jpg); put('\nendstream'); });
+  });
+  const total = 3 + 3 * n, xr = len;
+  put(`xref\n0 ${total}\n0000000000 65535 f \n`);
+  for (let id = 1; id < total; id++) put(String(offs[id]).padStart(10, '0') + ' 00000 n \n');
+  put(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+
+function openExport(i) {
+  const m = memos[i]; if (!m) return;
+  const d = mk('valDlg expDlg'), OPTS = [['notes', 'notes', 1], ['v3d', 'vue 3D (actuelle)', 1], ['v2d', 'vues 2D', 0], ['data', 'données', 0], ['calc', 'calculs', 0]];
+  d.innerHTML = `<div class="valCard expCard" role="dialog" aria-label="Exporter"><b>Exporter · ${esc(memName(m))}</b>`
+    + OPTS.map(([k, t, on]) => `<label class="expOpt"><input type="checkbox" data-k="${k}"${on ? ' checked' : ''}> ${t}</label>`).join('')
+    + '<div class="expFmt"><label><input type="radio" name="expf" value="jpeg" checked> jpeg</label><label><input type="radio" name="expf" value="pdf"> pdf</label></div>'
+    + '<p class="expMsg" aria-live="polite"></p><div class="expBtns"><button type="button" class="expNo">Annuler</button><button type="button" class="expGo">Exporter</button></div></div>';
+  const msg = d.querySelector('.expMsg'), go = d.querySelector('.expGo'); let busy = false, files = null;
+  d.addEventListener('click', async e => {
+    if (busy) return;
+    if (e.target === d || e.target.closest('.expNo')) { d.remove(); return; }
+    if (e.target.closest('.expShare')) { try { await navigator.share({ files, title: memName(m) }); } catch (_) { /* annulé */ } return; }
+    if (e.target.closest('.expSave')) { files.forEach((f, k) => setTimeout(() => { const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }, k * 400)); return; }
+    if (!e.target.closest('.expGo')) return;
+    const want = {}; d.querySelectorAll('[data-k]').forEach(c => { want[c.dataset.k] = c.checked; });
+    if (!Object.values(want).some(Boolean)) { msg.textContent = 'Cochez au moins un élément.'; return; }
+    const fmt = d.querySelector('input[name=expf]:checked').value;
+    busy = true; go.disabled = true; msg.textContent = 'Préparation…';
+    try { files = await buildExport(i, want, fmt, t => { msg.textContent = t; }); }
+    catch (err) { busy = false; go.disabled = false; msg.textContent = 'Échec de l’export : ' + (err && err.message || err); return; }
+    busy = false;
+    const b = d.querySelector('.expBtns'); const can = navigator.canShare && navigator.canShare({ files });
+    b.innerHTML = '<button type="button" class="expNo">Fermer</button>' + (can ? '<button type="button" class="expGo expShare">Partager</button>' : '') + '<button type="button" class="expGo expSave">Enregistrer</button>';
+    msg.textContent = `${files.length} fichier${files.length > 1 ? 's' : ''} prêt${files.length > 1 ? 's' : ''}${can ? ' : Partager ouvre le choix habituel (mail, WhatsApp, fichiers, photos…).' : '.'}`;
+  });
+  document.body.append(d);
+}
+
+async function buildExport(i, want, fmt, say) {
+  const m = memos[i], label = memName(m), base = safeName(label);
+  await loadH2C();
+  const bg = getComputedStyle(document.body).backgroundColor || '#10151b', sc = Math.min(window.devicePixelRatio || 1, 2);
+  const skip = el => !!(el.id && ['affBar', 'v2bar', 'v3bar', 'memNav'].includes(el.id)) || (el.classList && el.classList.contains('dispSel'));      // commandes : pas dans l'image
+  const cap = (el, o) => window.html2canvas(el, Object.assign({ backgroundColor: bg, scale: sc, logging: false, useCORS: true, ignoreElements: skip }, o || {}));
+  const shots = [];      // {name, canvas}
+  const r = app().memLoad(m.d); memCur = memos.indexOf(m); if (!r.ok) throw new Error('mémoire illisible');
+  const navB = k => document.querySelector(`#nav [data-p="${k}"]`);
+  const prevBtn = document.querySelector('#nav [data-p].on') || navB('3d'), band0 = document.body.classList.contains('noBand') ? false : true;
+  const pg0 = Math.round($('bandTrack').scrollLeft / Math.max(1, $('bandTrack').clientWidth));
+  const v2b = document.querySelector('#v2bar [data-v].on'), v2k = v2b ? v2b.dataset.v : 'face';
+  if (want.notes) {
+    say('Notes…');
+    const box = mk('noteOut'); box.style.cssText = 'position:fixed;left:-10000px;top:0;width:720px;padding:36px;background:#fff;color:#111;font:20px/1.4 -apple-system,Helvetica,Arial,sans-serif;box-sizing:border-box';
+    box.innerHTML = `<h1 style="margin:0 0 18px;font-size:32px">${esc(label)}</h1><div class="noteBody">${m.note || '<i style="color:#888">(note vide)</i>'}</div>`;
+    document.body.append(box); try { shots.push({ name: 'notes', canvas: await cap(box, { backgroundColor: '#ffffff' }) }); } finally { box.remove(); }
+  }
+  const view = async (key, k, nmk) => { navB(key).click(); await sleep(700); if (k) { document.querySelector(`#v2bar [data-v="${k}"]`).click(); await sleep(500); } shots.push({ name: nmk, canvas: await cap($('p-calc')) }); };
+  try {
+    if (want.v3d) { say('Vue 3D…'); await view('3d', null, 'vue 3D'); }
+    if (want.v2d) { for (const [k, t] of [['face', 'face'], ['side', 'côté'], ['top', 'dessus']]) { say('Vue 2D ' + t + '…'); await view('calc', k, 'vue 2D ' + t); } }
+    if (want.data || want.calc) {
+      if (!document.body.classList.contains('is2d') && !document.body.classList.contains('is3d')) { navB('calc').click(); await sleep(600); }
+      if (document.body.classList.contains('noBand')) { $('mBandBtn').click(); await sleep(500); }
+      for (const [k, idx, id, t] of [['data', 0, 'bpData', 'données'], ['calc', 1, 'bpCalc', 'calculs']]) {
+        if (!want[k]) continue; say(t[0].toUpperCase() + t.slice(1) + '…');
+        const tr = $('bandTrack'); tr.scrollTo({ left: tr.clientWidth * idx }); await sleep(450);
+        shots.push({ name: t, canvas: await cap($(id), { width: Math.max($(id).scrollWidth, $(id).clientWidth), height: Math.max($(id).scrollHeight, $(id).clientHeight) }) });
+      }
+    }
+  } finally {
+    if (want.v2d) { const b = document.querySelector(`#v2bar [data-v="${v2k}"]`); if (b) b.click(); }
+    prevBtn.click(); await sleep(300);
+    if (!band0 && !document.body.classList.contains('noBand')) $('mBandBtn').click();
+    $('bandTrack').scrollTo({ left: $('bandTrack').clientWidth * pg0 });
+  }
+  say('Création des fichiers…');
+  const nmf = (s, ext) => `${base} - ${s}.${ext}`;
+  if (fmt === 'pdf') {
+    const pages = []; for (const s of shots) { const b = await canvasBlob(s.canvas); pages.push({ w: s.canvas.width, h: s.canvas.height, jpg: new Uint8Array(await b.arrayBuffer()) }); }
+    return [new File([makePdf(pages)], `${base}.pdf`, { type: 'application/pdf' })];
+  }
+  const out = []; for (const s of shots) out.push(new File([await canvasBlob(s.canvas)], nmf(s.name, 'jpg'), { type: 'image/jpeg' }));
+  return out;
+}
+
 function openMemos() {
   const d = mk('valDlg memDlg'); let arm = -1, armT = 0, armAll = '', armAllT = 0; const sel = new Set();
   const draw = () => {
     const ns = sel.size;
     d.innerHTML = `<div class="memCard valCard" role="dialog" aria-label="Mémoires"><b>Mémoires <small>${memos.length} / ${MEM_MAX}</small></b>`
       + (memos.length ? `<div class="memList">${memos.map((m, i) => `<div class="memRow" data-i="${i}"><input type="checkbox" class="memCk" aria-label="Sélectionner pour supprimer"${sel.has(i) ? ' checked' : ''}><span class="memNo">${i + 1}</span><button type="button" class="memNm" data-a="load">${esc(memName(m))}</button>`
+        + `<button type="button" class="memNote${m.note ? ' has' : ''}" data-a="note" aria-label="Note">note</button>`
         + '<button type="button" class="memIc" data-a="edit" aria-label="Renommer"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/></svg></button>'
         + `<button type="button" class="memIc${arm === i ? ' arm' : ''}" data-a="del" aria-label="Supprimer">${TRASH_SVG}</button></div>`).join('')}</div>`
         + `<div class="memAct"><button type="button" class="memLk" data-a="selall">${ns === memos.length ? 'Tout désélectionner' : 'Tout sélectionner'}</button>`
@@ -926,6 +1068,7 @@ function openMemos() {
     }
     if (!row) return; const i = +row.dataset.i, m = memos[i]; if (!m) return;
     if (a === 'load') { const r = app().memLoad(m.d); memCur = i; if (r.ok) memBadge(`${i + 1} / ${memos.length} · ${memName(m)}`); d.remove(); toast(r.ok ? `Mémoire ${i + 1} chargée : ${memName(m)}${r.missingVp ? ' (VP absent du parc : VP actuel conservé)' : ''}` : 'Mémoire illisible'); }
+    else if (a === 'note') openNote(i, draw);
     else if (a === 'del') { if (arm === i) { clearTimeout(armT); drop([i]); } else { arm = i; clearTimeout(armT); armT = setTimeout(() => { arm = -1; draw(); }, 3000); } draw(); }
     else if (a === 'edit') {
       const nm = row.querySelector('.memNm'), inp = document.createElement('input'); inp.className = 'memIn'; inp.type = 'text'; inp.maxLength = 30; inp.value = m.n || ''; inp.placeholder = 'mémo ' + m.l; inp.setAttribute('enterkeyhint', 'done');
