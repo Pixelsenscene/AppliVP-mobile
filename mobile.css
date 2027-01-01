@@ -583,7 +583,7 @@ body.mob #memNav button[hidden]{display:none}
 .memTr{display:flex;align-items:center;gap:8px;align-self:flex-start;color:var(--mut)}
 .memTr input{width:20px;height:20px;margin:0;accent-color:#e5383b}
 .memTrI svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
-#memBadge{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:6px;padding:2px 4px;border:0;background:transparent;color:#ff5a5d;text-shadow:0 0 3px #000,0 0 6px #000;font-size:14px;font-weight:800;white-space:nowrap;pointer-events:none}
+#memBadge{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:6px;padding:2px 4px;border:0;background:transparent;color:#ff5a5d;text-shadow:0 0 3px #000,0 0 6px #000;font-size:14px;font-weight:800;white-space:nowrap;pointer-events:auto;cursor:pointer}
 #memBadge[hidden]{display:none}
 body.mob #memNav button#memSave{border:0;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;color:#e5383b}
 body.mob #memNav button#memSave:active{background:transparent;color:#ff8a8c}
