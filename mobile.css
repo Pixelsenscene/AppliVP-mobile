@@ -544,3 +544,4 @@ body.mob #bpAdv .dragSel button[data-m].mod::after{color:var(--c);opacity:1;font
   body.mob #bpAdv .dragSel button.aimBtn{transition:translate .2s}
   body.mob #bpAdv .dragSel:has(button.rstBtn.show) button.aimBtn{translate:0 23px}      /* remise à zéro affichée : « Viser » descend pour que les deux icônes soient équilibrées verticalement autour de la rangée */
 }
+body.mob #bpAdv .dragSel button.aimBtn::after{background:none;border:0;padding:0;box-shadow:none;border-radius:0;bottom:auto;transition:none}      /* « Viser » : simple nom sous l’icône, comme les autres (sans le cartouche de l’infobulle) */
