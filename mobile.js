@@ -859,7 +859,7 @@ const memLoadAll = () => { try { const j = JSON.parse(localStorage.getItem(MEM_K
 let memos = memLoadAll(), memCur = -1;      // memCur : dernière mémoire enregistrée ou chargée
 let memBadgeT = 0, recOn = false;      // recOn : mode enregistrement (bouton rond du bandeau bleu)
 function memBadge(t) { const b = $('memBadge'); if (!b) return; b.textContent = t; b.hidden = false; clearTimeout(memBadgeT); memBadgeT = setTimeout(() => { b.hidden = true; }, 3000); }      // numéro de la mémoire sous + / −
-function syncMemNav() { const n = $('memNav'); if (!n) return; n.hidden = !recOn; const none = memos.length < 1; $('memPrev').hidden = none; $('memNext').hidden = none; const t = $('memTrash'); if (t) t.hidden = none || !memTrashOn(); const r = $('recBtn'); if (r) { r.classList.toggle('on', recOn); r.setAttribute('aria-pressed', String(recOn)); } }
+function syncMemNav() { const n = $('memNav'); if (!n) return; n.hidden = !recOn; const none = memos.length < 1; $('memPrev').hidden = none; $('memNext').hidden = none; const t = $('memTrash'); if (t) t.hidden = none; const r = $('recBtn'); if (r) { r.classList.toggle('on', recOn); r.setAttribute('aria-pressed', String(recOn)); } }
 function memGo(d) {      // + / − : mémoire suivante / précédente (en boucle)
   const n = memos.length; if (!n) return; const i = memCur < 0 || memCur >= n ? (d > 0 ? 0 : n - 1) : (memCur + d + n) % n, r = app().memLoad(memos[i].d); memCur = i;
   if (r.ok) memBadge(`${i + 1} / ${n} · ${memName(memos[i])}`); else toast('Mémoire illisible');
@@ -877,7 +877,6 @@ function memAdd() {
   toast(`Mémoire ${memos.length} enregistrée : mémo ${l}`); try { navigator.vibrate && navigator.vibrate(30); } catch (_) { /* pas de vibration */ }
 }
 const TRASH_SVG = '<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 11v5M14 11v5"/></svg>';
-const memTrashOn = () => { try { return localStorage.getItem('vp.memTrash') === '1'; } catch (_) { return false; } };
 function memTrash() {      // corbeille : supprime la mémoire active, puis charge la suivante (qui devient l'active) pour pouvoir enchaîner
   const n = memos.length; if (!n) return;
   if (memCur < 0 || memCur >= n) { toast('Choisissez d’abord la mémoire à supprimer avec + ou −'); return; }
@@ -898,7 +897,6 @@ function openMemos() {
         + `<button type="button" class="memDel${armAll === 'sel' ? ' arm' : ''}" data-a="delsel"${ns ? '' : ' disabled'}>${armAll === 'sel' ? 'Confirmer ?' : `Supprimer la sélection${ns ? ' (' + ns + ')' : ''}`}</button>`
         + `<button type="button" class="memDel${armAll === 'all' ? ' arm' : ''}" data-a="delall">${armAll === 'all' ? 'Confirmer ?' : 'Tout supprimer'}</button></div>`
         : '<p class="memEmpty">Aucune mémoire. Un clic sur le bouton rouge enregistre la configuration en cours.</p>')
-      + `<label class="memTr" title="Afficher la corbeille de suppression entre + et −"><input type="checkbox" id="memTrCk"${memTrashOn() ? ' checked' : ''}><span>afficher</span><span class="memTrI">${TRASH_SVG}</span></label>`
       + '<small class="memHint">Toucher un nom recharge la configuration · stylo : donner un nom · « mémo A, B, C… » par défaut</small><button type="button" class="valOk">Fermer</button></div>';
   };
   draw();
@@ -906,7 +904,6 @@ function openMemos() {
     const act = memCur >= 0 ? memos[memCur] : null; memos = memos.filter((_, k) => !idx.includes(k)); memCur = act ? memos.indexOf(act) : -1; memSaveAll(); syncMemNav(); sel.clear(); arm = -1; armAll = '';
   };
   d.addEventListener('change', e => {
-    if (e.target.id === 'memTrCk') { try { localStorage.setItem('vp.memTrash', e.target.checked ? '1' : '0'); } catch (_) { /* pas de stockage */ } syncMemNav(); return; }
     const ck = e.target.closest('.memCk'); if (ck) { const i = +ck.closest('.memRow').dataset.i; if (ck.checked) sel.add(i); else sel.delete(i); draw(); }
   });
   d.addEventListener('click', e => {
@@ -932,14 +929,9 @@ function openMemos() {
   document.body.append(d);
 }
 function buildRec() {
-  const b = $('recBtn'); if (!b) return; let t = 0, held = false;
-  b.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button !== 0) return; held = false; b.classList.add('holding'); clearTimeout(t); t = setTimeout(() => { held = true; b.classList.remove('holding'); try { navigator.vibrate && navigator.vibrate(30); } catch (_) { /* pas de vibration */ } openMemos(); }, 1000); });
-  const end = () => { clearTimeout(t); b.classList.remove('holding'); };
-  b.addEventListener('pointerup', () => { const was = held; end(); if (!was) { recOn = !recOn; syncMemNav(); } });      // clic court : enregistre ; appui de 1 s : ouvre les mémoires
-  b.addEventListener('pointercancel', () => { end(); held = true; });
-  b.addEventListener('pointerleave', () => { if (!held) end(); });
-  b.addEventListener('contextmenu', e => e.preventDefault());
-  $('memNext').onclick = () => memGo(1); $('memPrev').onclick = () => memGo(-1); $('memTrash').onclick = memTrash; $('memSave').onclick = memAdd; syncMemNav();
+  const b = $('recBtn'); if (!b) return;
+  b.onclick = () => { recOn = !recOn; syncMemNav(); };      // active / désactive le mode enregistrement (ligne d'icônes en haut)
+  $('memNext').onclick = () => memGo(1); $('memPrev').onclick = () => memGo(-1); $('memTrash').onclick = memTrash; $('memSave').onclick = memAdd; $('memCog').onclick = openMemos; syncMemNav();
 }
 function buildSliderBox() {
   const box = $('sliderBox'); if (!box) return;
