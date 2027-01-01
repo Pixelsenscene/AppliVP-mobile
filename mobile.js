@@ -153,6 +153,20 @@ function buildShell() {
   tr.addEventListener('scroll', () => { clearTimeout(settleT); settleT = setTimeout(() => { if (bandPin >= 0 && Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)) !== bandPin) setPin(-1); }, 200); }, { passive: true });      // défilement à la main vers une autre page : fin du maintien
   let rafB = 0;
   tr.addEventListener('scroll', () => { cancelAnimationFrame(rafB); rafB = requestAnimationFrame(() => { const i = Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)); qa('button', dots).forEach((b, k) => b.classList.toggle('on', k === i)); store.bp = i; const ob = dots.children[i]; if (ob) dots.scrollTo({ left: ob.offsetLeft - (dots.clientWidth - ob.offsetWidth) / 2, behavior: 'smooth' }); }); }, { passive: true });
+  /* Défilement en boucle : au bout de « Choix VP », un balayage vers la gauche ramène à « Données », et inversement */
+  { let t0 = null;
+    tr.addEventListener('touchstart', e => {
+      const n = e.touches[0]; t0 = null; if (e.touches.length !== 1 || e.target.closest('input[type=range], .dragSel, .whBack, .valSl')) return;
+      const i = Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)), last = tr.children.length - 1;
+      if (i === 0 || i === last) t0 = { x: n.clientX, y: n.clientY, i, last, sl: tr.scrollLeft };
+    }, { passive: true });
+    tr.addEventListener('touchend', e => {
+      if (!t0) return; const n = e.changedTouches[0], dx = n.clientX - t0.x, dy = n.clientY - t0.y, s = t0; t0 = null;
+      if (Math.abs(dx) < 50 || Math.abs(dx) < 2 * Math.abs(dy) || Math.abs(tr.scrollLeft - s.sl) > 4) return;      // pas de vrai balayage horizontal, ou la fenêtre a déjà défilé toute seule
+      const to = s.i === s.last && dx < 0 ? 0 : s.i === 0 && dx > 0 ? s.last : -1; if (to < 0) return;
+      tr.style.scrollSnapType = 'none'; tr.scrollLeft = tr.clientWidth * to; requestAnimationFrame(() => { tr.style.scrollSnapType = ''; });
+      tr.animate([{ opacity: 0.2, transform: `translateX(${dx < 0 ? 40 : -40}px)` }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' });
+    }, { passive: true }); }
   requestAnimationFrame(() => { tr.scrollLeft = tr.clientWidth * 3; });      // la fenêtre verte s'ouvre par défaut sur « Optique + »
 
   /* fenêtre Données et calculs : données / calculs / les deux */
