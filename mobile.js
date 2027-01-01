@@ -904,7 +904,8 @@ function memTrash() {      // corbeille : supprime la mémoire active, puis char
   memLoadX(memos[memCur].d); memBadge(`${memCur + 1} / ${n2} · ${memName(memos[memCur])}`); toast(`${nm} supprimée`);
 }
 /* ---------- Notes des mémos : fenêtre de note (mise en forme), flèches, export jpeg / pdf ---------- */
-const NOTE_HL = ['#fff176', '#a5d6a7', '#f8bbd0', '#90caf9', '#ffcc80'];
+const NOTE_HL = ['#fff176', '#a5d6a7', '#f8bbd0', '#90caf9', '#ffcc80'], NOTE_FC = ['#e53935', '#fb8c00', '#43a047', '#1e88e5', '#8e24aa'];
+const noteDefRgb = () => { const e = document.createElement('span'); e.style.color = 'var(--txt)'; document.body.append(e); const c = getComputedStyle(e).color; e.remove(); return c; };      // couleur de texte par défaut de l'éditeur
 const NOTE_KEEP = { cur: 0 };
 const safeName = s => (s || 'memo').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 40) || 'memo';
 function openNote(i0, onClose) {
@@ -914,8 +915,10 @@ function openNote(i0, onClose) {
     + '<div class="noteTop"><input type="text" class="noteNm" maxlength="30" aria-label="Nom du mémo" enterkeyhint="done"><button type="button" class="noteTg" aria-label="Afficher ou masquer la mise en forme" aria-expanded="true">Aa</button><button type="button" class="noteX" aria-label="Fermer">×</button></div>'
     + '<div class="noteTb"><button type="button" data-c="sz-" aria-label="Réduire la police">A<small>−</small></button><button type="button" data-c="sz+" aria-label="Agrandir la police">A<small>+</small></button>'
     + '<button type="button" data-c="bold" aria-label="Gras"><b>G</b></button><button type="button" data-c="underline" aria-label="Souligné"><u>S</u></button><button type="button" data-c="italic" aria-label="Italique"><i>I</i></button>'
-    + '<button type="button" data-c="ul" aria-label="Puces">•≡</button><span class="noteHl" aria-label="Surligné">' + NOTE_HL.map(c => `<button type="button" data-hl="${c}" style="background:${c}" aria-label="Surligner"></button>`).join('') + '<button type="button" data-hl="transparent" aria-label="Retirer le surlignage">✕</button></span></div>'
-    + '<div class="noteEd" contenteditable="true" role="textbox" aria-multiline="true" data-ph="Écrire une note…"></div>'
+    + '<button type="button" data-c="ul" aria-label="Puces">•≡</button><button type="button" data-sw="fc" class="noteBtnFc" aria-label="Couleur de police">A</button><button type="button" data-sw="hl" class="noteBtnHl" aria-label="Surligné">▰</button>'
+    + `<div class="noteSw" data-w="fc" hidden>${NOTE_FC.map(c => `<button type="button" data-fc="${c}" style="background:${c}" aria-label="Couleur de police"></button>`).join('')}<button type="button" data-fc="def" aria-label="Couleur par défaut">✕</button></div>`
+    + `<div class="noteSw" data-w="hl" hidden>${NOTE_HL.map(c => `<button type="button" data-hl="${c}" style="background:${c}" aria-label="Surligner"></button>`).join('')}<button type="button" data-hl="transparent" aria-label="Retirer le surlignage">✕</button></div>`
+    + '</div><div class="noteEd" contenteditable="true" role="textbox" aria-multiline="true" data-ph="Écrire une note…"></div>'
     + '<div class="noteBot"><button type="button" class="noteNav" data-d="-1" aria-label="Mémo précédent">‹</button><span class="noteCnt"></span><button type="button" class="noteExp">Exporter</button><button type="button" class="noteNav" data-d="1" aria-label="Mémo suivant">›</button></div></div>';
   const nm = d.querySelector('.noteNm'), ed = d.querySelector('.noteEd'), cnt = d.querySelector('.noteCnt');
   const flush = () => { clearTimeout(sv); const m = memos[i]; if (!m) return; m.note = ed.innerHTML.replace(/^(<br>|\s)+$/, ''); m.n = nm.value.trim(); memSaveAll(); };
@@ -924,12 +927,14 @@ function openNote(i0, onClose) {
   const later = () => { clearTimeout(sv); sv = setTimeout(flush, 400); };
   ed.addEventListener('input', later); nm.addEventListener('input', later);
   nm.addEventListener('keydown', e => { if (e.key === 'Enter') nm.blur(); });
-  const tb = d.querySelector('.noteTb');
+  const tb = d.querySelector('.noteTb'); tb.hidden = true; d.querySelector('.noteTg').setAttribute('aria-expanded', 'false'); d.querySelector('.noteTg').classList.add('off');      // mise en forme rétractée par défaut
   tb.addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });      // garde la sélection du texte
   tb.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; ed.focus();
     const ex = (c, v) => document.execCommand(c, false, v);
-    if (b.dataset.hl) { ex('styleWithCSS', true); if (!ex('hiliteColor', b.dataset.hl)) ex('backColor', b.dataset.hl); ex('styleWithCSS', false); }
+    if (b.dataset.sw) { const w = tb.querySelector(`.noteSw[data-w="${b.dataset.sw}"]`), open = w.hidden; tb.querySelectorAll('.noteSw').forEach(x => { x.hidden = true; }); w.hidden = !open; return; }
+    if (b.dataset.fc) { ex('foreColor', b.dataset.fc === 'def' ? noteDefRgb() : b.dataset.fc); tb.querySelectorAll('.noteSw').forEach(x => { x.hidden = true; }); }
+    else if (b.dataset.hl) { tb.querySelectorAll('.noteSw').forEach(x => { x.hidden = true; }); ex('styleWithCSS', true); if (!ex('hiliteColor', b.dataset.hl)) ex('backColor', b.dataset.hl); ex('styleWithCSS', false); }
     else if (b.dataset.c === 'sz+' || b.dataset.c === 'sz-') { const cur = parseInt(document.queryCommandValue('fontSize'), 10) || 3; ex('fontSize', String(Math.max(1, Math.min(7, cur + (b.dataset.c === 'sz+' ? 1 : -1))))); }
     else if (b.dataset.c === 'ul') ex('insertUnorderedList');
     else if (b.dataset.c) ex(b.dataset.c);
@@ -1020,6 +1025,7 @@ async function captureMemo(i, want, say) {
     say('Notes…');
     const box = mk('noteOut'); box.style.cssText = 'position:fixed;left:-10000px;top:0;width:720px;padding:36px;background:#fff;color:#111;font:20px/1.4 -apple-system,Helvetica,Arial,sans-serif;box-sizing:border-box';
     box.innerHTML = `<h1 style="margin:0 0 18px;font-size:32px">${esc(label)}</h1><div class="noteBody">${m.note || '<i style="color:#888">(note vide)</i>'}</div>`;
+    const dr = noteDefRgb().replace(/\s/g, ''); box.querySelectorAll('[color],[style]').forEach(el => { const c = (el.style.color || el.getAttribute('color') || '').replace(/\s/g, ''); if (c && (c === dr || c === '#ececec')) { el.style.color = '#111'; el.removeAttribute('color'); } });
     document.body.append(box); try { shots.push({ name: 'notes', canvas: await cap(box, { backgroundColor: '#ffffff' }) }); } finally { box.remove(); }
   }
   const view = async (key, k, nmk) => { navB(key).click(); await sleep(700); if (k) { document.querySelector(`#v2bar [data-v="${k}"]`).click(); await sleep(500); } shots.push({ name: nmk, canvas: await cap($('p-calc')) }); };
