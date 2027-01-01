@@ -484,7 +484,7 @@ body.mob .nvRow .qu{flex:none;font-size:11px;white-space:nowrap;width:22px}
 .nvBtns{display:flex;gap:10px;justify-content:flex-end}
 .nvBtns .hbtn{min-height:40px;padding:6px 16px;border-radius:12px;border:1.5px solid var(--ok);background:transparent;color:var(--ok);font-weight:700}
 .nvBtns .hbtn.primary{background:var(--ok);color:#06210f;font-weight:800}
-body.mob #bpVp{grid-template-columns:minmax(0,1fr) 138px}
+body.mob #bpVp{grid-template-columns:minmax(0,1fr) max-content}
 body.mob .nvRow b{flex:0 0 68px;font-size:12px}
 body.mob .nvRow .qin{min-width:54px}
 body.mob .nvRow .qu{width:auto}
@@ -533,5 +533,5 @@ body.mob .nvRow .qin{-webkit-user-select:text;user-select:text}      /* le corps
 /* iPhone : boutons de menu de la fenêtre verte plus larges (textes non rognés) */
 @media (max-width:600px){body.mob .bandDots{width:98%;gap:3px}body.mob .bandDots button{padding:0 1px;flex:1 1 auto;min-width:fit-content}}
 /* Choix VP › recherche : boutons « Annuler » et « Enregistrer nouveau VP » plus petits */
-body.mob #bpVp.nv #nvNew,body.mob #nvSave{min-height:28px;padding:3px 10px;font-size:11px;border-radius:9px;white-space:nowrap;align-self:center;width:fit-content;line-height:1.2}      /* chaque bouton est ajusté à son texte */
+body.mob #bpVp.nv #nvNew,body.mob #nvSave{min-height:28px;padding:3px 10px;font-size:11px;border-radius:9px;white-space:nowrap;align-self:flex-end;width:fit-content;line-height:1.2}      /* chaque bouton est ajusté à son texte */
 html,body.mob{overscroll-behavior-x:none}
