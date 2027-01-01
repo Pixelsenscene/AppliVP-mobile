@@ -538,3 +538,7 @@ html,body.mob{overscroll-behavior-x:none}
 /* bandeau d'affichage rétracté : sa flèche (à gauche, en bas du graphique) ne doit pas masquer les valeurs affichées → elles se décalent à sa droite */
 @media (max-width:599px){body.mob:has(.affBar.off) .advGfx,body.mob:has(.affBar.off) .advGfx.zd{left:66px}}
 body.mob #bpAdv .dragSel button[data-m].mod::after{color:var(--c);opacity:1;font-weight:700}
+/* iPhone : le bouton de remise à zéro se place au-dessus de « Viser » (2 icônes en colonne) */
+@media (max-width:599px){
+  body.mob #bpAdv .dragSel button.rstBtn,body.mob.dvConst #bpAdv .mAdv:has(.advBox:not(.empty)) .dragSel button.rstBtn{left:-70px;right:auto;top:-42px;margin:0}
+}
