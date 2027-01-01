@@ -322,6 +322,7 @@ function bottomTop() {                                              // haut de l
   return t;
 }
 function drawAxisWidget() {
+  if (!prefs.show.v['3d'].pos) return;      // la légende x, y, z n'apparaît que si l'œil (affichage des valeurs de position) est actif
   const ox = W - 64, oy = Math.max(70, bottomTop() - 42), L = 26;                     // au-dessus de la pile du bas, à gauche des onglets : jamais sous un autre élément
   for (const [n, a, c] of [['x', [1, 0, 0], COL.x], ['y', [0, 1, 0], COL.y], ['z', [0, 0, 1], COL.z]]) {
     const dx = dot(a, Rr) * L, dy = -dot(a, Uu) * L;
