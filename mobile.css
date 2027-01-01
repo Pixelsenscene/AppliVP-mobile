@@ -551,7 +551,7 @@ body.mob .affBtns #recBtn{flex:0 0 34px;display:grid;place-items:center;height:3
 body.mob #recBtn i{display:block;width:16px;height:16px;border-radius:50%;background:#e5383b;box-shadow:0 0 0 0 rgba(229,56,59,.6)}
 body.mob #recBtn.holding i{animation:recHold 1s linear forwards}
 body.mob #recBtn.pulse i{animation:recPulse .5s ease-out}
-body.mob #memNav:not([hidden]){display:flex;flex-direction:column;gap:4px;position:fixed;z-index:25;top:calc(env(safe-area-inset-top,0px) + 8px);right:10px}
+body.mob #memNav:not([hidden]){display:flex;flex-direction:row;align-items:center;gap:10px;position:fixed;z-index:25;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%)}
 body.mob #memNav button{width:28px;height:28px;padding:0;border-radius:50%;border:1.5px solid #e5383b;background:rgba(23,29,36,.6);color:#ff5a5d;font-size:19px;font-weight:800;line-height:1;display:grid;place-items:center;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);touch-action:manipulation}
 body.mob #memNav button:active{background:#e5383b;color:#fff}
 body.mob.pgOther #memNav{display:none}
@@ -569,3 +569,14 @@ body.mob.pgOther #memNav{display:none}
 .memIc.arm{color:#fff;background:#e5383b;border-color:#e5383b}
 .memEmpty,.memHint{margin:0;color:var(--mut);font-size:12px;line-height:1.35}
 body.mob .affBtns{gap:5px}body.mob .affBtns .optBtn{height:36px}      /* un bouton de plus dans le bandeau : boutons un peu plus petits */
+#memTrash svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+body.mob #memNav button[hidden]{display:none}
+.memCk{flex:none;width:20px;height:20px;accent-color:#e5383b;margin:0}
+.memAct{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.memLk{background:none;border:0;padding:4px 2px;color:var(--acc);font-size:13px;text-decoration:underline}
+.memDel{flex:1 1 auto;padding:8px 10px;border-radius:10px;border:1px solid #e5383b;background:none;color:#ff5a5d;font-size:13px;font-weight:700}
+.memDel[disabled]{opacity:.35}
+.memDel.arm{background:#e5383b;color:#fff}
+.memTr{display:flex;align-items:center;gap:8px;align-self:flex-start;color:var(--mut)}
+.memTr input{width:20px;height:20px;margin:0;accent-color:#e5383b}
+.memTrI svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}

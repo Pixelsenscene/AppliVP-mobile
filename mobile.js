@@ -854,7 +854,7 @@ async function latestVersion() {
 const MEM_KEY = 'vp.memos', MEM_MAX = 20;
 const memLoadAll = () => { try { const j = JSON.parse(localStorage.getItem(MEM_KEY) || '[]'); return Array.isArray(j) ? j.slice(0, MEM_MAX) : []; } catch (_) { return []; } };
 let memos = memLoadAll(), memCur = -1;      // memCur : dernière mémoire enregistrée ou chargée
-function syncMemNav() { const n = $('memNav'); if (n) n.hidden = memos.length < 1; }
+function syncMemNav() { const n = $('memNav'); if (!n) return; n.hidden = memos.length < 1; const t = $('memTrash'); if (t) t.hidden = !memTrashOn(); }
 function memGo(d) {      // + / − : mémoire suivante / précédente (en boucle)
   const n = memos.length; if (!n) return; const i = memCur < 0 || memCur >= n ? (d > 0 ? 0 : n - 1) : (memCur + d + n) % n, r = app().memLoad(memos[i].d); memCur = i;
   toast(r.ok ? `Mémoire ${i + 1} / ${n} : ${memName(memos[i])}` : 'Mémoire illisible');
@@ -871,23 +871,52 @@ function memAdd() {
   const b = $('recBtn'); b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse');
   toast(`Mémoire ${memos.length} enregistrée : mémo ${l}`); try { navigator.vibrate && navigator.vibrate(30); } catch (_) { /* pas de vibration */ }
 }
+const TRASH_SVG = '<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 11v5M14 11v5"/></svg>';
+const memTrashOn = () => { try { return localStorage.getItem('vp.memTrash') === '1'; } catch (_) { return false; } };
+function memTrash() {      // corbeille : supprime la mémoire active, puis charge la suivante (qui devient l'active) pour pouvoir enchaîner
+  const n = memos.length; if (!n) return;
+  if (memCur < 0 || memCur >= n) { toast('Choisissez d’abord la mémoire à supprimer avec + ou −'); return; }
+  const nm = memName(memos[memCur]); memos.splice(memCur, 1); memSaveAll(); syncMemNav();
+  const n2 = memos.length; if (!n2) { memCur = -1; toast(`${nm} supprimée · plus aucune mémoire`); return; }
+  if (memCur >= n2) memCur = 0;
+  app().memLoad(memos[memCur].d); toast(`${nm} supprimée · active : mémoire ${memCur + 1} / ${n2} (${memName(memos[memCur])})`);
+}
 function openMemos() {
-  const d = mk('valDlg memDlg'); let arm = -1, armT = 0;
+  const d = mk('valDlg memDlg'); let arm = -1, armT = 0, armAll = '', armAllT = 0; const sel = new Set();
   const draw = () => {
-    d.innerHTML = `<div class="valCard memCard" role="dialog" aria-label="Mémoires"><b>Mémoires <small>${memos.length} / ${MEM_MAX}</small></b>`
-      + (memos.length ? `<div class="memList">${memos.map((m, i) => `<div class="memRow" data-i="${i}"><span class="memNo">${i + 1}</span><button type="button" class="memNm" data-a="load">${esc(memName(m))}</button>`
+    const ns = sel.size;
+    d.innerHTML = `<div class="memCard valCard" role="dialog" aria-label="Mémoires"><b>Mémoires <small>${memos.length} / ${MEM_MAX}</small></b>`
+      + (memos.length ? `<div class="memList">${memos.map((m, i) => `<div class="memRow" data-i="${i}"><input type="checkbox" class="memCk" aria-label="Sélectionner pour supprimer"${sel.has(i) ? ' checked' : ''}><span class="memNo">${i + 1}</span><button type="button" class="memNm" data-a="load">${esc(memName(m))}</button>`
         + '<button type="button" class="memIc" data-a="edit" aria-label="Renommer"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/></svg></button>'
-        + `<button type="button" class="memIc${arm === i ? ' arm' : ''}" data-a="del" aria-label="Supprimer"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 11v5M14 11v5"/></svg></button></div>`).join('')}</div>`
+        + `<button type="button" class="memIc${arm === i ? ' arm' : ''}" data-a="del" aria-label="Supprimer">${TRASH_SVG}</button></div>`).join('')}</div>`
+        + `<div class="memAct"><button type="button" class="memLk" data-a="selall">${ns === memos.length ? 'Tout désélectionner' : 'Tout sélectionner'}</button>`
+        + `<button type="button" class="memDel${armAll === 'sel' ? ' arm' : ''}" data-a="delsel"${ns ? '' : ' disabled'}>${armAll === 'sel' ? 'Confirmer ?' : `Supprimer la sélection${ns ? ' (' + ns + ')' : ''}`}</button>`
+        + `<button type="button" class="memDel${armAll === 'all' ? ' arm' : ''}" data-a="delall">${armAll === 'all' ? 'Confirmer ?' : 'Tout supprimer'}</button></div>`
         : '<p class="memEmpty">Aucune mémoire. Un clic sur le bouton rouge enregistre la configuration en cours.</p>')
+      + `<label class="memTr" title="Afficher la corbeille de suppression entre + et −"><input type="checkbox" id="memTrCk"${memTrashOn() ? ' checked' : ''}><span class="memTrI">${TRASH_SVG}</span></label>`
       + '<small class="memHint">Toucher un nom recharge la configuration · stylo : donner un nom · « mémo A, B, C… » par défaut</small><button type="button" class="valOk">Fermer</button></div>';
   };
   draw();
+  const drop = idx => {      // supprime les mémoires d'indices idx ; la mémoire active est oubliée si elle en fait partie
+    const act = memCur >= 0 ? memos[memCur] : null; memos = memos.filter((_, k) => !idx.includes(k)); memCur = act ? memos.indexOf(act) : -1; memSaveAll(); syncMemNav(); sel.clear(); arm = -1; armAll = '';
+  };
+  d.addEventListener('change', e => {
+    if (e.target.id === 'memTrCk') { try { localStorage.setItem('vp.memTrash', e.target.checked ? '1' : '0'); } catch (_) { /* pas de stockage */ } syncMemNav(); return; }
+    const ck = e.target.closest('.memCk'); if (ck) { const i = +ck.closest('.memRow').dataset.i; if (ck.checked) sel.add(i); else sel.delete(i); draw(); }
+  });
   d.addEventListener('click', e => {
     if (e.target === d || e.target.closest('.valOk')) { d.remove(); return; }
-    const row = e.target.closest('.memRow'), btn = e.target.closest('button[data-a]'); if (!row || !btn) return;
-    const i = +row.dataset.i, m = memos[i], a = btn.dataset.a; if (!m) return;
+    const btn = e.target.closest('button[data-a]'); if (!btn) return; const a = btn.dataset.a, row = btn.closest('.memRow');
+    if (a === 'selall') { if (sel.size === memos.length) sel.clear(); else memos.forEach((_, k) => sel.add(k)); draw(); return; }
+    if (a === 'delsel' || a === 'delall') {
+      const k = a === 'delsel' ? 'sel' : 'all';
+      if (armAll === k) { clearTimeout(armAllT); drop(a === 'delall' ? memos.map((_, q) => q) : [...sel]); draw(); }
+      else { armAll = k; clearTimeout(armAllT); armAllT = setTimeout(() => { armAll = ''; draw(); }, 3000); draw(); }
+      return;
+    }
+    if (!row) return; const i = +row.dataset.i, m = memos[i]; if (!m) return;
     if (a === 'load') { const r = app().memLoad(m.d); memCur = i; d.remove(); toast(r.ok ? `Mémoire ${i + 1} chargée : ${memName(m)}${r.missingVp ? ' (VP absent du parc : VP actuel conservé)' : ''}` : 'Mémoire illisible'); }
-    else if (a === 'del') { if (arm === i) { clearTimeout(armT); arm = -1; memos.splice(i, 1); if (i < memCur) memCur--; else if (i === memCur) memCur = -1; memSaveAll(); syncMemNav(); } else { arm = i; clearTimeout(armT); armT = setTimeout(() => { arm = -1; draw(); }, 3000); } draw(); }
+    else if (a === 'del') { if (arm === i) { clearTimeout(armT); drop([i]); } else { arm = i; clearTimeout(armT); armT = setTimeout(() => { arm = -1; draw(); }, 3000); } draw(); }
     else if (a === 'edit') {
       const nm = row.querySelector('.memNm'), inp = document.createElement('input'); inp.className = 'memIn'; inp.type = 'text'; inp.maxLength = 30; inp.value = m.n || ''; inp.placeholder = 'mémo ' + m.l; inp.setAttribute('enterkeyhint', 'done');
       nm.replaceWith(inp); inp.focus(); inp.select();
@@ -905,7 +934,7 @@ function buildRec() {
   b.addEventListener('pointercancel', () => { end(); held = true; });
   b.addEventListener('pointerleave', () => { if (!held) end(); });
   b.addEventListener('contextmenu', e => e.preventDefault());
-  $('memNext').onclick = () => memGo(1); $('memPrev').onclick = () => memGo(-1); syncMemNav();
+  $('memNext').onclick = () => memGo(1); $('memPrev').onclick = () => memGo(-1); $('memTrash').onclick = memTrash; syncMemNav();
 }
 function buildSliderBox() {
   const box = $('sliderBox'); if (!box) return;
