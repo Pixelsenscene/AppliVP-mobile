@@ -3594,7 +3594,28 @@
   const r2 = (v, q) => Math.round(v * q) / q, wrap180 = a => ((a + 180) % 360 + 360) % 360 - 180, lim = (v, a, b) => Math.max(a, Math.min(b, v));
   const ensureRotManual = () => { if (!adv.rot) { advToggled = true; setOpt('rot', true); } };
   const ensureScrMoved = () => { if (!S.scr) { advToggled = true; S.scr = scrKeep || { dx: 0, dy: 0, dz: 0, yaw: 0, pitch: 0, roll: 0 }; Object.assign(fv, { mode: 'auto', manual: false }); } };
+  /* Mémoires (bouton d'enregistrement rouge) : une photo de la configuration en cours — valeurs, VP (et recherche VP en cours), écran, verrous, optique +,
+     configurations de simulation — qui peut être rechargée telle quelle. */
+  const clone = o => JSON.parse(JSON.stringify(o));
+  function memSnap() {
+    return clone({ S, qvp: qvp ? { base: qvp.base, o: qvp.o } : null, locks, adv: { ref: adv.ref, zoom: adv.zoom, lens: adv.lens, trans: adv.trans, rot: adv.rot, src: adv.src, off: adv.off, offV: adv.offV, offEdited: adv.offEdited },
+      sim: { on: simCfg.on, current: simCfg.current, cfgs: simCfg.cfgs, checks: sim.checks, names: sim.names, snap: sim.snap } });
+  }
+  function memLoad(m) {
+    if (!m || !m.S) return { ok: false };
+    const missingVp = !VPS[m.S.vp];      // le VP enregistré n'est plus dans le parc : on garde le VP actuel
+    const vp = S.vp; for (const k of Object.keys(S)) delete S[k]; Object.assign(S, clone(m.S)); if (missingVp) S.vp = VPS[vp] ? vp : Object.keys(VPS)[0];
+    qvp = m.qvp && VPS[S.vp] && m.qvp.base === S.vp ? { base: m.qvp.base, o: clone(m.qvp.o), src: null, vp: null } : null;
+    Object.assign(locks, clone(m.locks || {}));
+    Object.assign(adv, clone(m.adv || {}), { drag: null, _vp: null });
+    if (m.sim) { simCfg.on = !!m.sim.on; simCfg.current = m.sim.current || 'A'; simCfg.cfgs = clone(m.sim.cfgs || simCfg.cfgs); sim.checks = clone(m.sim.checks || []); sim.names = clone(m.sim.names || {}); sim.snap = clone(m.sim.snap || {}); }
+    for (const k of Object.keys(rstBase)) delete rstBase[k];
+    props = []; propIdx = -1; appliedSig = ''; prevS = null; touched = new Set(); hot = false; gesture = false; vsClose();
+    try { simChanged(); } catch (_) { render(); }
+    return { ok: true, missingVp };
+  }
   const slcApi = {
+    memSnap, memLoad,
     sliderCfg: () => ({ ...SLC }), sliderCfgDef: () => ({ ...SLC_DEF }), sliderCfgSet(o) {
       for (const k of Object.keys(SLC_DEF)) if (o && isFinite(o[k]) && +o[k] > 0) SLC[k] = +o[k];
       try { localStorage.setItem(SLC_KEY, JSON.stringify(SLC)); } catch (_) { /* pas de stockage */ }

@@ -850,6 +850,56 @@ const verOf = t => { const m = /VP_APP_VERSION\s*=\s*'([^']*)'/.exec(t || ''); r
 async function latestVersion() {
   try { const r = await fetch('version.js?_=' + Date.now(), { cache: 'no-store' }); return r.ok ? verOf(await r.text()) : null; } catch (_) { return null; }
 }
+/* ---------- Mémoires : bouton d'enregistrement rouge (en haut à droite) ---------- */
+const MEM_KEY = 'vp.memos', MEM_MAX = 20;
+const memLoadAll = () => { try { const j = JSON.parse(localStorage.getItem(MEM_KEY) || '[]'); return Array.isArray(j) ? j.slice(0, MEM_MAX) : []; } catch (_) { return []; } };
+let memos = memLoadAll();
+const memSaveAll = () => { try { localStorage.setItem(MEM_KEY, JSON.stringify(memos)); return true; } catch (_) { toast('Stockage de l’appareil plein : enregistrement impossible'); return false; } };
+const memLetters = () => Array.from({ length: MEM_MAX }, (_, i) => String.fromCharCode(65 + i));      // mémo A, B, C… T
+const memName = m => m.n || 'mémo ' + m.l;
+function memAdd() {
+  if (memos.length >= MEM_MAX) { toast('20 mémoires enregistrées : supprimez-en une (appui 1 s sur le bouton rouge)'); return; }
+  const used = new Set(memos.filter(x => !x.n).map(x => x.l)), l = memLetters().find(c => !used.has(c)) || 'A';
+  memos.push({ l, n: '', t: Date.now(), d: app().memSnap() });
+  if (!memSaveAll()) { memos.pop(); return; }
+  const b = $('recBtn'); b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse');
+  toast(`Mémoire ${memos.length} enregistrée : mémo ${l}`); try { navigator.vibrate && navigator.vibrate(30); } catch (_) { /* pas de vibration */ }
+}
+function openMemos() {
+  const d = mk('valDlg memDlg'); let arm = -1, armT = 0;
+  const draw = () => {
+    d.innerHTML = `<div class="valCard memCard" role="dialog" aria-label="Mémoires"><b>Mémoires <small>${memos.length} / ${MEM_MAX}</small></b>`
+      + (memos.length ? `<div class="memList">${memos.map((m, i) => `<div class="memRow" data-i="${i}"><span class="memNo">${i + 1}</span><button type="button" class="memNm" data-a="load">${esc(memName(m))}</button>`
+        + '<button type="button" class="memIc" data-a="edit" aria-label="Renommer"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/></svg></button>'
+        + `<button type="button" class="memIc${arm === i ? ' arm' : ''}" data-a="del" aria-label="Supprimer"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 11v5M14 11v5"/></svg></button></div>`).join('')}</div>`
+        : '<p class="memEmpty">Aucune mémoire. Un clic sur le bouton rouge enregistre la configuration en cours.</p>')
+      + '<small class="memHint">Toucher un nom recharge la configuration · stylo : donner un nom · « mémo A, B, C… » par défaut</small><button type="button" class="valOk">Fermer</button></div>';
+  };
+  draw();
+  d.addEventListener('click', e => {
+    if (e.target === d || e.target.closest('.valOk')) { d.remove(); return; }
+    const row = e.target.closest('.memRow'), btn = e.target.closest('button[data-a]'); if (!row || !btn) return;
+    const i = +row.dataset.i, m = memos[i], a = btn.dataset.a; if (!m) return;
+    if (a === 'load') { const r = app().memLoad(m.d); d.remove(); toast(r.ok ? `Mémoire ${i + 1} chargée : ${memName(m)}${r.missingVp ? ' (VP absent du parc : VP actuel conservé)' : ''}` : 'Mémoire illisible'); }
+    else if (a === 'del') { if (arm === i) { clearTimeout(armT); arm = -1; memos.splice(i, 1); memSaveAll(); } else { arm = i; clearTimeout(armT); armT = setTimeout(() => { arm = -1; draw(); }, 3000); } draw(); }
+    else if (a === 'edit') {
+      const nm = row.querySelector('.memNm'), inp = document.createElement('input'); inp.className = 'memIn'; inp.type = 'text'; inp.maxLength = 30; inp.value = m.n || ''; inp.placeholder = 'mémo ' + m.l; inp.setAttribute('enterkeyhint', 'done');
+      nm.replaceWith(inp); inp.focus(); inp.select();
+      const fin = () => { m.n = inp.value.trim(); memSaveAll(); draw(); };
+      inp.addEventListener('blur', fin); inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') inp.blur(); else if (ev.key === 'Escape') { inp.value = m.n || ''; inp.blur(); } });
+    }
+  });
+  document.body.append(d);
+}
+function buildRec() {
+  const b = $('recBtn'); if (!b) return; let t = 0, held = false;
+  b.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button !== 0) return; held = false; b.classList.add('holding'); clearTimeout(t); t = setTimeout(() => { held = true; b.classList.remove('holding'); try { navigator.vibrate && navigator.vibrate(30); } catch (_) { /* pas de vibration */ } openMemos(); }, 1000); });
+  const end = () => { clearTimeout(t); b.classList.remove('holding'); };
+  b.addEventListener('pointerup', () => { const was = held; end(); if (!was) memAdd(); });      // clic court : enregistre ; appui de 1 s : ouvre les mémoires
+  b.addEventListener('pointercancel', () => { end(); held = true; });
+  b.addEventListener('pointerleave', () => { if (!held) end(); });
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
 function buildSliderBox() {
   const box = $('sliderBox'); if (!box) return;
   box.innerHTML = '<h3>Limites des curseurs</h3><p class="sub subS">Les curseurs de position (recul, centrage, hauteur) et d’écran s’adaptent à la taille de l’écran : plus il est grand, plus leur course s’allonge, avec un minimum garanti. '
@@ -890,7 +940,7 @@ function start() {
   dom();
   const a = app(); if (!a) return;
   document.body.classList.add('is2d');
-  buildShell(); buildOptions(); buildSet(); buildUpdate(); buildSliderBox(); wireNv(); wireFields();
+  buildShell(); buildOptions(); buildSet(); buildUpdate(); buildSliderBox(); buildRec(); wireNv(); wireFields();
   /* Réglages : les blocs restent toujours déployés (plus de repli par appui sur le titre) */
   const par = $('params');
   par.addEventListener('click', e => { if (e.target.closest('.card > h2') && !e.target.closest('button')) { e.stopPropagation(); } }, true);
