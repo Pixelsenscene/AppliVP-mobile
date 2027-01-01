@@ -865,7 +865,7 @@ function memBadgeRender() {
   nm.textContent = num; b.textContent = memTxt;
   b.hidden = !memTxt || memColl; nm.hidden = !memTxt || !memColl;
 }
-function memBadge(t) { memTxt = t; memColl = false; memBadgeRender(); }      // le nom reste affiché sous les icônes
+function memBadge(t) { memTxt = t; memBadgeRender(); }      // le nom reste affiché sous les icônes
 function memBadgeHide() { memTxt = ''; memBadgeRender(); }
 function syncMemNav() { const n = $('memNav'); if (!n) return; if (memCur < 0) memBadgeHide(); n.hidden = !recOn; const none = memos.length < 1; $('memPrev').hidden = none; $('memNext').hidden = none; const t = $('memTrash'); if (t) t.hidden = none; const r = $('recBtn'); if (r) { r.classList.toggle('on', recOn); r.setAttribute('aria-pressed', String(recOn)); } }
 function memGo(d) {      // + / − : mémoire suivante / précédente (en boucle)
