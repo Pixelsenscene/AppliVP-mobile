@@ -703,7 +703,7 @@
     }
     box.querySelectorAll('button[data-m]').forEach(b => {
       const k = b.dataset.m;
-      b.className = (k === cur ? 'on' : 'off') + ((k === 'trans' || k === 'rot') ? (aimBlink ? ' blk2 aimWarn' : !centered ? ' aimWarn' : '') : '')      // deux états seulement : colorée (une seule à la fois, avec ses flèches) ou gris-blanc
+      b.className = (k === cur ? 'on' : 'off') + (rstModified(k) ? ' mod' : '') + ((k === 'trans' || k === 'rot') ? (aimBlink ? ' blk2 aimWarn' : !centered ? ' aimWarn' : '') : '')      // deux états seulement : colorée (une seule à la fois, avec ses flèches) ou gris-blanc
         ;
       if (k === 'rot' && rollMode) b.classList.add('roll');
       const lk = DRAG_LOCKS[k]; if (lk) { const n = lk.filter(q => locks[q]).length; b.classList.toggle('lkd', n === lk.length); b.classList.toggle('lkp', n > 0 && n < lk.length); }      // verrouillé : violet (contour violet si une partie seulement)
