@@ -698,7 +698,12 @@ const numTxt2 = (v, d) => String(+v.toFixed(d)).replace('.', ',');
 function nvMode(on) {
   $('mVpBox').hidden = on; $('nvForm').hidden = !on; $('nvSave').hidden = !on;
   $('nvNew').textContent = on ? 'Annuler' : 'Recherche VP'; $('nvNew').classList.toggle('ghost', on); $('bpVp').classList.toggle('nv', on);
-  if (on) { Object.entries(NV_DEF).forEach(([id, v]) => { $(id).value = v; }); $('nvFixed').checked = !!(app().quickInfo() || {}).fixed; nvFix(); nvApply(); }      // focale fixe cochée selon le VP actuellement actif
+  if (on) {      // valeurs de départ = celles du VP actuellement actif (défauts si elles manquent)
+    const q = app().quickInfo() || {}, ok = v => isFinite(v) && v > 0, tx = (v, id, f) => { $(id).value = ok(v) ? f(v) : NV_DEF[id]; };
+    tx(q.rmin, 'nvRatio', v => numTxt2(v, 2)); tx(ok(q.rmax) && q.rmax > q.rmin ? q.rmax : q.rmin * 1.3, 'nvRatio2', v => numTxt2(v, 2));
+    tx(q.resW, 'nvResW', v => String(Math.round(v))); tx(q.resH, 'nvResH', v => String(Math.round(v))); tx(q.lm, 'nvLm', v => String(Math.round(v)));
+    $('nvFixed').checked = !!q.fixed; nvFix(); nvApply();
+  }      // focale fixe cochée selon le VP actuellement actif
   else app().quickClear();      // annulé : retour au VP choisi dans le parc
 }
 function nvApply() {      // les valeurs du formulaire deviennent actives dans les calculs
