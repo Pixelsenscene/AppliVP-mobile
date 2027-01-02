@@ -1071,8 +1071,7 @@ function openMemos() {
         + `<button type="button" class="memNote${m.note ? ' has' : ''}" data-a="note" aria-label="Note">note</button>`
         + `<button type="button" class="memIc${arm === i ? ' arm' : ''}" data-a="del" aria-label="Supprimer">${TRASH_SVG}</button></div>`).join('')}</div>`
         + `<div class="memAct"><button type="button" class="memLk" data-a="selall">${ns === memos.length ? 'Tout désélectionner' : 'Tout sélectionner'}</button>`
-        + `<button type="button" class="memDel${armAll === 'sel' ? ' arm' : ''}" data-a="delsel"${ns ? '' : ' disabled'}>${armAll === 'sel' ? 'Confirmer ?' : `Supprimer la sélection${ns ? ' (' + ns + ')' : ''}`}</button>`
-        + `<button type="button" class="memDel${armAll === 'all' ? ' arm' : ''}" data-a="delall">${armAll === 'all' ? 'Confirmer ?' : 'Tout supprimer'}</button></div>`
+        + `<button type="button" class="memDel${armAll === 'sel' ? ' arm' : ''}" data-a="delsel"${ns ? '' : ' disabled'}>${armAll === 'sel' ? 'Confirmer ?' : `Supprimer la sélection${ns ? ' (' + ns + ')' : ''}`}</button></div>`
         : '<p class="memEmpty">Aucune mémoire. Un clic sur le bouton rouge enregistre la configuration en cours.</p>')
       + `<small class="memHint">Toucher un nom recharge la configuration · stylo : donner un nom · « mémo A, B, C… » par défaut</small><div class="memFoot"><button type="button" class="memExp" data-a="export"${ns ? '' : ' disabled'}>${ns ? `Exporter (${ns})` : 'Exporter'}</button><button type="button" class="valOk">Fermer</button></div></div>`;
   };

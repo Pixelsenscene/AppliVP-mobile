@@ -642,3 +642,4 @@ body.mob #memNav button#memDisk[hidden]{display:none}
 .memFoot button{margin:0 !important}
 .valCard input.expNm{width:100%;height:auto;box-sizing:border-box}
 .memExp[disabled]{opacity:.4;pointer-events:none}
+.memAct .memDel{flex:0 0 auto;padding:5px 10px;font-size:12px;margin-left:auto}
