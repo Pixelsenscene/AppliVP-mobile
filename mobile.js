@@ -773,6 +773,13 @@ function openWheel(inp, sp) {
   });
 }
 /* écouteurs communs : actifs pour tous les champs ci-dessus, y compris ceux créés plus tard */
+/* Calculs : « n lignes de calcul » sous le graphique, centré (il est généré dans la barre de filtres ou dans la légende) */
+(function () {
+  let raf = 0;
+  const fix = () => { raf = 0; const b = document.getElementById('dbody'); if (!b) return; const f = b.querySelector('.figs'), v = b.querySelector('.tflt .vcount, .tleg .vcount'); if (f && v && f.nextElementSibling !== v) f.after(v); };
+  const start = () => { const b = document.getElementById('dbody'); if (!b) return; new MutationObserver(() => { if (!raf) raf = requestAnimationFrame(fix); }).observe(b, { childList: true, subtree: true }); fix(); };
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', start); else start();
+})();
 const vsLocked = i => i.classList.contains('vsv') && !!i.closest('.vsRow.lked');
 function wireFields() {
   let lp = 0, lpInp = null, lpArm = null, x0 = 0, y0 = 0, skipClick = false;

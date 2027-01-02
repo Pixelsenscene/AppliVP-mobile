@@ -669,3 +669,9 @@ body.mob #details:not(.edit) .dhead h3,body.mob #detClose{display:none}
 body.mob #details:not(.edit) .dhead{flex-wrap:nowrap;gap:6px;padding:8px 10px}
 body.mob #details:not(.edit) .dhead .simHead{order:0;flex:1 1 auto;min-width:0;flex-wrap:nowrap;gap:6px}
 body.mob #details:not(.edit) .dhead .simHead select{flex:1 1 auto;min-width:88px;max-width:150px}
+/* Calculs : légende en bas à gauche du graphique, flèches ↑ ↓ à droite (en colonne), nombre de lignes sous le graphique */
+body.mob #details .figs{position:relative}
+body.mob #details .tleg:not(.wide){display:contents}      /* VP à écran (3 vues) garde sa légende et ses flèches en dessous */
+body.mob #details .tleg:not(.wide) .tlegG{position:absolute;left:10px;bottom:14px;z-index:3;gap:10px;font-size:11px;pointer-events:none;text-shadow:0 0 3px var(--bg),0 0 6px var(--bg)}
+body.mob #details .tleg:not(.wide) .tstep{position:absolute;left:auto;right:6px;top:8px;height:190px;transform:none;z-index:3;flex-direction:column;justify-content:center;align-items:center;gap:10px}
+body.mob #details .vcount{display:block;text-align:center;margin:2px 0 0;font-size:12.5px;color:var(--mut);height:auto;white-space:nowrap}
