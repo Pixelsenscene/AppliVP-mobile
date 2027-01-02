@@ -1703,7 +1703,7 @@
   function vsClose() { if (vs) { vs.el.remove(); document.removeEventListener('pointerdown', vs.out, true); vs = null; } }
   function vsSync() {
     if (!vs) return; const v = vs.sp.get(); if (v == null || !isFinite(v)) return;
-    const l = vs.sp.lk.some(q => locks[q]); vs.el.classList.toggle('lked', l);
+    const l = vs.sp.lk.some(q => locks[q]); vs.el.classList.toggle('lked', l); vs.val.readOnly = l;
     { const b = vs.el.querySelector('.vsLk'), on = !!locks[vs.k]; if (b && b.dataset.on !== String(on)) { b.dataset.on = String(on); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.innerHTML = on ? VS_LOCK : VS_OPEN; } }      // cadenas : verrouille / libère le réglage de ce curseur
     { const s2 = vsSpec(vs.k); if (s2) { vs.rg.min = s2.min; vs.rg.max = s2.max; vs.rg.step = s2.step; } }
     if (document.activeElement !== vs.rg) vs.rg.value = v; if (document.activeElement !== vs.val) vs.val.value = fm(v, vs.sp.dp) + ' ' + vs.sp.u;
@@ -3618,6 +3618,7 @@
     return { ok: true, missingVp };
   }
   const slcApi = {
+    vsLockMsg() { if (vs) lockMsg(...vs.sp.lk); },      // curseur d'un graphique verrouillé : message habituel
     memSnap, memLoad,
     sliderCfg: () => ({ ...SLC }), sliderCfgDef: () => ({ ...SLC_DEF }), sliderCfgSet(o) {
       for (const k of Object.keys(SLC_DEF)) if (o && isFinite(o[k]) && +o[k] > 0) SLC[k] = +o[k];

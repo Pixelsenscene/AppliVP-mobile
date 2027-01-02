@@ -773,12 +773,13 @@ function openWheel(inp, sp) {
   });
 }
 /* écouteurs communs : actifs pour tous les champs ci-dessus, y compris ceux créés plus tard */
+const vsLocked = i => i.classList.contains('vsv') && !!i.closest('.valSl.lked');
 function wireFields() {
   let lp = 0, lpInp = null, lpArm = null, x0 = 0, y0 = 0, skipClick = false;
   const cand = e => { const i = e.target.closest && e.target.closest(FIELD_SEL); return i && fieldSpec(i) ? i : null; };
   const kbOn = i => document.activeElement === i && i.getAttribute('inputmode') !== 'none';      // saisie au clavier en cours : comportement habituel du champ
   document.addEventListener('pointerdown', e => {
-    const i = cand(e); if (!i || kbOn(i)) return;
+    const i = cand(e); if (!i || kbOn(i) || vsLocked(i)) return;
     if (!i.dataset.kind) i.dataset.kind = i.getAttribute('inputmode') || 'text';
     i.setAttribute('inputmode', 'none');      // le clavier n'apparaît pas à un simple clic
     x0 = e.clientX; y0 = e.clientY; lpInp = i; clearTimeout(lp);
@@ -788,7 +789,9 @@ function wireFields() {
   const up = () => { clearTimeout(lp); lp = 0; if (lpArm) { const i = lpArm; lpArm = null; openKeyboard(i); } };
   document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', () => { clearTimeout(lp); lp = 0; lpArm = null; skipClick = false; }, true);
   document.addEventListener('click', e => {
-    const i = cand(e); if (!i || kbOn(i)) return;
+    const i = cand(e); if (!i) return;
+    if (vsLocked(i)) { e.preventDefault(); e.stopPropagation(); skipClick = false; app().vsLockMsg(); return; }      // curseur verrouillé : ni roue ni clavier
+    if (kbOn(i)) return;
     if (skipClick) { skipClick = false; e.preventDefault(); e.stopPropagation(); return; }
     if (e.target.closest('.whBack')) return;
     openWheel(i);
