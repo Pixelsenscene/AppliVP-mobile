@@ -773,7 +773,7 @@ function openWheel(inp, sp) {
   });
 }
 /* écouteurs communs : actifs pour tous les champs ci-dessus, y compris ceux créés plus tard */
-const vsLocked = i => i.classList.contains('vsv') && !!i.closest('.valSl.lked');
+const vsLocked = i => i.classList.contains('vsv') && !!i.closest('.vsRow.lked');
 function wireFields() {
   let lp = 0, lpInp = null, lpArm = null, x0 = 0, y0 = 0, skipClick = false;
   const cand = e => { const i = e.target.closest && e.target.closest(FIELD_SEL); return i && fieldSpec(i) ? i : null; };
@@ -790,7 +790,7 @@ function wireFields() {
   document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', () => { clearTimeout(lp); lp = 0; lpArm = null; skipClick = false; }, true);
   document.addEventListener('click', e => {
     const i = cand(e); if (!i) return;
-    if (vsLocked(i)) { e.preventDefault(); e.stopPropagation(); skipClick = false; app().vsLockMsg(); return; }      // curseur verrouillé : ni roue ni clavier
+    if (vsLocked(i)) { e.preventDefault(); e.stopPropagation(); skipClick = false; app().vsLockMsg(i.closest('.vsRow').dataset.k); return; }      // curseur verrouillé : ni roue ni clavier
     if (kbOn(i)) return;
     if (skipClick) { skipClick = false; e.preventDefault(); e.stopPropagation(); return; }
     if (e.target.closest('.whBack')) return;

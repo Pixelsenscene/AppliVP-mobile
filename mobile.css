@@ -652,3 +652,15 @@ body.mob #memNav button#memDisk[hidden]{display:none}
 .valSl .vsLk{flex:none;width:30px;height:30px;border-radius:50%;border:1.5px solid var(--line);background:var(--panel2);color:var(--mut);display:grid;place-items:center;padding:0}
 .valSl .vsLk svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .valSl .vsLk.on{color:#a07cff;border-color:#a07cff}
+.valSl .vsRows{display:flex;flex-direction:column;gap:6px;min-width:0}
+.valSl .vsRow{display:flex;align-items:center;gap:8px;min-width:0}
+.valSl.pair{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:0}
+.valSl.pair .vsRow b{min-width:52px}
+.valSl .vsLinkW{position:relative;display:flex;align-items:center;justify-content:flex-end;width:44px}
+.valSl .vsLinkW::before{content:"";position:absolute;left:2px;top:25%;bottom:25%;width:14px;border:1px solid rgba(255,255,255,.38);border-left:0;border-radius:0 6px 6px 0}      /* un trait discret vers chaque curseur */
+.valSl .vsLink{position:relative;z-index:1;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line);background:var(--panel2);color:var(--mut);display:grid;place-items:center;padding:0}
+.valSl .vsLink svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.valSl .vsLink.on{color:var(--acc);border-color:var(--acc)}
+.valSl.pair.lked{border-color:var(--line)}
+.valSl.pair.lked input.vsv{color:var(--txt)}
+.valSl.pair .vsRow.lked input.vsv{color:#a07cff}

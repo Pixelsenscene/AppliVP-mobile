@@ -151,7 +151,8 @@
     render();
   }
   function quickClear() { if (qvp) { qvp = null; render(); } }
-  const effChain = () => st.chain && !locks.sw && !locks.sh;
+  let vsNoChain = false;      // curseurs largeur / hauteur du graphique : c'est leur bouton « lier » qui décide, pas la chaîne des réglages
+  const effChain = () => st.chain && !locks.sw && !locks.sh && !vsNoChain;
   const clampP = (k, v) => Math.max(PARAMS[k].min, Math.min(PARAMS[k].max, v));
   /* aimants : en déplaçant le VP au curseur ou au doigt, la hauteur se colle à z = 0 (VP posé au ras du sol) et le centrage à x = 0 (VP dans l'axe de
      l'écran) quand on passe tout près. Seuil en mètres ; en glissant dans une vue, il vaut environ 8 pixels. La saisie au clavier et les boutons ± ne sont pas aimantés. */
@@ -1702,32 +1703,51 @@
   }
   function vsClose() { if (vs) { vs.el.remove(); document.removeEventListener('pointerdown', vs.out, true); vs = null; } }
   function vsSync() {
-    if (!vs) return; const v = vs.sp.get(); if (v == null || !isFinite(v)) return;
-    const l = vs.sp.lk.some(q => locks[q]); vs.el.classList.toggle('lked', l); vs.val.readOnly = l;
-    { const b = vs.el.querySelector('.vsLk'), on = !!locks[vs.k]; if (b && b.dataset.on !== String(on)) { b.dataset.on = String(on); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.innerHTML = on ? VS_LOCK : VS_OPEN; } }      // cadenas : verrouille / libère le réglage de ce curseur
-    { const s2 = vsSpec(vs.k); if (s2) { vs.rg.min = s2.min; vs.rg.max = s2.max; vs.rg.step = s2.step; } }
-    if (document.activeElement !== vs.rg) vs.rg.value = v; if (document.activeElement !== vs.val) vs.val.value = fm(v, vs.sp.dp) + ' ' + vs.sp.u;
+    if (!vs) return; let any = false;
+    vs.rows.forEach(r => {
+      const v = r.sp.get(); if (v == null || !isFinite(v)) return; any = true;
+      const l = r.sp.lk.some(q => locks[q]); r.rowEl.classList.toggle('lked', l); r.val.readOnly = l;
+      { const b = r.lkBtn, on = !!locks[r.k]; if (b.dataset.on !== String(on)) { b.dataset.on = String(on); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.innerHTML = on ? VS_LOCK : VS_OPEN; } }      // cadenas : verrouille / libère le réglage de ce curseur
+      { const s2 = vsSpec(r.k); if (s2) { r.rg.min = s2.min; r.rg.max = s2.max; r.rg.step = s2.step; } }
+      if (document.activeElement !== r.rg) r.rg.value = v; if (document.activeElement !== r.val) r.val.value = fm(v, r.sp.dp) + ' ' + r.sp.u;
+    });
+    vs.el.classList.toggle('lked', vs.rows.some(r => r.sp.lk.some(q => locks[q])));
   }
   const VS_LOCK = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>', VS_OPEN = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg>';
+  const VS_LINK = '<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
   function valSlider(k, rect) {
-    vsClose(); const sp = vsSpec(k); if (!sp) { dragMsg('Pas de curseur pour cette valeur'); return; }
-    const el = document.createElement('div'); el.className = 'valSl';
-    el.innerHTML = `<button type="button" class="vsLk" aria-label="Verrouiller ce réglage"></button><b>${VSN[k] || k}</b><input type="range" min="${sp.min}" max="${sp.max}" step="${sp.step}"><input class="vsv" type="text" inputmode="decimal" autocomplete="off" aria-label="Valeur">`;
+    vsClose(); const keys = k === 'sw' || k === 'sh' ? ['sw', 'sh'] : [k]; if (!vsSpec(keys[0])) { dragMsg('Pas de curseur pour cette valeur'); return; }      // valeur d'écran : largeur puis hauteur, avec un lien facultatif
+    const el = document.createElement('div'); el.className = 'valSl' + (keys.length > 1 ? ' pair' : '');
+    el.innerHTML = '<div class="vsRows">' + keys.map(q => { const sp = vsSpec(q);
+      return `<div class="vsRow" data-k="${q}"><button type="button" class="vsLk" aria-label="Verrouiller ce réglage"></button><b>${keys.length > 1 ? (q === 'sw' ? 'Largeur' : 'Hauteur') : VSN[q] || q}</b><input type="range" min="${sp.min}" max="${sp.max}" step="${sp.step}"><input class="vsv" type="text" inputmode="decimal" autocomplete="off" aria-label="Valeur"></div>`; }).join('') + '</div>'
+      + (keys.length > 1 ? `<div class="vsLinkW"><button type="button" class="vsLink" aria-label="Lier largeur et hauteur" aria-pressed="false" title="Lier largeur et hauteur (proportions conservées)">${VS_LINK}</button></div>` : '');
     document.body.append(el);
     el.style.left = Math.max(6, rect.left + 8) + 'px'; el.style.bottom = Math.max(6, innerHeight - rect.bottom + 46) + 'px'; el.style.maxWidth = Math.max(160, rect.width - 16) + 'px';
-    const rg = el.querySelector('input[type=range]'), val = el.querySelector('.vsv');
-    rg.addEventListener('input', () => { if (sp.lk.some(q => locks[q])) { lockMsg(...sp.lk); vsSync(); return; } sp.set(+rg.value); });
-    const out = e => { if (!el.contains(e.target) && !(e.target.closest && e.target.closest('[data-lk], .whBack'))) vsClose(); };      // un appui ailleurs (hors valeurs du graphique) referme le curseur
-    const enter = () => {      // valeur saisie à la main (clavier) : bornée au curseur, refusée si verrouillée
-      const v = parseFloat(String(val.value).replace(',', '.').replace(/[^0-9.+-]/g, ''));
-      if (isFinite(v)) { if (sp.lk.some(q => locks[q])) lockMsg(...sp.lk); else sp.set(Math.max(+rg.min, Math.min(+rg.max, v))); }
-      vsSync(); if (vs) vs.val.value = fm(sp.get(), sp.dp) + ' ' + sp.u;
+    const rows = [...el.querySelectorAll('.vsRow')].map(rowEl => ({ k: rowEl.dataset.k, sp: vsSpec(rowEl.dataset.k), rowEl, rg: rowEl.querySelector('input[type=range]'), val: rowEl.querySelector('.vsv'), lkBtn: rowEl.querySelector('.vsLk') }));
+    let link = false;
+    const lockedOf = r => r.sp.lk.some(q => locks[q]);
+    const setVal = (r, v) => {      // applique la valeur ; lié : l'autre dimension suit dans la même proportion (refus si l'une est verrouillée)
+      const o = rows.length > 1 ? rows[1 - rows.indexOf(r)] : null;
+      if (lockedOf(r)) { lockMsg(...r.sp.lk); return; }
+      if (link && o && lockedOf(o)) { lockMsg(...o.sp.lk); return; }
+      const v0 = r.sp.get(), w0 = o ? o.sp.get() : 0; vsNoChain = rows.length > 1; try { r.sp.set(v);
+      if (link && o && v0 > 0 && w0 > 0) { const f = r.sp.get() / v0; o.sp.set(Math.max(+o.rg.min, Math.min(+o.rg.max, w0 * f))); } } finally { vsNoChain = false; }
     };
-    val.addEventListener('change', enter); val.addEventListener('keydown', e => { if (e.key === 'Enter') val.blur(); });
-    el.querySelector('.vsLk').addEventListener('click', () => { if (k === 'calc') return; setLockKeys([k], !locks[k]); vsSync(); });
+    rows.forEach(r => {
+      r.rg.addEventListener('input', () => { if (lockedOf(r)) { lockMsg(...r.sp.lk); vsSync(); return; } setVal(r, +r.rg.value); });
+      const enter = () => {      // valeur saisie à la main (clavier) : bornée au curseur, refusée si verrouillée
+        const v = parseFloat(String(r.val.value).replace(',', '.').replace(/[^0-9.+-]/g, ''));
+        if (isFinite(v)) setVal(r, Math.max(+r.rg.min, Math.min(+r.rg.max, v)));
+        vsSync(); r.val.value = fm(r.sp.get(), r.sp.dp) + ' ' + r.sp.u;
+      };
+      r.val.addEventListener('change', enter); r.val.addEventListener('keydown', e => { if (e.key === 'Enter') r.val.blur(); });
+      r.lkBtn.addEventListener('click', () => { if (r.k === 'calc') return; setLockKeys([r.k], !locks[r.k]); vsSync(); });
+    });
+    const lb = el.querySelector('.vsLink'); if (lb) lb.addEventListener('click', () => { link = !link; lb.classList.toggle('on', link); lb.setAttribute('aria-pressed', String(link)); });
+    const out = e => { if (!el.contains(e.target) && !(e.target.closest && e.target.closest('[data-lk], .whBack'))) vsClose(); };      // un appui ailleurs (hors valeurs du graphique) referme le curseur
     el.addEventListener('pointerdown', e => e.stopPropagation()); el.addEventListener('contextmenu', e => e.preventDefault());
     document.addEventListener('pointerdown', out, true);
-    vs = { k, sp, el, rg, val, out }; vsSync();
+    vs = { k, rows, el, out }; vsSync();
   }
   function enforceDist() {
     if (!locks.d) lockRef.d = null;
@@ -3618,7 +3638,7 @@
     return { ok: true, missingVp };
   }
   const slcApi = {
-    vsLockMsg() { if (vs) lockMsg(...vs.sp.lk); },      // curseur d'un graphique verrouillé : message habituel
+    vsLockMsg(k) { if (vs) { const r = vs.rows.find(q => q.k === k) || vs.rows[0]; lockMsg(...r.sp.lk); } },      // curseur d'un graphique verrouillé : message habituel
     memSnap, memLoad,
     sliderCfg: () => ({ ...SLC }), sliderCfgDef: () => ({ ...SLC_DEF }), sliderCfgSet(o) {
       for (const k of Object.keys(SLC_DEF)) if (o && isFinite(o[k]) && +o[k] > 0) SLC[k] = +o[k];
