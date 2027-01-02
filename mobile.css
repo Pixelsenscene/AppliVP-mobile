@@ -664,3 +664,8 @@ body.mob #memNav button#memDisk[hidden]{display:none}
 .valSl.pair.lked{border-color:var(--line)}
 .valSl.pair.lked input.vsv{color:var(--txt)}
 .valSl.pair .vsRow.lked input.vsv{color:#a07cff}
+/* Calculs : en-tête sur une seule ligne (favoris · configuration · + · mode édition · œil), sans titre ni bouton Fermer */
+body.mob #details:not(.edit) .dhead h3,body.mob #detClose{display:none}
+body.mob #details:not(.edit) .dhead{flex-wrap:nowrap;gap:6px;padding:8px 10px}
+body.mob #details:not(.edit) .dhead .simHead{order:0;flex:1 1 auto;min-width:0;flex-wrap:nowrap;gap:6px}
+body.mob #details:not(.edit) .dhead .simHead select{flex:1 1 auto;min-width:88px;max-width:150px}
