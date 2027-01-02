@@ -1070,12 +1070,11 @@ function openMemos() {
         + '<button type="button" class="memIc" data-a="edit" aria-label="Renommer"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/></svg></button>'
         + `<button type="button" class="memNote${m.note ? ' has' : ''}" data-a="note" aria-label="Note">note</button>`
         + `<button type="button" class="memIc${arm === i ? ' arm' : ''}" data-a="del" aria-label="Supprimer">${TRASH_SVG}</button></div>`).join('')}</div>`
-        + `<button type="button" class="memExp" data-a="export">${ns ? `Exporter la sélection (${ns})` : 'Exporter'}</button>`
         + `<div class="memAct"><button type="button" class="memLk" data-a="selall">${ns === memos.length ? 'Tout désélectionner' : 'Tout sélectionner'}</button>`
         + `<button type="button" class="memDel${armAll === 'sel' ? ' arm' : ''}" data-a="delsel"${ns ? '' : ' disabled'}>${armAll === 'sel' ? 'Confirmer ?' : `Supprimer la sélection${ns ? ' (' + ns + ')' : ''}`}</button>`
         + `<button type="button" class="memDel${armAll === 'all' ? ' arm' : ''}" data-a="delall">${armAll === 'all' ? 'Confirmer ?' : 'Tout supprimer'}</button></div>`
         : '<p class="memEmpty">Aucune mémoire. Un clic sur le bouton rouge enregistre la configuration en cours.</p>')
-      + '<small class="memHint">Toucher un nom recharge la configuration · stylo : donner un nom · « mémo A, B, C… » par défaut</small><button type="button" class="valOk">Fermer</button></div>';
+      + `<small class="memHint">Toucher un nom recharge la configuration · stylo : donner un nom · « mémo A, B, C… » par défaut</small><div class="memFoot"><button type="button" class="memExp" data-a="export">${memos.length ? (ns ? `Exporter (${ns})` : 'Exporter') : 'Exporter'}</button><button type="button" class="valOk">Fermer</button></div></div>`;
   };
   draw();
   const drop = idx => {      // supprime les mémoires d'indices idx ; la mémoire active est oubliée si elle en fait partie
