@@ -85,15 +85,17 @@ function buildShell() {
   buildNav();
   buildPxFx();
 
+  function goCalculs() {      // ouvre la fenêtre Calculs (page graphique + panneau vert)
+    if (page !== 'calc') app().navTo(lastGfx);
+    setTimeout(() => { if (!$('details').classList.contains('open')) $('detBtn').click(); }, 30);
+  }
+  window.vpGoCalculs = goCalculs;
   /* menu du bas */
   $('mMenuBtn').onclick = () => { resetRight(false); toggleMenu(); };      // le bouton Menu remet aussi l'affichage de la fenêtre Réglages par défaut
   $('menuSheet').onclick = e => {
     const b = e.target.closest('[data-go]'); if (!b) return; closeMenu();
     const g = b.dataset.go;
-    if (g === 'calculs') {
-      if (page !== 'calc') app().navTo(lastGfx);
-      setTimeout(() => { if (!$('details').classList.contains('open')) $('detBtn').click(); }, 30);
-    } else app().navTo(g);
+    if (g === 'calculs') goCalculs(); else app().navTo(g);
   };
   $('mBandBtn').onclick = () => { store.band = store.band === false ? true : false; save(); applyBand(); };
   applyBand();
@@ -1188,3 +1190,42 @@ function start() {
 }
 document.addEventListener('DOMContentLoaded', start);
 })(window);
+
+
+/* ---- Données et calculs : menu des configs · « + » (choisir des lignes dans Calculs) · disquette (enregistrer les nouvelles lignes) ---- */
+(function () {
+  const mk = (cls, tag = 'div') => { const e = document.createElement(tag); if (cls) e.className = cls; return e; }, app = () => window.VPApp;
+  const h = document.querySelector('#p-data .dlCalc h3'); if (!h) return;
+  h.classList.add('dlCalcH');
+  const wrap = mk('dlCfg'), sel = mk('', 'select'), add = mk('dlCfgB', 'button'), disk = mk('dlCfgB dlDisk', 'button');
+  sel.id = 'dlCfgSel'; sel.setAttribute('aria-label', 'Configuration');
+  add.type = 'button'; add.id = 'dlAdd'; add.textContent = '+'; add.setAttribute('aria-label', 'Ajouter des lignes de calcul'); add.title = 'Ajouter des lignes de calcul';
+  disk.type = 'button'; disk.id = 'dlDisk'; disk.setAttribute('aria-label', 'Enregistrer les nouvelles lignes dans une configuration'); disk.title = 'Enregistrer les nouvelles lignes';
+  disk.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3M7 21v-7h10v7"/></svg>';
+  wrap.append(sel, add, disk); h.append(wrap);
+  const refresh = () => {
+    const a = app(); if (!a || !a.cfgInfo) return; const i = a.cfgInfo();
+    const html = i.list.map(c => `<option value="${c.id}"${c.id === i.cur ? ' selected' : ''}>${c.name.replace(/</g, '&lt;')}</option>`).join('');
+    if (sel.dataset.h !== html) { sel.dataset.h = html; sel.innerHTML = html; }
+    sel.value = i.cur; disk.disabled = !i.fresh; disk.classList.toggle('on', !!i.fresh);
+  };
+  document.addEventListener('vp:cfg', refresh); refresh();
+  sel.onchange = () => app().cfgPick(sel.value);
+  add.onclick = () => { app().pickStart(); window.vpGoCalculs(); };
+  document.addEventListener('vp:pickdone', () => app().navTo('data'));
+  disk.onclick = () => {
+    if (disk.disabled) return; const a = app(), i = a.cfgInfo();
+    const ov = mk('dlOv'), box = mk('dlBox');
+    box.innerHTML = `<h4>Enregistrer ${i.fresh} nouvelle${i.fresh > 1 ? 's' : ''} ligne${i.fresh > 1 ? 's' : ''}</h4><p>Dans une configuration existante :</p>`
+      + `<div class="dlList">${i.list.map(c => `<button type="button" data-id="${c.id}">${c.name.replace(/</g, '&lt;')}</button>`).join('')}</div>`
+      + `<p>ou dans une nouvelle :</p><div class="dlNew"><input type="text" maxlength="30" placeholder="nom de la configuration"><button type="button" data-new="1">créer</button></div>`
+      + `<button type="button" class="dlX" data-x="1">annuler</button>`;
+    ov.append(box); document.body.append(ov);
+    const close = () => ov.remove();
+    ov.onclick = e => {
+      if (e.target === ov || e.target.closest('[data-x]')) return close();
+      const b = e.target.closest('button[data-id]'); if (b) { close(); a.tmpSave(b.dataset.id); return; }
+      if (e.target.closest('[data-new]')) { const nm = box.querySelector('input').value; close(); a.tmpSave(null, nm); }
+    };
+  };
+})();

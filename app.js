@@ -2281,6 +2281,22 @@
     renderSimHead();
   }
   /* Barre du haut de Calculs détaillés : [flèches haut/bas + « n valeurs »] [switch] [menu des configs existantes] [icônes : ajouter · supprimer · modifier · valider (actif seulement si la sélection a changé)] */
+  /* « + » de la page Données et calculs : choix de lignes de calcul (Calculs) qui s'ajoutent à la config en cours, sans être enregistrées ; la disquette les enregistre */
+  let simPick = null;
+  const newKeys = () => { const c = cfgOf(simCfg.current); return sim.checks.filter(k => !c || !c.items.some(i => i.sk === k)); };      // lignes ajoutées mais pas (encore) dans la config enregistrée
+  function pickStart() { if (simEdit) simSetEdit(false); simPick = { set: new Set() }; renderSimHead(); }
+  document.addEventListener('vp:nav', e => { if (simPick && e.detail.page !== 'calc') { simPick = null; renderSimHead(); } });
+  function pickEnd(ok) {
+    const p = simPick; simPick = null;
+    if (ok && p) p.set.forEach(k => { if (!sim.checks.includes(k)) { sim.checks.push(k); simAcc.add(k); } });
+    simChanged(); document.dispatchEvent(new CustomEvent('vp:pickdone'));
+  }
+  function tmpSave(id, name) {
+    const ks = newKeys(); if (!ks.length) return;
+    const items = ids => ids.map(sk => ({ sk, label: simLabel(sk), name: sim.names[sk] || '', snap: sim.snap[sk] }));
+    if (id) { const c = cfgOf(id); if (!c) return; const go = () => { c.items = c.items.concat(items(ks.filter(k => !c.items.some(i => i.sk === k)))); simChanged(); }; if (FIXED.includes(id)) warnDefault(go); else go(); return; }
+    const c = { id: 'c' + Date.now().toString(36), name: (name || '').trim() || 'Nouvelle config', items: items(ks) }; simCfg.cfgs.push(c); applyCfg(c.id);
+  }
   let simBackState = null;      // fenêtre de modification laissée en plein travail (bouton « Revenir aux modifications »)
   let hdrArm = '', hdrArmT = 0;      // icône en cours de confirmation ('del')
   const cfgDirty = c => { if (!c) return false; const A = c.items.map(i => i.sk + '\u0001' + (i.name || '')).join('\u0002'), B = sim.checks.map(k => k + '\u0001' + (sim.names[k] || '')).join('\u0002'); return A !== B; };      // la sélection actuelle (lignes cochées + noms) diffère de la config enregistrée
@@ -2289,6 +2305,11 @@
     simCfg.on = true;      // une configuration est toujours active (plus d'interrupteur ON / OFF)
     $('detBtn').classList.toggle('simOff', !simCfg.on);      // contour du bouton ∑ Calculs assombri quand l'interrupteur est sur OFF
     const el = $('simHead'); if (!el) return;
+    if (simPick) {      // choix de lignes en cours : gros bouton OK vert qui clignote
+      const n = simPick.set.size;
+      el.innerHTML = `<button type="button" class="pkOk" data-pk="ok">OK</button><span class="pkInfo">${n ? n + ' ligne' + (n > 1 ? 's' : '') + ' choisie' + (n > 1 ? 's' : '') : 'touchez des lignes de calcul'}</span><button type="button" class="pkNo" data-pk="no">annuler</button>`;
+      el.querySelectorAll('[data-pk]').forEach(b => { b.onclick = () => pickEnd(b.dataset.pk === 'ok'); }); return;
+    }
     const cur = cfgOf(simCfg.current), n = simNavKeys().length, dis = simCfg.on ? '' : ' disabled';
     const opts = (cur ? '' : '<option value="" disabled hidden selected>Choisir une configuration</option>') + simCfg.cfgs.map(c => `<option value="${esc(c.id)}"${c.id === simCfg.current ? ' selected' : ''}>${esc(c.name)}</option>`).join('') + '<option value="__new">＋ Créer une nouvelle config</option>';
     const act = (a, ico, title, off, cls = '', tip = true) => `<button type="button" class="${cls}" data-act="${a}"${tip ? ` title="${title}"` : ''} aria-label="${title}"${off ? ' disabled' : ''}>${ic(ico)}</button>`;
@@ -2315,6 +2336,7 @@
         }
       };
     });
+    document.dispatchEvent(new CustomEvent('vp:cfg'));
     const sel = $('simSel'); if (sel) sel.onchange = () => { if (sel.value === '__new') { sel.value = simCfg.current || ''; openSimModal('edit', null); return; } if (sel.value) applyCfg(sel.value); };      // charger une configuration = charger ses favoris
   }
   /* ---- petite fenêtre (avant-plan, fond flouté) ---- */
@@ -3341,7 +3363,7 @@
      
       rows.map((x, i) => x.sec ? `<div class="sec">${x.sec}</div>` :
         tab === 'vpe' && x.cid && vpe.editing === x.cid ? `<div class="m medit sel" data-i="${i}"><span class="n">${x.n}</span><span class="f">${x.f}</span><span class="vedit">${['x', 'y', 'z'].map((a, k) => `<input id="e${a.toUpperCase()}" type="text" inputmode="text" autocomplete="off" spellcheck="false" aria-label="${a}" placeholder="${a}" value="${vpe.edraft[k]}">`).join('')}<button class="hbtn vok" id="eOk">OK</button><button class="hbtn vok" id="eCancel" aria-label="Annuler">✕</button></span></div>` :
-        `<div role="button" tabindex="0" class="m ${i === selRow ? 'sel' : ''}${stOf(x) ? ' ' + stOf(x) : ''}${simCfg.on && x.sk && !stOf(x) && !sim.checks.includes(x.sk) ? ' nocfg' : ''}${tintOf(x)}${simEdit && simCfg.on && x.sk && sim.checks.includes(x.sk) ? (sim.checks.indexOf(x.sk) < sim.FIRST ? ' e1' : ' e2') : ''}${vfOf(x) ? ' ' + vfOf(x).c : ''}" data-i="${i}"${vfOf(x) ? ` style="animation-delay:-${vfOf(x).ms}ms"` : ''}${x.d ? ` data-d="${x.d.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}"` : ''}>${!simCfg.on ? '' : x.sk && simEdit ? `<span class="ck${stOf(x) ? ' on ' + stOf(x) : sim.checks.includes(x.sk) ? (sim.checks.indexOf(x.sk) < sim.FIRST ? ' on' : ' on c2') : ''}" role="checkbox" aria-checked="${!!stOf(x) || sim.checks.includes(x.sk)}" data-tip="favori de la configuration (affiché dans les simulations)"></span>` : `<span class="ckSlot">${tintOf(x) ? '<i class="dot"></i>' : ''}</span>`}<span class="n">${x.n}</span><span class="f">${x.f}${x.d ? '<i class="ib" aria-hidden="true">i</i>' : ''}${nmHtml(x)}${stOf(x) === 'del' ? '<span class="repAct"><button type="button" class="hbtn primary delOk">supprimer</button><button type="button" class="hbtn delNo">conserver</button></span>' : stOf(x) === 'rep2' ? (rpOf(x) === 'rep2' ? '<span class="repAct"><button type="button" class="hbtn primary repGo">remplacer par cette valeur</button></span>' : '<span class="repAct"><button type="button" class="hbtn primary repOk">ajouter</button><button type="button" class="hbtn pdRm">retirer</button></span>') : ''}</span><b${x.pxk ? ` class="pxv" title="${pxFull.has(x.pxk) ? 'Appuyer pour abréger' : 'Appuyer pour la valeur pleine'}"` : ''}>${x.val}</b></div>`).join('');
+        `<div role="button" tabindex="0" class="m ${i === selRow ? 'sel' : ''}${stOf(x) ? ' ' + stOf(x) : ''}${simCfg.on && x.sk && !stOf(x) && !sim.checks.includes(x.sk) && !(simPick && simPick.set.has(x.sk)) ? ' nocfg' : ''}${tintOf(x)}${simPick && x.sk && simPick.set.has(x.sk) ? ' g1' : ''}${simEdit && simCfg.on && x.sk && sim.checks.includes(x.sk) ? (sim.checks.indexOf(x.sk) < sim.FIRST ? ' e1' : ' e2') : ''}${vfOf(x) ? ' ' + vfOf(x).c : ''}" data-i="${i}"${vfOf(x) ? ` style="animation-delay:-${vfOf(x).ms}ms"` : ''}${x.d ? ` data-d="${x.d.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}"` : ''}>${!simCfg.on ? '' : x.sk && simEdit ? `<span class="ck${stOf(x) ? ' on ' + stOf(x) : sim.checks.includes(x.sk) ? (sim.checks.indexOf(x.sk) < sim.FIRST ? ' on' : ' on c2') : ''}" role="checkbox" aria-checked="${!!stOf(x) || sim.checks.includes(x.sk)}" data-tip="favori de la configuration (affiché dans les simulations)"></span>` : `<span class="ckSlot">${tintOf(x) ? '<i class="dot"></i>' : ''}</span>`}<span class="n">${x.n}</span><span class="f">${x.f}${x.d ? '<i class="ib" aria-hidden="true">i</i>' : ''}${nmHtml(x)}${stOf(x) === 'del' ? '<span class="repAct"><button type="button" class="hbtn primary delOk">supprimer</button><button type="button" class="hbtn delNo">conserver</button></span>' : stOf(x) === 'rep2' ? (rpOf(x) === 'rep2' ? '<span class="repAct"><button type="button" class="hbtn primary repGo">remplacer par cette valeur</button></span>' : '<span class="repAct"><button type="button" class="hbtn primary repOk">ajouter</button><button type="button" class="hbtn pdRm">retirer</button></span>') : ''}</span><b${x.pxk ? ` class="pxv" title="${pxFull.has(x.pxk) ? 'Appuyer pour abréger' : 'Appuyer pour la valeur pleine'}"` : ''}>${x.val}</b></div>`).join('');
     body.onclick = e => {
       const ro = e.target.closest('.repOk, .repGo, .repEye, .apBtn, .delOk, .delNo, .pdRm');
       if (ro) { if (ro.classList.contains('repGo')) simReplDo(); else if (ro.classList.contains('pdRm')) simPendRemove(rows[+ro.closest('.m').dataset.i].sk); else if (ro.classList.contains('delOk')) simDelValidate(rows[+ro.closest('.m').dataset.i].sk); else if (ro.classList.contains('delNo')) { simDel.delete(rows[+ro.closest('.m').dataset.i].sk); renderDetails(r); } else if (ro.classList.contains('apAdd')) simAddAll(); else if (ro.classList.contains('apDel')) simDelAll(); else if (ro.classList.contains('repOk')) simValidate(rows[+ro.closest('.m').dataset.i].sk); else simBackRestore(); return; }      // « valider » (ligne jaune) · flèche pointillée (ligne verte) : retour au panneau
@@ -3374,6 +3396,7 @@
         return;
       }
       const b = e.target.closest('.m'); if (!b || e.target.closest('.medit')) return;                    // un appui dans les champs de modification ne redessine pas
+      if (simPick) { const rw = rows[+b.dataset.i]; if (rw && rw.sk && !sim.checks.includes(rw.sk)) { simPick.set.has(rw.sk) ? simPick.set.delete(rw.sk) : simPick.set.add(rw.sk); renderSimHead(); } }      // choix de lignes : la ligne devient verte (ou redevient normale)
       if (+b.dataset.i === selRow && rows[selRow] && rows[selRow].d && !e.target.closest('b.pxv')) { if (tipWas === b) { tipWas = null; return; } showTipNow(b); return; }      // un nouvel appui sur une ligne dont la vignette est ouverte la referme      // ligne déjà active : un nouvel appui ouvre sa vignette (le « i »)
       selRow = +b.dataset.i;
       if (rows[selRow] && rows[selRow].pxk && e.target.closest('b')) { pxFull.has(rows[selRow].pxk) ? pxFull.delete(rows[selRow].pxk) : pxFull.add(rows[selRow].pxk); }      // Pixels : appui sur la valeur = valeur pleine (ou retour à l'abrégée)
@@ -3706,6 +3729,7 @@
 
   /* ---------- Version iPhone / iPad : interface de la coque mobile (mobile.js) ---------- */
   window.VPApp = {
+    cfgInfo: () => ({ list: simCfg.cfgs.map(c => ({ id: c.id, name: c.name })), cur: simCfg.current, fresh: newKeys().length }), cfgPick: id => applyCfg(id), pickStart, tmpSave,
     navTo, S, locks, PARAMS, fm, render: () => render(), setFollow, simRound, warnsHtml() {      // alertes (fenêtre Données de la version iPhone / iPad) : liste prête à afficher ; les alertes écartées n'y figurent plus
       const act = warns.filter(w => !ignoredW.has(w.text)), n = act.length, k = warns.length - n, lab = { sx: 'Lens shift H', sy: 'Lens shift V', lensSrc: 'Lens shift', oy: 'Throw offset', pan: 'Pan', tilt: 'Tilt', roll: 'Roll' };
       const cards = act.map((w, i) => `<div class="mWarn" data-i="${i}" role="button" tabindex="0" title="Appuyer pour écarter cette alerte"><span>${w.text}</span>${w.key && lab[w.key] ? `<small>${lab[w.key]}</small>` : ''}</div>`).join('');

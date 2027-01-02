@@ -678,3 +678,26 @@ body.mob #details .vcount{display:block;text-align:center;margin:2px 0 0;font-si
 body.mob #details .cntRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 6px;padding:0 4px}
 body.mob #details .cntRow .vcount{margin:0;text-align:left}
 body.mob #details .cntRow .chk{height:auto;margin:0;white-space:nowrap}
+
+/* Données et calculs : menu des configs, +, disquette */
+body.mob #p-data .dlCalcH{display:flex;align-items:center;gap:8px}
+body.mob .dlCfg{display:flex;align-items:center;gap:8px;margin-left:10px;text-transform:none;letter-spacing:0;flex:1;min-width:0}
+body.mob .dlCfg select{min-width:0;max-width:150px;height:32px;border-radius:9px;background:var(--card);color:var(--txt);border:1px solid var(--line);padding:0 8px;font-size:14px;font-weight:600}
+body.mob .dlCfgB{width:32px;height:32px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:22px;line-height:1;padding:0;display:grid;place-items:center}
+body.mob .dlCfgB svg{width:18px;height:18px}
+body.mob .dlDisk:disabled{opacity:.35}
+body.mob .dlDisk.on{color:#ff4d4f;border-color:#ff4d4f}
+.dlOv{position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.5);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px}
+.dlBox{width:min(340px,100%);background:var(--card,#1b2129);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px;max-height:80vh;overflow:auto}
+.dlBox h4{margin:0 0 4px;font-size:16px}.dlBox p{margin:4px 0 0;color:var(--mut);font-size:13px}
+.dlList{display:flex;flex-direction:column;gap:6px}
+.dlBox button{min-height:40px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--txt);font-size:15px;padding:0 12px}
+.dlNew{display:flex;gap:8px}.dlNew input{flex:1;min-width:0;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--txt);padding:0 10px;font-size:15px}
+.dlNew button{color:#14c408;border-color:#14c408}
+.dlBox .dlX{margin-top:4px;color:var(--mut)}
+/* Calculs : choix de lignes (bouton OK vert clignotant) */
+.pkOk{height:38px;min-width:84px;border-radius:19px;border:0;background:#14c408;color:#04201a;font-weight:800;font-size:17px;animation:pkBlink 1s ease-in-out infinite}
+@keyframes pkBlink{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(20,196,8,.6)}50%{opacity:.45;box-shadow:0 0 0 8px rgba(20,196,8,0)}}
+.pkInfo{flex:1;text-align:center;color:var(--mut);font-size:13px;padding:0 8px}
+.pkNo{background:none;border:0;color:var(--mut);font-size:14px;text-decoration:underline}
+body.mob #details:not(.edit) #simHead:has(.pkOk){display:flex;align-items:center;flex:1}
