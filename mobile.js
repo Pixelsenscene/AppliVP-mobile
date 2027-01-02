@@ -776,7 +776,13 @@ function openWheel(inp, sp) {
 /* Calculs : « n lignes de calcul » sous le graphique, centré (il est généré dans la barre de filtres ou dans la légende) */
 (function () {
   let raf = 0;
-  const fix = () => { raf = 0; const b = document.getElementById('dbody'); if (!b) return; const f = b.querySelector('.figs'), v = b.querySelector('.tflt .vcount, .tleg .vcount'); if (f && v && f.nextElementSibling !== v) f.after(v); };
+  const fix = () => {      // ligne sous le graphique : [n lignes de calcul] à gauche · [☐ calculs plus exhaustifs] à droite
+    raf = 0; const b = document.getElementById('dbody'); if (!b) return; const f = b.querySelector('.figs'); if (!f) return;
+    const nv = b.querySelector('.tflt .vcount, .tleg .vcount'), nc = b.querySelector('.tflt .chk'); if (!nv && !nc) return;
+    let row = f.nextElementSibling; if (!row || !row.classList.contains('cntRow')) { row = document.createElement('div'); row.className = 'cntRow'; f.after(row); }
+    if (nv) { row.querySelectorAll('.vcount').forEach(e => e.remove()); row.prepend(nv); }
+    if (nc) { row.querySelectorAll('.chk').forEach(e => e.remove()); row.append(nc); }
+  };
   const start = () => { const b = document.getElementById('dbody'); if (!b) return; new MutationObserver(() => { if (!raf) raf = requestAnimationFrame(fix); }).observe(b, { childList: true, subtree: true }); fix(); };
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', start); else start();
 })();
