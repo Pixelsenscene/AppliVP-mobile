@@ -143,7 +143,7 @@
     if (qvp.src !== b) { qvp.src = b; qvp.vp = Object.assign({}, b, qvp.o); }
     return qvp.vp;
   };
-  const quickInfo = () => ({ active: !!qvp });
+  const quickInfo = () => ({ active: !!qvp, fixed: !vpOf().zoomable });      // fixed : le VP actuellement actif est à focale fixe
   function quickSet(o) {      // o : { rmin, rmax, zoomable, resW, resH, lm }
     if (!VPS[S.vp]) return;
     const [fw, fh] = window.Parc.aspectOf({ resW: o.resW, resH: o.resH });      // le format de l'image suit la résolution

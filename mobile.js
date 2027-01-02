@@ -698,7 +698,7 @@ const numTxt2 = (v, d) => String(+v.toFixed(d)).replace('.', ',');
 function nvMode(on) {
   $('mVpBox').hidden = on; $('nvForm').hidden = !on; $('nvSave').hidden = !on;
   $('nvNew').textContent = on ? 'Annuler' : 'Recherche VP'; $('nvNew').classList.toggle('ghost', on); $('bpVp').classList.toggle('nv', on);
-  if (on) { Object.entries(NV_DEF).forEach(([id, v]) => { $(id).value = v; }); $('nvFixed').checked = true; nvFix(); nvApply(); }
+  if (on) { Object.entries(NV_DEF).forEach(([id, v]) => { $(id).value = v; }); $('nvFixed').checked = !!(app().quickInfo() || {}).fixed; nvFix(); nvApply(); }      // focale fixe cochée selon le VP actuellement actif
   else app().quickClear();      // annulé : retour au VP choisi dans le parc
 }
 function nvApply() {      // les valeurs du formulaire deviennent actives dans les calculs
