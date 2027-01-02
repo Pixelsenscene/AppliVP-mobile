@@ -643,3 +643,9 @@ body.mob #memNav button#memDisk[hidden]{display:none}
 .valCard input.expNm{width:100%;height:auto;box-sizing:border-box}
 .memExp[disabled]{opacity:.4;pointer-events:none}
 .memAct .memDel{flex:0 0 auto;padding:5px 10px;font-size:12px;margin-left:auto}
+/* Optique + : icônes 30 % plus grandes (sauf iPhone) */
+@media (min-width:600px){
+  body.mob #bpAdv .dragSel button:not(.rstBtn){width:55px;height:55px}
+  body.mob #bpAdv .dragSel button:not(.rstBtn) svg{width:31px;height:31px}
+  body.mob #bpAdv .dragSel button[data-m]::after,body.mob #bpAdv .dragSel button.aimBtn::after{font-size:11px;top:calc(100% + 4px)}
+}
