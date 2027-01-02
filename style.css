@@ -1138,7 +1138,7 @@ nav .navVer{pointer-events:auto;cursor:pointer}
 #details.edit .simHead{position:static;transform:none;flex:1;min-width:0;justify-content:flex-start}      /* mode édition : le bloc de gauche s'aligne à gauche (le nom, lui, est centré sur la barre) */
 .simEdBar{background:rgba(160,185,220,.55);width:1.5px;height:26px}      /* barre verticale après « Mode édition » */
 .smTitle[hidden]{display:none}
-.m.nocfg .n,.m.nocfg .f,.m.nocfg > b{color:#004969}      /* ligne qui ne fait pas partie de la configuration active : textes en bleu terne */
+.m.nocfg .n,.m.nocfg .f,.m.nocfg > b{color:#fff}      /* ligne qui ne fait pas partie de la configuration active : textes en blanc */
 .smCfgOpt.loaded,.smCfgOpt.loaded .smCfgIn{color:var(--acc);font-weight:800}      /* menu de l'aperçu : la config active en bleu */
 .smCfgOpt.loaded .smCfgIn{border-color:var(--acc)}
 .tabs button.tG:not(.tY):not(.tR){}      /* onglet avec des valeurs sélectionnées dans la config active */

@@ -1890,7 +1890,7 @@
   });
 
   /* ---------- Fenêtre annexe : calculs détaillés ---------- */
-  let tab = 'quad', selRow = 0;
+  let tab = 'quad', selRow = 0, selFirstFav = false;
   const pxFull = new Set();      // Pixels : lignes dont on affiche la valeur pleine (appui sur la valeur) ; par défaut les valeurs sont abrégées (3 M, 743 k…)
   const pxShort = n => {                                         // 2 073 600 → « 2,07 M » · 743 022 → « 743 k » · 3 000 → « 3 k » · 950 → « 950 » (3 chiffres significatifs)
     const a = Math.abs(n), u = a >= 1e6 ? [1e6, ' M'] : a >= 1e3 ? [1e3, ' k'] : null; if (!u) return fi(n);
@@ -3301,10 +3301,15 @@
     tabsEl.onclick = e => {
       const b = e.target.closest('button[data-t]'); if (b) {
         if (b.dataset.t === tab) { const R = tabs[tab].rows, ok = R.map((x, i) => x.hl && x.hl.length ? i : -1).filter(i => i >= 0); selRow = ok[(ok.indexOf(selRow) + 1) % ok.length]; simTabMove = true; renderDetails(r); scrollToRow(selRow); return; }
-        tab = b.dataset.t; selRow = 1; simTabMove = true; renderDetails(G.compute(vpOf(), S)); $('dbody').scrollTop = 0;
+        tab = b.dataset.t; selRow = 1; selFirstFav = true; simTabMove = true; renderDetails(G.compute(vpOf(), S)); $('dbody').scrollTop = 0;
       }
     };
     const rows = T.rows;
+    if (selFirstFav) {      // changement d'onglet : on met en évidence la 1re ligne colorée en vert (favorite), s'il y en a une
+      selFirstFav = false;
+      const fi = rows.findIndex(x => !x.sec && x.sk && simCfg.on && sim.checks.includes(x.sk) && sim.checks.indexOf(x.sk) < sim.FIRST);
+      if (fi >= 0) selRow = fi;
+    }
     if (!rows[selRow] || rows[selRow].sec) selRow = rows.findIndex(x => !x.sec);
     if (simTabMove) { simTabMove = false; const ni = rows[selRow] ? simNavKeys().indexOf(rows[selRow].sk) : -1; if (ni >= 0) { simNav = ni; renderSimHead(); } }      // sur une ligne qui n'est pas dans la config, le x/x ne change pas
     const stepTab = tab === 'quad' || tab === 'scr';                   // Faisceau et Écran : deux boutons ronds verts centrés sous le graphique font défiler les lignes de calcul (↑ précédente, ↓ suivante)
