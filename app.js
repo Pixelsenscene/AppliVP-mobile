@@ -1704,13 +1704,15 @@
   function vsSync() {
     if (!vs) return; const v = vs.sp.get(); if (v == null || !isFinite(v)) return;
     const l = vs.sp.lk.some(q => locks[q]); vs.el.classList.toggle('lked', l);
+    { const b = vs.el.querySelector('.vsLk'), on = !!locks[vs.k]; if (b && b.dataset.on !== String(on)) { b.dataset.on = String(on); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.innerHTML = on ? VS_LOCK : VS_OPEN; } }      // cadenas : verrouille / libère le réglage de ce curseur
     { const s2 = vsSpec(vs.k); if (s2) { vs.rg.min = s2.min; vs.rg.max = s2.max; vs.rg.step = s2.step; } }
     if (document.activeElement !== vs.rg) vs.rg.value = v; if (document.activeElement !== vs.val) vs.val.value = fm(v, vs.sp.dp) + ' ' + vs.sp.u;
   }
+  const VS_LOCK = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>', VS_OPEN = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg>';
   function valSlider(k, rect) {
     vsClose(); const sp = vsSpec(k); if (!sp) { dragMsg('Pas de curseur pour cette valeur'); return; }
     const el = document.createElement('div'); el.className = 'valSl';
-    el.innerHTML = `<b>${VSN[k] || k}</b><input type="range" min="${sp.min}" max="${sp.max}" step="${sp.step}"><input class="vsv" type="text" inputmode="decimal" autocomplete="off" aria-label="Valeur">`;
+    el.innerHTML = `<button type="button" class="vsLk" aria-label="Verrouiller ce réglage"></button><b>${VSN[k] || k}</b><input type="range" min="${sp.min}" max="${sp.max}" step="${sp.step}"><input class="vsv" type="text" inputmode="decimal" autocomplete="off" aria-label="Valeur">`;
     document.body.append(el);
     el.style.left = Math.max(6, rect.left + 8) + 'px'; el.style.bottom = Math.max(6, innerHeight - rect.bottom + 46) + 'px'; el.style.maxWidth = Math.max(160, rect.width - 16) + 'px';
     const rg = el.querySelector('input[type=range]'), val = el.querySelector('.vsv');
@@ -1722,6 +1724,7 @@
       vsSync(); if (vs) vs.val.value = fm(sp.get(), sp.dp) + ' ' + sp.u;
     };
     val.addEventListener('change', enter); val.addEventListener('keydown', e => { if (e.key === 'Enter') val.blur(); });
+    el.querySelector('.vsLk').addEventListener('click', () => { if (k === 'calc') return; setLockKeys([k], !locks[k]); vsSync(); });
     el.addEventListener('pointerdown', e => e.stopPropagation()); el.addEventListener('contextmenu', e => e.preventDefault());
     document.addEventListener('pointerdown', out, true);
     vs = { k, sp, el, rg, val, out }; vsSync();

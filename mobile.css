@@ -649,3 +649,6 @@ body.mob #memNav button#memDisk[hidden]{display:none}
   body.mob #bpAdv .dragSel button:not(.rstBtn) svg{width:31px;height:31px}
   body.mob #bpAdv .dragSel button[data-m]::after,body.mob #bpAdv .dragSel button.aimBtn::after{font-size:11px;top:calc(100% + 4px)}
 }
+.valSl .vsLk{flex:none;width:30px;height:30px;border-radius:50%;border:1.5px solid var(--line);background:var(--panel2);color:var(--mut);display:grid;place-items:center;padding:0}
+.valSl .vsLk svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.valSl .vsLk.on{color:#a07cff;border-color:#a07cff}
