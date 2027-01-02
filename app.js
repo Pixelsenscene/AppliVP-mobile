@@ -1507,7 +1507,7 @@
     if (lo < 0) back(lo, Math.min(0, hi), LOST_DARK, OLANE);                                                              // projection sous l'écran
     if (hi > S.sh) back(Math.max(S.sh, lo), hi, LOST_DARK, OLANE);                                                        // projection au-dessus de l'écran
     back(0, S.sh, SCREEN_RED, SLANE);                                                                                     // écran
-    if (Math.max(0, lo) < Math.min(S.sh, hi)) svg.append(el('line', { x1: x0s + LANE / 2, x2: x0s + LANE / 2, y1: F.Y(Math.max(0, lo)), y2: F.Y(Math.min(S.sh, hi)), stroke: USEFUL, 'stroke-width': LANE }));      // partie utile
+    if (Math.max(0, lo) < Math.min(S.sh, hi)) svg.append(el('line', { x1: x0s + LANE / 2, x2: x0s + LANE / 2, y1: F.Y(Math.max(0, lo)), y2: F.Y(Math.min(S.sh, hi)), stroke: USEFUL, 'stroke-width': LANE, ...(r.covered ? {} : { 'stroke-dasharray': '7 5' }) }));      // partie utile
     if (!(dd && !dd.pos)) posSide(svg, F, S);
     svg.append(el('line', { x1: F.X(S.y), y1: F.Y(S.z), x2: F.X(0), y2: F.Y(r.B.T[2]), stroke: '#fff', 'stroke-dasharray': '4 4', opacity: .5 }));
     svg.append(el('rect', { x: F.X(S.y) - 8, y: F.Y(S.z) - 6, width: 16, height: 12, rx: 2, fill: '#4da3ff', ...vpTilt(F.X(S.y), F.Y(S.z), Math.atan2(-r.B.w[2], r.B.w[1]) * 180 / Math.PI - 180) }));      // le VP suit son tilt
@@ -1533,7 +1533,7 @@
     if (lo < -S.sw / 2) back(lo, Math.min(-S.sw / 2, hi), LOST_DARK, OLANE);                                              // projection à gauche de l'écran : prolonge sa ligne, en rouge sombre
     if (hi > S.sw / 2) back(Math.max(S.sw / 2, lo), hi, LOST_DARK, OLANE);                                                // projection à droite de l'écran
     back(-S.sw / 2, S.sw / 2, SCREEN_RED, SLANE);                                                                         // écran
-    if (Math.max(lo, -S.sw / 2) < Math.min(hi, S.sw / 2)) svg.append(el('line', { x1: F.X(Math.max(lo, -S.sw / 2)), x2: F.X(Math.min(hi, S.sw / 2)), y1: y0s + LANE / 2, y2: y0s + LANE / 2, stroke: USEFUL, 'stroke-width': LANE }));      // partie utile
+    if (Math.max(lo, -S.sw / 2) < Math.min(hi, S.sw / 2)) svg.append(el('line', { x1: F.X(Math.max(lo, -S.sw / 2)), x2: F.X(Math.min(hi, S.sw / 2)), y1: y0s + LANE / 2, y2: y0s + LANE / 2, stroke: USEFUL, 'stroke-width': LANE, ...(r.covered ? {} : { 'stroke-dasharray': '7 5' }) }));      // partie utile
     if (!(dd && !dd.pos)) posTop(svg, F, S);
     svg.append(el('line', { x1: F.X(S.x), y1: F.Y(S.y), x2: F.X(r.B.T[0]), y2: F.Y(0), stroke: '#fff', 'stroke-dasharray': '4 4', opacity: .5 }));
     svg.append(el('rect', { x: F.X(S.x) - 8, y: F.Y(S.y) - 6, width: 16, height: 12, rx: 2, fill: '#4da3ff', ...vpTilt(F.X(S.x), F.Y(S.y), Math.atan2(r.B.w[1], r.B.w[0]) * 180 / Math.PI + 90) }));      // le VP suit son pan (y vers le bas de l'image : l'axe visé monte)
