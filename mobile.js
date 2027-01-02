@@ -919,7 +919,7 @@ function openNote(i0, onClose) {
     + `<div class="noteSw" data-w="fc" hidden>${NOTE_FC.map(c => `<button type="button" data-fc="${c}" style="background:${c}" aria-label="Couleur de police"></button>`).join('')}<button type="button" data-fc="def" aria-label="Couleur par défaut">✕</button></div>`
     + `<div class="noteSw" data-w="hl" hidden>${NOTE_HL.map(c => `<button type="button" data-hl="${c}" style="background:${c}" aria-label="Surligner"></button>`).join('')}<button type="button" data-hl="transparent" aria-label="Retirer le surlignage">✕</button></div>`
     + '</div><div class="noteEd" contenteditable="true" role="textbox" aria-multiline="true" data-ph="Écrire une note…"></div>'
-    + '<div class="noteBot"><button type="button" class="noteNav" data-d="-1" aria-label="Mémo précédent">‹</button><span class="noteCnt"></span><button type="button" class="noteExp">Exporter</button><button type="button" class="noteNav" data-d="1" aria-label="Mémo suivant">›</button></div></div>';
+    + '<div class="noteBot"><button type="button" class="noteNav" data-d="-1" aria-label="Mémo précédent">‹</button><span class="noteCnt"></span><button type="button" class="noteNav" data-d="1" aria-label="Mémo suivant">›</button></div></div>';
   const nm = d.querySelector('.noteNm'), ed = d.querySelector('.noteEd'), cnt = d.querySelector('.noteCnt');
   const flush = () => { clearTimeout(sv); const m = memos[i]; if (!m) return; m.note = ed.innerHTML.replace(/^(<br>|\s)+$/, ''); m.n = nm.value.trim(); memSaveAll(); };
   const show = () => { const m = memos[i]; nm.value = m.n || ''; nm.placeholder = 'mémo ' + m.l; ed.innerHTML = m.note || ''; cnt.textContent = `${i + 1} / ${memos.length}`; ed.scrollTop = 0; };
@@ -945,7 +945,6 @@ function openNote(i0, onClose) {
     if (e.target === d || e.target.closest('.noteX')) { close(); return; }
     const tg = e.target.closest('.noteTg'); if (tg) { const h = tb.hidden = !tb.hidden; tg.setAttribute('aria-expanded', String(!h)); tg.classList.toggle('off', h); return; }
     const nv = e.target.closest('.noteNav'); if (nv) { flush(); i = (i + +nv.dataset.d + memos.length) % memos.length; show(); return; }
-    if (e.target.closest('.noteExp')) { flush(); openExport(i); }
   });
   document.body.append(d);
 }
@@ -974,28 +973,25 @@ function makePdf(pages) {      // pages : [{w, h, jpg: Uint8Array}] ; une page p
   return new Blob(parts, { type: 'application/pdf' });
 }
 
-function openExport(i) {
-  const m = memos[i]; if (!m) return;
+function openExport(idxs) {
+  idxs = idxs.filter(k => memos[k]); if (!idxs.length) return;
+  const many = idxs.length > 1;
   const d = mk('valDlg expDlg'), OPTS = [['notes', 'notes', 1], ['v3d', 'vue 3D (actuelle)', 1], ['v2d', 'vues 2D', 0], ['data', 'données', 0], ['calc', 'calculs', 0]];
-  d.innerHTML = `<div class="valCard expCard" role="dialog" aria-label="Exporter"><b>Exporter</b><div class="expFmt expScope"><label><input type="radio" name="exps" value="one" checked> ce mémo</label><label><input type="radio" name="exps" value="many"> plusieurs mémos</label></div>`
-    + `<div class="expMemos" hidden>${memos.map((q, k) => `<label class="expOpt"><input type="checkbox" data-m="${k}"${k === i ? ' checked' : ''}> <span class="memNo">${k + 1}</span> ${esc(memName(q))}</label>`).join('')}</div>`
+  d.innerHTML = `<div class="valCard expCard" role="dialog" aria-label="Exporter"><b>Exporter · ${many ? idxs.length + ' mémos' : esc(memName(memos[idxs[0]]))}</b>`
     + OPTS.map(([k, t, on]) => `<label class="expOpt"><input type="checkbox" data-k="${k}"${on ? ' checked' : ''}> ${t}</label>`).join('')
     + '<div class="expFmt"><label><input type="radio" name="expf" value="jpeg" checked> jpeg</label><label><input type="radio" name="expf" value="pdf"> pdf</label></div>'
     + '<input type="text" class="expNm" maxlength="40" placeholder="Nom du fichier (facultatif)" aria-label="Nom du fichier" enterkeyhint="done">'
     + '<label class="expOpt expSep" hidden><input type="checkbox" id="expSep"> séparer les mémos</label>'
     + '<p class="expMsg" aria-live="polite"></p><div class="expBtns"><button type="button" class="expNo">Annuler</button><button type="button" class="expGo">Exporter</button></div></div>';
   const msg = d.querySelector('.expMsg'), go = d.querySelector('.expGo'); let busy = false, files = null;
-  const sync = () => { const many = d.querySelector('input[name=exps]:checked').value === 'many'; d.querySelector('.expMemos').hidden = !many; d.querySelector('.expSep').hidden = !(many && d.querySelector('input[name=expf]:checked').value === 'pdf'); };
-  d.addEventListener('change', e => { if (e.target.name === 'exps' || e.target.name === 'expf') sync(); });
+  const sync = () => { d.querySelector('.expSep').hidden = !(many && d.querySelector('input[name=expf]:checked').value === 'pdf'); };
+  d.addEventListener('change', e => { if (e.target.name === 'expf') sync(); });
   d.addEventListener('click', async e => {
     if (busy) return;
     if (e.target === d || e.target.closest('.expNo')) { d.remove(); return; }
     if (e.target.closest('.expShare')) { try { await navigator.share({ files }); } catch (_) { /* annulé */ } return; }      // partage : fichiers seuls, sans titre (iOS en ferait un élément de texte en plus)
     if (e.target.closest('.expSave')) { files.forEach((f, k) => setTimeout(() => { const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }, k * 400)); return; }
     if (!e.target.closest('.expGo')) return;
-    const many = d.querySelector('input[name=exps]:checked').value === 'many';
-    const idxs = many ? [...d.querySelectorAll('[data-m]:checked')].map(c => +c.dataset.m) : [i];
-    if (!idxs.length) { msg.textContent = 'Cochez au moins un mémo.'; return; }
     const want = {}; d.querySelectorAll('[data-k]').forEach(c => { want[c.dataset.k] = c.checked; });
     if (!Object.values(want).some(Boolean)) { msg.textContent = 'Cochez au moins un élément.'; return; }
     const fmt = d.querySelector('input[name=expf]:checked').value;
@@ -1070,10 +1066,11 @@ function openMemos() {
   const draw = () => {
     const ns = sel.size;
     d.innerHTML = `<div class="memCard valCard" role="dialog" aria-label="Mémoires"><b>${memos.length ? (memCur >= 0 && memCur < memos.length ? `Mémo ${memCur + 1}/${memos.length}` : `Mémos (${memos.length})`) : 'Mémos'}</b>`
-      + (memos.length ? `<div class="memList">${memos.map((m, i) => `<div class="memRow${i === memCur ? ' act' : ''}" data-i="${i}"><input type="checkbox" class="memCk" aria-label="Sélectionner pour supprimer"${sel.has(i) ? ' checked' : ''}><span class="memNo">${i + 1}</span><button type="button" class="memNm" data-a="load">${esc(memName(m))}</button>`
+      + (memos.length ? `<div class="memList">${memos.map((m, i) => `<div class="memRow${i === memCur ? ' act' : ''}" data-i="${i}"><input type="checkbox" class="memCk" aria-label="Sélectionner ce mémo"${sel.has(i) ? ' checked' : ''}><span class="memNo">${i + 1}</span><button type="button" class="memNm" data-a="load">${esc(memName(m))}</button>`
         + '<button type="button" class="memIc" data-a="edit" aria-label="Renommer"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/></svg></button>'
         + `<button type="button" class="memNote${m.note ? ' has' : ''}" data-a="note" aria-label="Note">note</button>`
         + `<button type="button" class="memIc${arm === i ? ' arm' : ''}" data-a="del" aria-label="Supprimer">${TRASH_SVG}</button></div>`).join('')}</div>`
+        + `<button type="button" class="memExp" data-a="export">${ns ? `Exporter la sélection (${ns})` : 'Exporter'}</button>`
         + `<div class="memAct"><button type="button" class="memLk" data-a="selall">${ns === memos.length ? 'Tout désélectionner' : 'Tout sélectionner'}</button>`
         + `<button type="button" class="memDel${armAll === 'sel' ? ' arm' : ''}" data-a="delsel"${ns ? '' : ' disabled'}>${armAll === 'sel' ? 'Confirmer ?' : `Supprimer la sélection${ns ? ' (' + ns + ')' : ''}`}</button>`
         + `<button type="button" class="memDel${armAll === 'all' ? ' arm' : ''}" data-a="delall">${armAll === 'all' ? 'Confirmer ?' : 'Tout supprimer'}</button></div>`
@@ -1090,6 +1087,7 @@ function openMemos() {
   d.addEventListener('click', e => {
     if (e.target === d || e.target.closest('.valOk')) { d.remove(); return; }
     const btn = e.target.closest('button[data-a]'); if (!btn) return; const a = btn.dataset.a, row = btn.closest('.memRow');
+    if (a === 'export') { const ix = sel.size ? [...sel].sort((p, q) => p - q) : (memCur >= 0 && memCur < memos.length ? [memCur] : []); if (!ix.length) { toast('Cochez les mémos à exporter'); return; } openExport(ix); return; }
     if (a === 'selall') { if (sel.size === memos.length) sel.clear(); else memos.forEach((_, k) => sel.add(k)); draw(); return; }
     if (a === 'delsel' || a === 'delall') {
       const k = a === 'delsel' ? 'sel' : 'all';
