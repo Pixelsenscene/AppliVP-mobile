@@ -1074,7 +1074,7 @@ function openMemos() {
         + `<button type="button" class="memDel${armAll === 'sel' ? ' arm' : ''}" data-a="delsel"${ns ? '' : ' disabled'}>${armAll === 'sel' ? 'Confirmer ?' : `Supprimer la sélection${ns ? ' (' + ns + ')' : ''}`}</button>`
         + `<button type="button" class="memDel${armAll === 'all' ? ' arm' : ''}" data-a="delall">${armAll === 'all' ? 'Confirmer ?' : 'Tout supprimer'}</button></div>`
         : '<p class="memEmpty">Aucune mémoire. Un clic sur le bouton rouge enregistre la configuration en cours.</p>')
-      + `<small class="memHint">Toucher un nom recharge la configuration · stylo : donner un nom · « mémo A, B, C… » par défaut</small><div class="memFoot"><button type="button" class="memExp" data-a="export">${memos.length ? (ns ? `Exporter (${ns})` : 'Exporter') : 'Exporter'}</button><button type="button" class="valOk">Fermer</button></div></div>`;
+      + `<small class="memHint">Toucher un nom recharge la configuration · stylo : donner un nom · « mémo A, B, C… » par défaut</small><div class="memFoot"><button type="button" class="memExp" data-a="export"${ns ? '' : ' disabled'}>${ns ? `Exporter (${ns})` : 'Exporter'}</button><button type="button" class="valOk">Fermer</button></div></div>`;
   };
   draw();
   const drop = idx => {      // supprime les mémoires d'indices idx ; la mémoire active est oubliée si elle en fait partie
@@ -1086,7 +1086,7 @@ function openMemos() {
   d.addEventListener('click', e => {
     if (e.target === d || e.target.closest('.valOk')) { d.remove(); return; }
     const btn = e.target.closest('button[data-a]'); if (!btn) return; const a = btn.dataset.a, row = btn.closest('.memRow');
-    if (a === 'export') { const ix = sel.size ? [...sel].sort((p, q) => p - q) : (memCur >= 0 && memCur < memos.length ? [memCur] : []); if (!ix.length) { toast('Cochez les mémos à exporter'); return; } openExport(ix); return; }
+    if (a === 'export') { if (!sel.size) return; openExport([...sel].sort((p, q) => p - q)); return; }
     if (a === 'selall') { if (sel.size === memos.length) sel.clear(); else memos.forEach((_, k) => sel.add(k)); draw(); return; }
     if (a === 'delsel' || a === 'delall') {
       const k = a === 'delsel' ? 'sel' : 'all';
